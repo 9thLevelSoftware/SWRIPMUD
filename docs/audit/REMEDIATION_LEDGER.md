@@ -144,7 +144,31 @@ The next full gate completed with **197 passed and 3 failed**, with zero skips o
 | T3-14 | A room emote followed the comment editor prompt on the same line. The next focused run entered the editor and listed the comment body on line 2, then failed the line-1 assertion. `/var/tmp/swrip-t3-14-editor-gate.json` recorded the failure and a clean shutdown. This case reached the two-repair limit. |
 | T2-F16-03 | An earlier logout broadcast and prompt arrived while the communications case waited for a command response. This case was outside the three requested fixes. |
 
-The next full rerun is pending a passing focused T3-14 check.
+The next full rerun followed the targeted fixes below.
+
+### PR #2 fixture follow-up
+
+| Case | Focused result | Retained WSL report |
+| --- | --- | --- |
+| T3-14 | Passed after the editor listing check matched the comment body on any numbered line. The fixture still verifies both posted comments. | /var/tmp/swrip-pr2-t3-14-r1.json |
+| T2-F16-03 | Passed after the fixture waited for its own language, messaging and no-comlink responses. Online retell delivery, the static cleanup guard and the credits check still run. | /var/tmp/swrip-t2-f16-03-response-gate.json |
+
+The focused runs used the preceding full-gate executable and completed with clean shutdowns and zero sanitizer findings.
+
+#### Pausing point on November 27, 2026 at 7:44 p.m. Eastern
+
+- Draft [PR #2](https://github.com/9thLevelSoftware/SWRIPMUD/pull/2) is open at `b6813e63238f845df6fbbd09bb356095b8915840` on `codex/post-wave4-remediation`. The two passing fixture changes above and these ledger notes are local, uncommitted changes.
+- The full 200-case gate was running as WSL PID 507 when work paused. It will write its result to `/var/tmp/swrip-pr2-followup-full-gate.json`. The report was pending at the checkpoint.
+- The gate is using `/var/tmp/swrip-e2e-pr2-followup-full-input-p495-nadbovhg`. All 769 frozen inputs matched the worktree before the run. The input digest is `9aabb887a56eaf5a37f71908fc28a39288b2b95995a73017e0be5f4e337fe9bc`.
+- Resume by reading the gate report and checking the case results and fixture shutdowns. If the report is pending, continue monitoring the existing run. Use that evidence to update the draft PR with the fixture changes.
+
+#### Resumed verification on November 28, 2026
+
+The paused run stopped in Tier 1 before producing a final report. The next attempt reached Tier 4 before Windows shut down at 2:16 a.m. Eastern. Both runs have retained fixture logs and no final gate verdict.
+
+The recovery run used the same 769 frozen inputs and checked their digest against the worktree. A temporary wrapper records each case result as it completes while the standard runner performs the final shutdown and sanitizer audit. The case log is `/var/tmp/swrip-pr2-recovered-full-cases.jsonl`, and the final report path is `/var/tmp/swrip-pr2-recovered-full-gate.json`.
+
+The full gate passed **200 of 200 cases** and exited with code 0. There were zero failures, skips or case errors. All 89 audited server processes shut down cleanly, with zero unexpected crashes or ASan, UBSan or LSan findings. T2-F02-05, T2-F16-03, T3-03, T3-14 and T4-07 all passed in the same run. The GCC sanitizer executable SHA-256 was `14f00a631388357583b43a7b9856ee5161374745c908d12ac74fded7b147284f`.
 
 ## Original audit findings
 

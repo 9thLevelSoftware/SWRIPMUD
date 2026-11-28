@@ -1010,27 +1010,24 @@ def test_t2_f16_03(ctx: E2EContext) -> None:
     mute = None
     try:
         vic, vname = _create_authed_mortal(ctx, imm, room=10300)
-        language = _safe_cmd(imm, "speak all")
-        assert "understood by all" in language, language
-        tell = _safe_cmd(imm, f"tell {vname} ping")
-        assert "ping" in tell, tell
-        _safe_read_until(vic, r"\bping\b")
-        retell = _safe_cmd(imm, "retell secondping")
-        assert vname in retell and "secondping" in retell, retell
-        _safe_read_until(vic, r"\bsecondping\b")
+        # Channel broadcasts can carry their own prompts before a command reply.
+        _safe_cmd(imm, "speak all", prompt_pattern=r"Now speaking the divine language, understood by all\.")
+        _safe_cmd(imm, f"tell {vname} ping", prompt_pattern=rf"Outgoing Message[^\r\n]* {vname}: 'ping'")
+        _safe_read_until(vic, r"Incoming Message[^\r\n]* Immtest: 'ping'")
+        _safe_cmd(imm, "retell secondping", prompt_pattern=rf"Outgoing Tell[^\r\n]* {vname}: 'secondping'")
+        _safe_read_until(vic, r"Incoming Message[^\r\n]* Immtest: 'secondping'")
 
         handler = (ctx.repo_path / "src" / "handler.c").read_text(encoding="utf-8")
         extraction = handler.split("void extract_char(", 1)[1]
         cleanup = extraction.split("olc_invalidate_target", 1)[0]
         assert re.search(r"if\s*\(\s*wch->retell\s*==\s*ch\s*\)\s*wch->retell\s*=\s*NULL;", cleanup)
 
-        mute, mname = _create_authed_mortal(ctx, imm, gold=137, room=10300)
-        _safe_cmd(mute, "drop comlink")
-        t_nocom = _safe_cmd(mute, "tell Immtest hi")
-        assert "need a comlink" in t_nocom.lower(), f"Expected comlink error on tell:\n{t_nocom}"
-        c_nocom = _safe_cmd(mute, "chat hi")
-        assert "need a comlink" in c_nocom.lower(), f"Expected comlink error on chat:\n{c_nocom}"
-        sc = _safe_cmd(mute, "score")
+        mute, _ = _create_authed_mortal(ctx, imm, gold=137, room=10300)
+        _safe_cmd(mute, "drop comlink", prompt_pattern=r"You drop a comlink\.")
+        comlink_required = r"You need a comlink to do that!"
+        _safe_cmd(mute, "tell Immtest hi", prompt_pattern=comlink_required)
+        _safe_cmd(mute, "chat hi", prompt_pattern=comlink_required)
+        sc = _safe_cmd(mute, "score", prompt_pattern=r"(?i)\bcredits\s*[:=]?\s*\d+\s+bank:")
         assert re.search(r"(?i)\bcredits\s*[:=]?\s*137\b", sc), (
             f"AUD-259 regression: chat without comlink charged gold:\n{sc}"
         )
