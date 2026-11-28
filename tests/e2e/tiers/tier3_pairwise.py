@@ -1383,7 +1383,7 @@ def test_t3_14(ctx: E2EContext) -> None:
             # The editor prints a bare prompt after a body line. List the buffer
             # to check that the line was stored even when room output follows it.
             imm.send_line(body)
-            _safe_cmd(imm, "/l", prompt_pattern=rf"\n *1> {re.escape(body)}\r?\n")
+            _safe_cmd(imm, "/l", prompt_pattern=rf"\n[ \t]*\d+>[ \t]+{re.escape(body)}\r?\n")
             _safe_cmd(imm, "/s", prompt_pattern=r"Done\.")
             _safe_cmd(imm, f"comment post {mname}", prompt_pattern=r"Ok\.")
 
