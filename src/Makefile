@@ -1,6 +1,6 @@
 CC      = g++
 PROF    = 
-#Uncomment the next line if you want MCCP support
+# Set to -DMCCP for MCCP support, or -DNO_MCCP / empty to disable
 DBUGFLG = -DMCCP
 C_FLAGS = -g3 -Wall -Wextra -Wformat=2 -Wshift-overflow=2 -Wimplicit-fallthrough=2 -fno-omit-frame-pointer -MMD -MP -Wno-write-strings -fsanitize=address,undefined $(PROF) $(DBUGFLG)
 L_FLAGS = -fsanitize=address,undefined -fno-omit-frame-pointer $(PROF)
@@ -32,5 +32,7 @@ swrip: $(O_FILES)
 
 clean:
 	rm -f $(O_FILES) $(O_FILES:.o=.d) swrip
+
+.PHONY: all clean
 
 -include $(O_FILES:.o=.d)

@@ -1821,10 +1821,25 @@ static bool craft_validate_session( CHAR_DATA *ch, CraftSession *sess, std::stri
         return false;
     }
 
+    if ( !craft_knows_recipe( ch, recipe ) )
+    {
+        err = "You have not learned that recipe.";
+        return false;
+    }
+
     if ( recipe->output_mode == CraftOutputMode::CreateFromPrototype && !get_obj_index( recipe->result_vnum ) )
     {
         err = "The recipe result object is missing from the database.";
         return false;
+    }
+
+    for ( const auto &aff : recipe->affects )
+    {
+        if ( aff.location < 0 || aff.location >= MAX_APPLY_TYPE )
+        {
+            err = "Invalid affect location in recipe.";
+            return false;
+        }
     }
 
     if ( !craft_selected_items_still_valid( ch, sess, err ) )
@@ -1832,6 +1847,16 @@ static bool craft_validate_session( CHAR_DATA *ch, CraftSession *sess, std::stri
 
     if ( !craft_validate_slot_counts( sess, err ) )
         return false;
+
+    if ( recipe->output_mode == CraftOutputMode::TransformBaseMaterial )
+    {
+        if ( !sess->base_material || obj_extracted( sess->base_material )
+        ||   sess->base_material->carried_by != ch || sess->base_material->wear_loc != WEAR_NONE )
+        {
+            err = "Your base material must be carried and unworn.";
+            return false;
+        }
+    }
 
     if ( recipe->allow_custom_name && sess->custom_name.empty() )
     {
@@ -2990,6 +3015,68 @@ static void craft_cleanup_session_after_build( CraftSession *sess, OBJ_DATA *res
     sess->vars.clear();
 }
 
+static void craft_invalidate_obj_in_session( CraftSession *sess, OBJ_DATA *obj )
+{
+    if ( !sess || !obj )
+        return;
+
+    for ( auto it = sess->selected.begin(); it != sess->selected.end(); )
+    {
+        if ( it->obj == obj )
+            it = sess->selected.erase( it );
+        else
+            ++it;
+    }
+
+    if ( sess->base_material == obj )
+        sess->base_material = nullptr;
+}
+
+void craft_on_obj_extracted( OBJ_DATA *obj )
+{
+    if ( !obj )
+        return;
+
+    for ( CHAR_DATA *ch = first_char; ch; ch = ch->next )
+        craft_invalidate_obj_in_session( craft_get_session( ch ), obj );
+
+    for ( DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next )
+    {
+        if ( d->original )
+            craft_invalidate_obj_in_session( craft_get_session( d->original ), obj );
+    }
+}
+
+static bool craft_validate_or_reset_resumed_session( CHAR_DATA *ch, CraftSession *sess )
+{
+    if ( !ch || !sess )
+        return false;
+
+    if ( sess->recipe_name.empty() )
+    {
+        sess->selected.clear();
+        sess->base_material = nullptr;
+        sess->vars.clear();
+        return true;
+    }
+
+    const CraftRecipe *recipe = craft_get_session_recipe( sess );
+    if ( !recipe || recipe->disabled || !craft_knows_recipe( ch, recipe ) )
+    {
+        sess->recipe_name.clear();
+        sess->custom_name.clear();
+        sess->extra_arg.clear();
+        sess->selected.clear();
+        sess->base_material = nullptr;
+        sess->vars.clear();
+        send_to_char( "Your previously selected crafting recipe is no longer available.\n", ch );
+        return false;
+    }
+
+    craft_prune_invalid_selections( ch, sess );
+    return true;
+}
+
 void do_craft_build( CHAR_DATA *ch, char *argument )
 {
     CraftSession *sess = craft_get_session( ch );
@@ -3032,10 +3119,48 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
         return;
     }
 
+    if ( !craft_selected_items_still_valid( ch, sess, err ) )
+    {
+        send_to_char( err, ch );
+        send_to_char( "\n", ch );
+        craft_show_session( ch );
+        return;
+    }
+
+    if ( recipe->output_mode == CraftOutputMode::CreateFromPrototype )
+    {
+        if ( !craft_create_result_object( ch, sess, result, err ) )
+        {
+            send_to_char( err, ch );
+            send_to_char( "\n", ch );
+            craft_show_session( ch );
+            return;
+        }
+
+        if ( !craft_apply_assignments( ch, sess, result, err ) )
+        {
+            send_to_char( err, ch );
+            send_to_char( "\n", ch );
+            craft_discard_failed_result( sess, result );
+            craft_show_session( ch );
+            return;
+        }
+
+        if ( !craft_apply_affects( ch, sess, result, err ) )
+        {
+            send_to_char( err, ch );
+            send_to_char( "\n", ch );
+            craft_discard_failed_result( sess, result );
+            craft_show_session( ch );
+            return;
+        }
+    }
+
     if ( !craft_consume_input_items( ch, sess, err ) )
     {
         send_to_char( err, ch );
         send_to_char( "\n", ch );
+        craft_discard_failed_result( sess, result );
         craft_learn_failure( ch, recipe->gsn );
         craft_show_session( ch );
         return;
@@ -3045,38 +3170,42 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
     if ( recipe->gsn != -1 && number_percent() > chance * 2 )
     {
         send_to_char( "Your work falls apart at the last moment.\n", ch );
-        craft_learn_failure( ch, recipe->gsn );
-        craft_show_session( ch );
-        return;
-    }
-
-    if ( !craft_create_result_object( ch, sess, result, err ) )
-    {
-        send_to_char( err, ch );
-        send_to_char( "\n", ch );
-        craft_learn_failure( ch, recipe->gsn );
-        craft_show_session( ch );
-        return;
-    }
-
-    if ( !craft_apply_assignments( ch, sess, result, err ) )
-    {
-        send_to_char( err, ch );
-        send_to_char( "\n", ch );
         craft_discard_failed_result( sess, result );
         craft_learn_failure( ch, recipe->gsn );
         craft_show_session( ch );
         return;
     }
 
-    if ( !craft_apply_affects( ch, sess, result, err ) )
+    if ( recipe->output_mode != CraftOutputMode::CreateFromPrototype )
     {
-        send_to_char( err, ch );
-        send_to_char( "\n", ch );
-        craft_discard_failed_result( sess, result );
-        craft_learn_failure( ch, recipe->gsn );
-        craft_show_session( ch );        
-        return;
+        if ( !craft_create_result_object( ch, sess, result, err ) )
+        {
+            send_to_char( err, ch );
+            send_to_char( "\n", ch );
+            craft_learn_failure( ch, recipe->gsn );
+            craft_show_session( ch );
+            return;
+        }
+
+        if ( !craft_apply_assignments( ch, sess, result, err ) )
+        {
+            send_to_char( err, ch );
+            send_to_char( "\n", ch );
+            craft_discard_failed_result( sess, result );
+            craft_learn_failure( ch, recipe->gsn );
+            craft_show_session( ch );
+            return;
+        }
+
+        if ( !craft_apply_affects( ch, sess, result, err ) )
+        {
+            send_to_char( err, ch );
+            send_to_char( "\n", ch );
+            craft_discard_failed_result( sess, result );
+            craft_learn_failure( ch, recipe->gsn );
+            craft_show_session( ch );
+            return;
+        }
     }
 
     if ( result && result != sess->base_material )
@@ -3180,6 +3309,13 @@ bool craft_interpret_during_build( CHAR_DATA *ch, const std::string &command, co
 
     if ( action.empty() || !str_cmp( action, "show" ) )
     {
+        CraftSession *sess = craft_get_session( ch );
+        if ( !sess || !craft_validate_or_reset_resumed_session( ch, sess ) || !craft_get_session_recipe( sess ) )
+        {
+            extract_timer( ch, timer );
+            craft_exit_mode( ch );
+            return true;
+        }
         if ( action.empty() )
             ch->substate = SUB_CRAFT_MENU;
         craft_show_session( ch );
@@ -3214,7 +3350,7 @@ bool craft_interpret( CHAR_DATA *ch, const std::string& argument )
         return false;
 
     if ( CraftSession *sess = craft_get_session( ch ) )
-        craft_prune_invalid_selections( ch, sess );
+        craft_validate_or_reset_resumed_session( ch, sess );
 
     rest = one_argument( argument, cmd );
 
@@ -3390,17 +3526,21 @@ void do_craft( CHAR_DATA *ch, char *argument )
         return;
     }
 
+    CraftSession *sess = craft_get_session( ch );
     if ( ch->substate != SUB_CRAFT_MENU )
     {
         ch->substate = SUB_CRAFT_MENU;
         send_to_char( "You resume your crafting session.\n", ch );
     }
 
-    craft_prune_invalid_selections( ch, craft_get_session( ch ) );
+    craft_validate_or_reset_resumed_session( ch, sess );
 
     if ( arg.empty() )
     {
-        craft_show_session( ch );
+        if ( !craft_get_session_recipe( sess ) )
+            craft_show_recipe_list( ch );
+        else
+            craft_show_session( ch );
         return;
     }
 

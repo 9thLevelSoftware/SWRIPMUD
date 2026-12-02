@@ -1583,7 +1583,7 @@ void obj_from_room( OBJ_DATA *obj )
 	empty_obj( obj, NULL, obj->in_room );
 
     if (obj->item_type == ITEM_FIRE)
-	  obj->in_room->light -= obj->count;
+	  obj->in_room->light = UMAX( 0, obj->in_room->light - obj->count );
 
     obj->carried_by   = NULL;
     obj->in_obj	      = NULL;
@@ -1768,6 +1768,7 @@ void extract_obj( OBJ_DATA *obj )
     }
 
     olc_invalidate_target( obj, "Your OLC target object was extracted; OLC session aborted.\n" );
+    craft_on_obj_extracted( obj );
 
     if ( obj->item_type == ITEM_PORTAL )
       remove_portal( obj );

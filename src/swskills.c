@@ -994,53 +994,91 @@ void do_snipe( CHAR_DATA *ch, char *argument )
          break;
    }
     
-   char_from_room( ch );
-   char_to_room( ch, victim->in_room );    
-               
    if( number_percent(  ) < chance )
    {
-      char_from_room( ch );
-      char_to_room( ch, was_in_room );
       buf = str_printf("$n fires a blaster shot to the %s.", dir_name[orig_dir]);
       act( AT_ACTION, buf.c_str(), ch, NULL, NULL, TO_ROOM );
 
-      if ( char_died(victim) || !victim->in_room )
+      if ( char_died(ch) )
          return;
+      if ( char_died(victim) || !victim->in_room )
+      {
+         if ( ch->in_room != was_in_room && was_in_room )
+         {
+            if ( ch->in_room )
+               char_from_room( ch );
+            char_to_room( ch, was_in_room );
+         }
+         return;
+      }
 
-      char_from_room( ch );
+      if ( ch->in_room )
+         char_from_room( ch );
       char_to_room( ch, victim->in_room );
 
       buf = str_printf("A blaster shot fires at you from the %s.", dir_name[dir]);
       act( AT_ACTION, buf, victim, NULL, ch, TO_CHAR );
-      act( AT_ACTION, "You fire at $N.", ch, NULL, victim, TO_CHAR );
-      buf = str_printf("A blaster shot fires at $N from the %s.", dir_name[dir]);
-      act( AT_ACTION, buf, ch, NULL, victim, TO_NOTVICT );
-
-      one_hit( ch, victim, TYPE_UNDEFINED );
-
-      if( char_died( ch ) )
+      if ( char_died(ch) )
          return;
+      if ( !char_died(victim) )
+         act( AT_ACTION, "You fire at $N.", ch, NULL, victim, TO_CHAR );
+      if ( char_died(ch) )
+         return;
+      if ( !char_died(victim) )
+         buf = str_printf("A blaster shot fires at $N from the %s.", dir_name[dir]);
+      if ( !char_died(victim) )
+         act( AT_ACTION, buf, ch, NULL, victim, TO_NOTVICT );
 
-      stop_fighting( ch, TRUE );
+      if ( char_died(ch) )
+         return;
+      if ( !char_died(victim) && victim->in_room && ch->in_room == victim->in_room )
+      {
+         one_hit( ch, victim, TYPE_UNDEFINED );
 
-      learn_from_success( ch, gsn_snipe );
+         if( char_died( ch ) )
+            return;
+
+         stop_fighting( ch, TRUE );
+
+         learn_from_success( ch, gsn_snipe );
+      }
+      else
+      {
+         learn_from_failure( ch, gsn_snipe );
+      }
    }
    else
    {
-      char_from_room( ch );
-      char_to_room( ch, was_in_room );
       buf = str_printf("$n fires a blaster shot to the %s.", dir_name[orig_dir]);
       act( AT_ACTION, buf.c_str(), ch, NULL, NULL, TO_ROOM );
 
-      if ( char_died(victim) || !victim->in_room )
+      if ( char_died(ch) )
          return;
+      if ( char_died(victim) || !victim->in_room )
+      {
+         if ( ch->in_room != was_in_room && was_in_room )
+         {
+            if ( ch->in_room )
+               char_from_room( ch );
+            char_to_room( ch, was_in_room );
+         }
+         return;
+      }
 
-      char_from_room( ch );
+      if ( ch->in_room )
+         char_from_room( ch );
       char_to_room( ch, victim->in_room );
 
       act( AT_ACTION, "You fire at $N but don't even come close.", ch, NULL, victim, TO_CHAR );
-      buf = str_printf("A blaster shot fired from the %s barely misses you.", dir_name[dir]);
-      act( AT_ACTION, buf, ch, NULL, victim, TO_ROOM );
+      if ( char_died(ch) )
+         return;
+      if ( !char_died(victim) && ch->in_room )
+      {
+         buf = str_printf("A blaster shot fired from the %s barely misses you.", dir_name[dir]);
+         act( AT_ACTION, buf, ch, NULL, victim, TO_ROOM );
+         if ( char_died(ch) )
+            return;
+      }
       learn_from_failure( ch, gsn_snipe );
    }
    if ( !char_died(ch) && ch->in_room != was_in_room && was_in_room )
@@ -1093,7 +1131,7 @@ void do_throw( CHAR_DATA *ch, char *argument )
    CHAR_DATA       * victim;
    std::string       buf;
 
-   if ( !ch->in_room )
+   if ( !ch || !ch->in_room )
       return;
 
    argstr = one_argument( argstr, arg );
@@ -1101,6 +1139,15 @@ void do_throw( CHAR_DATA *ch, char *argument )
    argstr = one_argument( argstr, arg3 );
    
    was_in_room = ch->in_room;
+   auto restore_room = [&]()
+   {
+      if ( !char_died(ch) && ch->in_room != was_in_room && was_in_room )
+      {
+         if ( ch->in_room )
+            char_from_room( ch );
+         char_to_room( ch, was_in_room );
+      }
+   };
       
    if ( arg.empty() )
    {
@@ -1150,14 +1197,49 @@ void do_throw( CHAR_DATA *ch, char *argument )
       if ( !victim || char_died ( victim ) )
          return;
       act( AT_ACTION, "You throw $p at $N.", ch, obj, victim, TO_CHAR );
-      act( AT_ACTION, "$n throws $p at $N.", ch, obj, victim, TO_NOTVICT );
-      act( AT_ACTION, "$n throw $p at you.", ch, obj, victim, TO_VICT );        
+      if ( char_died(ch) )
+         return;
+      if ( obj_extracted(obj) )
+      {
+         learn_from_failure( ch, gsn_throw );
+         return;
+      }
+      if ( !char_died(victim) )
+      {
+         act( AT_ACTION, "$n throws $p at $N.", ch, obj, victim, TO_NOTVICT );
+         if ( char_died(ch) )
+            return;
+         if ( obj_extracted(obj) )
+         {
+            learn_from_failure( ch, gsn_throw );
+            return;
+         }
+      }
+      if ( !char_died(victim) )
+      {
+         act( AT_ACTION, "$n throw $p at you.", ch, obj, victim, TO_VICT );
+         if ( char_died(ch) )
+            return;
+         if ( obj_extracted(obj) )
+         {
+            learn_from_failure( ch, gsn_throw );
+            return;
+         }
+      }
    }
    else if ( arg2.empty() )
    {
-      buf = "$n throws " + std::string(obj->short_descr) + " at the floor.";
-      act( AT_ACTION, buf.c_str(), ch, NULL, NULL, TO_ROOM );  
-      ch_printf( ch, "You throw %s at the floor.\n", obj->short_descr );
+      const char *obj_short = obj->short_descr ? obj->short_descr : "something";
+      buf = "$n throws " + std::string(obj_short) + " at the floor.";
+      act( AT_ACTION, buf.c_str(), ch, NULL, NULL, TO_ROOM );
+      if ( char_died(ch) )
+         return;
+      if ( obj_extracted(obj) )
+      {
+         learn_from_failure( ch, gsn_throw );
+         return;
+      }
+      ch_printf( ch, "You throw %s at the floor.\n", obj_short );
       
       victim = NULL;
    }
@@ -1267,32 +1349,77 @@ void do_throw( CHAR_DATA *ch, char *argument )
             return;
       
        
-         char_from_room( ch );
+         if ( ch->in_room )
+            char_from_room( ch );
          char_to_room( ch, to_room );
 
-         buf = "Someone throws " + std::string(obj->short_descr) + " at you from the " + dir_name[dir] + ".";
+         const char *obj_short = obj->short_descr ? obj->short_descr : "something";
+         buf = "Someone throws " + std::string(obj_short) + " at you from the " + dir_name[dir] + ".";
          act( AT_ACTION, buf, victim, NULL, ch, TO_CHAR );
-         act( AT_ACTION, "You throw $p at $N.", ch, obj, victim, TO_CHAR );
-         char_from_room( ch );
-         char_to_room( ch, was_in_room );
-         buf = "$n throws " + std::string(obj->short_descr) + " to the " + dir_name[orig_dir] + ".";
+         if ( char_died(ch) )
+            return;
+         if ( obj_extracted(obj) )
+         {
+            restore_room();
+            learn_from_failure( ch, gsn_throw );
+            return;
+         }
+         if ( !char_died(victim) )
+         {
+            act( AT_ACTION, "You throw $p at $N.", ch, obj, victim, TO_CHAR );
+            if ( char_died(ch) )
+               return;
+            if ( obj_extracted(obj) )
+            {
+               restore_room();
+               learn_from_failure( ch, gsn_throw );
+               return;
+            }
+         }
+         restore_room();
+         buf = "$n throws " + std::string(obj_short) + " to the " + dir_name[orig_dir] + ".";
          act( AT_ACTION, buf.c_str(), ch, NULL, NULL, TO_ROOM );
-         char_from_room( ch );
+         if ( char_died(ch) )
+            return;
+         if ( obj_extracted(obj) )
+         {
+            restore_room();
+            learn_from_failure( ch, gsn_throw );
+            return;
+         }
+         if ( ch->in_room )
+            char_from_room( ch );
          char_to_room( ch, to_room );
-         buf = std::string(obj->short_descr) + " is thrown at $N from the " + dir_name[dir] + ".";
-         act( AT_ACTION, buf.c_str(), ch, NULL, victim, TO_NOTVICT );
+         if ( !char_died(victim) )
+         {
+            buf = std::string(obj_short) + " is thrown at $N from the " + dir_name[dir] + ".";
+            act( AT_ACTION, buf.c_str(), ch, NULL, victim, TO_NOTVICT );
+            if ( char_died(ch) )
+               return;
+         }
       }
       else
       {
-         ch_printf( ch, "You throw %s %s.\n", obj->short_descr, dir_name[orig_dir] );
-         char_from_room( ch );
-         char_to_room( ch, was_in_room );
-         buf = "$n throws " + std::string(obj->short_descr) + " to the " + dir_name[orig_dir] + ".";
+         const char *obj_short = obj->short_descr ? obj->short_descr : "something";
+         ch_printf( ch, "You throw %s %s.\n", obj_short, dir_name[orig_dir] );
+         restore_room();
+         buf = "$n throws " + std::string(obj_short) + " to the " + dir_name[orig_dir] + ".";
          act( AT_ACTION, buf.c_str(), ch, NULL, NULL, TO_ROOM );
-         char_from_room( ch );
+         if ( char_died(ch) )
+            return;
+         if ( obj_extracted(obj) )
+         {
+            restore_room();
+            learn_from_failure( ch, gsn_throw );
+            return;
+         }
+         if ( ch->in_room )
+            char_from_room( ch );
          char_to_room( ch, to_room );
-         buf = std::string(obj->short_descr) + " is thrown from the " + dir_name[dir] + ".";
+         buf = std::string(obj_short) + " is thrown from the " + dir_name[dir] + ".";
          act( AT_ACTION, buf.c_str(), ch, NULL, NULL, TO_ROOM );
+         if ( char_died(ch) )
+            return;
       }
    }
    else if ( ( victim = get_char_room( ch, arg2 ) ) != NULL )
@@ -1320,31 +1447,43 @@ void do_throw( CHAR_DATA *ch, char *argument )
    }
 
    
-   if ( obj == get_eq_char( ch, WEAR_WIELD )
-   && ( tmpobj = get_eq_char( ch, WEAR_DUAL_WIELD)) != NULL )
-       tmpobj->wear_loc = WEAR_WIELD;
+   if ( char_died(ch) )
+      return;
 
-   unequip_char( ch, obj );
-   separate_obj( obj );
-   int obj_weight = obj->weight;
-   obj_from_char( obj );
-   if ( ch->in_room )
-      obj = obj_to_room( obj, ch->in_room );
-   else
+   if ( obj_extracted(obj) )
    {
-      extract_obj( obj );
-      obj = NULL;
+      restore_room();
+      learn_from_failure( ch, gsn_throw );
+      return;
+   }
+
+   int obj_weight = obj->weight;
+   if ( obj->carried_by == ch )
+   {
+      if ( obj == get_eq_char( ch, WEAR_WIELD )
+      && ( tmpobj = get_eq_char( ch, WEAR_DUAL_WIELD)) != NULL )
+          tmpobj->wear_loc = WEAR_WIELD;
+
+      unequip_char( ch, obj );
+      separate_obj( obj );
+      obj_weight = obj->weight;
+      obj_from_char( obj );
+      if ( ch->in_room )
+         obj = obj_to_room( obj, ch->in_room );
+      else
+      {
+         extract_obj( obj );
+         obj = NULL;
+      }
    }
    
-   if ( obj && obj->item_type != ITEM_GRENADE )
+   if ( obj && !obj_extracted(obj) && obj->item_type != ITEM_GRENADE )
        damage_obj ( obj );
    
-   if ( !char_died(ch) && ch->in_room != was_in_room && was_in_room )
-   {
-      if ( ch->in_room )
-         char_from_room( ch );
-      char_to_room( ch, was_in_room );    
-   }
+   if ( char_died(ch) )
+      return;
+
+   restore_room();
    
    if ( !victim || char_died( victim ) )
       learn_from_failure( ch, gsn_throw );
@@ -1363,7 +1502,10 @@ void do_throw( CHAR_DATA *ch, char *argument )
          global_retcode = damage( ch, victim, 0, TYPE_HIT );
       }
    
-      if ( !char_died( ch ) && IS_NPC( victim ) && !char_died ( victim) )
+      if ( char_died( ch ) )
+         return;
+
+      if ( IS_NPC( victim ) && !char_died ( victim) )
       {
          if ( BV_IS_SET( victim->act , ACT_SENTINEL ) )
          {

@@ -3644,6 +3644,9 @@ void do_buzz (CHAR_DATA *ch, char *arg)
   ROOM_INDEX_DATA *home;
   EXIT_DATA *exitdat;
 
+  if ( !ch || !ch->in_room )
+    return;
+
   if ( !str_cmp( arg, "n"  ) || !str_cmp( arg, "north"     ) ) exit = 0;
   else if ( !str_cmp( arg, "e"  ) || !str_cmp( arg, "east"      ) ) exit = 1;
   else if ( !str_cmp( arg, "s"  ) || !str_cmp( arg, "south"     ) ) exit = 2;
@@ -3879,7 +3882,7 @@ void do_remresident(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if ( (victim = get_char_room(ch,argument)) == NULL )
+  if ( (victim = get_char_room(ch,argument)) == NULL || IS_NPC(victim) )
   {
     send_to_char("&RThey aren't here.\n",ch);
     return;
@@ -4130,6 +4133,11 @@ void do_aquest(CHAR_DATA *ch, char *argument)
         }
         else if (is_name(arg2, "6"))
         {
+            if (ch->gold > INT_MAX - 100000)
+            {
+                send_to_char("You cannot carry that many credits.\n", ch);
+                return;
+            }
             if (ch->questpoints >= 500)
             {
                 ch->questpoints -= 500;
@@ -4211,7 +4219,7 @@ void do_aquest(CHAR_DATA *ch, char *argument)
                 ch->questmob = 0;
                 ch->questobj = 0;
                 ch->nextquest = 30;
-                ch->gold += reward;
+                ch->gold = static_cast<int>(UMIN(static_cast<long long>(INT_MAX), 1LL * ch->gold + reward));
                 ch->questpoints += pointreward;
 
                 return;
@@ -4246,7 +4254,7 @@ void do_aquest(CHAR_DATA *ch, char *argument)
                     ch->questmob = 0;
                     ch->questobj = 0;
                     ch->nextquest = 30;
-                    ch->gold += reward;
+                    ch->gold = static_cast<int>(UMIN(static_cast<long long>(INT_MAX), 1LL * ch->gold + reward));
                     ch->questpoints += pointreward;
                     extract_obj(obj);
                     return;

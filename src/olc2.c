@@ -492,9 +492,7 @@ static std::vector<OlcField<CHAR_DATA>> mob_fields =
         OlcField<CHAR_DATA>{ "speaking", OlcValueType::ENUM, (const void*)lang_names, OlcMetaType::FLAG_TABLE, nullptr,
         [](CHAR_DATA* mob, const std::string& value) -> bool { return olc_mobile_set_speaking(mob, value); },
         [](CHAR_DATA* mob) -> std::string {
-            if (mob->speaking >= 0 && mob->speaking < LANG_MAX)
-                return lang_names[mob->speaking].name;
-            return "unknown"; },
+            return get_flag_name_sparse(lang_names, mob->speaking, LANG_MAX); },
         nullptr, nullptr, 0, "Current spoken language, help speaks to see the list", INT_MIN, INT_MAX, false },
     OlcField<CHAR_DATA>{ "parts", OlcValueType::FLAG, (const void*)part_flags, OlcMetaType::ENUM_LEGACY, nullptr, nullptr,
         [](CHAR_DATA* mob) -> std::string { return olc_mobile_get_legacy_bits_field(mob, &CHAR_DATA::xflags, part_flags); },
@@ -2121,7 +2119,7 @@ bool olc_room_handle_exit_flags(CHAR_DATA* ch, EXIT_DATA* ex, const std::string&
         }
 
         int bit = get_exflag(word);
-        if (bit < 0 || bit > 31)
+        if (bit < 0 || bit > MAX_EXFLAG)
         {
             send_to_char(("Unknown flag: " + word + "\n"), ch);
 
@@ -2261,7 +2259,7 @@ bool olc_room_handle_bexit_flags(CHAR_DATA* ch, ROOM_INDEX_DATA* room, EXIT_DATA
         }
 
         int bit = get_exflag((word));
-        if (bit < 0 || bit > 31)
+        if (bit < 0 || bit > MAX_EXFLAG)
         {
             send_to_char(("Unknown flag: " + word + "\n"), ch);
 
@@ -4054,7 +4052,7 @@ bool olc_object_parse_affect_value(
     if (loc == APPLY_AFFECT)
     {
         out_value = get_aflag(value_text);
-        if (out_value < 0)
+        if (out_value < 0 || out_value >= AFF_MAX)
         {
             ch_printf(ch, "Unknown affect flag: %s\n", value_text.c_str());
             return false;
@@ -4065,7 +4063,7 @@ bool olc_object_parse_affect_value(
     if (loc > APPLY_AFFECT && loc < APPLY_WEAPONSPELL)
     {
         out_value = get_risflag((value_text));
-        if (out_value < 0)
+        if (out_value < 0 || out_value >= RIS_MAX)
         {
             ch_printf(ch, "Unknown resistance flag: %s\n", value_text.c_str());
             return false;
@@ -5419,15 +5417,15 @@ bool olc_mobile_set_race(CHAR_DATA* mob, const std::string& value)
 
 bool olc_mobile_set_speaking(CHAR_DATA* mob, const std::string& value)
 {
-    int lang = get_langflag(value);
+    const size_t lang = get_langflag(value);
 
     if (!mob)
         return false;
 
-    if (lang == LANG_UNKNOWN)
+    if (lang == static_cast<size_t>(-1) || lang >= LANG_MAX)
         return false;
 
-    mob->speaking = lang;
+    mob->speaking = static_cast<int>(lang);
     return true;
 }
 
@@ -6172,7 +6170,7 @@ bool olc_mobile_parse_affect_value(
     if (loc == APPLY_AFFECT)
     {
         out_value = get_aflag(value_text);
-        if (out_value < 0)
+        if (out_value < 0 || out_value >= AFF_MAX)
         {
             ch_printf(ch, "Unknown affect flag: %s\n", value_text.c_str());
             return false;
@@ -6183,7 +6181,7 @@ bool olc_mobile_parse_affect_value(
     if (loc > APPLY_AFFECT && loc < APPLY_WEAPONSPELL)
     {
         out_value = get_risflag(value_text);
-        if (out_value < 0)
+        if (out_value < 0 || out_value >= RIS_MAX)
         {
             ch_printf(ch, "Unknown resistance flag: %s\n", value_text.c_str());
             return false;
@@ -7919,7 +7917,7 @@ static bool olc_craft_edit_affects_field( CHAR_DATA *ch, CraftRecipe *recipe )
             }
 
             const flag_name *flag = find_flag( aff_flags, value );
-            if ( !flag )
+            if ( !flag || flag->bit >= AFF_MAX )
             {
                 send_to_char("Unknown affect bitvector.\n", ch);
                 return false;

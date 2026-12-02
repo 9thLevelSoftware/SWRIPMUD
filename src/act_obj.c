@@ -1319,15 +1319,11 @@ void do_give( CHAR_DATA *ch, char *argument )
 	return;
     }
     
-	if ( IS_NPC(victim) && victim->pIndexData && victim->pIndexData->pShop )
-	{
-
-		if ( victim->owner && str_cmp( ch->name, victim->owner ) )
-		{
-			send_to_char ("This isnt your vendor!\n",ch);
-			return;
-		}
-	}    
+    if ( IS_NPC(victim) && victim->owner && str_cmp( ch->name, victim->owner ) )
+    {
+        send_to_char("This isnt your vendor!\n", ch);
+        return;
+    }
 
     if (IS_OBJ_STAT( obj, ITEM_PROTOTYPE ) && !can_take_proto( victim ) )
     {

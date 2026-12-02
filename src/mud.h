@@ -42,8 +42,14 @@
 #include <cassert>
 
 
+#ifndef NO_MCCP
 #ifndef MCCP
 #define MCCP
+#endif
+#else
+#ifdef MCCP
+#undef MCCP
+#endif
 #endif
 
 #ifdef MCCP
@@ -237,7 +243,16 @@ struct flag_name
     const char *name;
 };
 
-#define FLAG_TABLE_COUNT(x) (static_cast<int>(sizeof(x) / sizeof((x)[0])) - 1)
+template <size_t N>
+inline int flag_table_count(const flag_name (&table)[N])
+{
+    int count = static_cast<int>(N);
+    while (count > 0 && table[count - 1].name == nullptr)
+        --count;
+    return count;
+}
+
+#define FLAG_TABLE_COUNT(x) (flag_table_count(x))
 
 extern  const   flag_name   obj_flag_table[];
 extern  const   size_t      obj_flag_table_count;
@@ -1131,6 +1146,9 @@ struct	descriptor_data
     int			auth_inc;
     int			auth_state;
     char		abuf[ 256 ];
+    char		auth_outbuf[ 64 ] = {};
+    size_t		auth_out_len = 0;
+    size_t		auth_out_off = 0;
     int			auth_fd;
     char *		user;
     int 		atimes;
@@ -3449,13 +3467,14 @@ struct fighting_data
 };
 
 #define MAX_EDITOR_LINES 49
+#define MAX_EDITOR_LINE_LEN 81
 
 struct	editor_data
 {
     sh_int		numlines;
     sh_int		on_line;
     sh_int		size;
-    char		line[MAX_EDITOR_LINES][81];
+    char		line[MAX_EDITOR_LINES][MAX_EDITOR_LINE_LEN];
 };
 
 struct	extracted_char_data
@@ -5108,7 +5127,7 @@ do								                                \
 /*
  * Description macros.
  */
-#define DISGUISE(ch)            ((ch) && !IS_NPC(ch) && (ch)->name && (ch)->pcdata->title \
+#define DISGUISE(ch)            ((ch) && !IS_NPC(ch) && (ch)->pcdata != NULL && (ch)->name && (ch)->pcdata->title \
                                  && (ch)->pcdata->title[0] && !nifty_is_name((ch)->name, (ch)->pcdata->title))
                                 
 
@@ -5441,9 +5460,7 @@ DECLARE_DO_FUN( do_openbay );
 DECLARE_DO_FUN( do_autotrack );
 DECLARE_DO_FUN( do_jumpvector ); 
 DECLARE_DO_FUN( do_reload );
-DECLARE_DO_FUN( do_tractorbeam ); 
 DECLARE_DO_FUN( do_radar );
-DECLARE_DO_FUN( do_recall ); 
 DECLARE_DO_FUN( do_buyship );
 DECLARE_DO_FUN( do_buyhome );
 DECLARE_DO_FUN( do_renameship);
@@ -6318,10 +6335,6 @@ bool is_external_mod( int type );
 bool add_random_modules( SHIP_DATA *ship, SHIP_DATA *origship );
 bool add_module_ship( SHIP_DATA* ship, char name [], int condition, int type, int size, int modification );
 sh_int get_acceleration( SHIP_DATA *ship );
-// Johnson 6-26-04 Begin:
-void do_makehulltracker( CHAR_DATA *ch, char *argument );
-void do_makeinternaltracker( CHAR_DATA *ch, char *argument );
-// Johnson 6-26-04 End
 
 /* templateparse.c */
 int parse_ship_template(char *string, SHIP_DATA *ship);
@@ -6654,6 +6667,7 @@ OD *	obj_to_room	args( ( OBJ_DATA *obj, ROOM_INDEX_DATA *pRoomIndex ) );
 OD *	obj_to_obj	args( ( OBJ_DATA *obj, OBJ_DATA *obj_to ) );
 void	obj_from_obj	args( ( OBJ_DATA *obj ) );
 void	extract_obj	args( ( OBJ_DATA *obj ) );
+void	craft_on_obj_extracted	args( ( OBJ_DATA *obj ) );
 void	extract_exit	args( ( ROOM_INDEX_DATA *room, EXIT_DATA *pexit ) );
 void	clean_room	args( ( ROOM_INDEX_DATA *room ) );
 void	clean_obj	args( ( OBJ_INDEX_DATA *obj ) );
@@ -7178,13 +7192,7 @@ DECLARE_DO_FUN(do_trivia_chat);
 DECLARE_DO_FUN(do_trivia_winner);
 DECLARE_DO_FUN(do_trivia_score);
 DECLARE_DO_FUN(do_trivia_join);
-extern void do_trivia(CHAR_DATA *ch, char *argument);
 extern bool is_trivia_player(CHAR_DATA *ch);
-extern void do_trivia_join(CHAR_DATA *ch, char *argument);
-extern void do_trivia_answer(CHAR_DATA *ch, char *argument);
-extern void do_trivia_question(CHAR_DATA *ch, char *argument);
-extern void do_trivia_winner(CHAR_DATA *ch, char *argument);
-extern void do_trivia_chat(CHAR_DATA *ch, char *argument);
 
 #define VCHECK_ROOM 0
 #define VCHECK_OBJ 1

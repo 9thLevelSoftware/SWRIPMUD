@@ -394,7 +394,7 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
     if ( found && cmd->log == LOG_NEVER )
         logline = "XXXXXXXX XXXXXXXX XXXXXXXX";
 
-    loglvl = found ? cmd->log : LOG_NORMAL;
+    loglvl = found ? cmd->log : static_cast<sh_int>(LOG_NORMAL);
 
     if ( ( !IS_NPC(ch) && BV_IS_SET(ch->act, PLR_LOG) )
     ||   fLogAll

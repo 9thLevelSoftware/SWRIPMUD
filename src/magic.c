@@ -1205,6 +1205,9 @@ void do_cast( CHAR_DATA *ch, char *argument )
 
     CHECK_SUBRESTRICTED( ch );
 
+    if ( !ch || !ch->in_room )
+	return;
+
     switch( ch->substate )
     {
       default:
@@ -1419,19 +1422,34 @@ void do_cast( CHAR_DATA *ch, char *argument )
 		  ++cnt;
 	    if ( cnt >= skill->participants )
 	    {
-		for ( CHAR_DATA *tmp = ch->in_room->first_person; tmp; tmp = tmp->next_in_room )
-		    if ( TIMER *t = eligible_timer(tmp) )
+		ROOM_INDEX_DATA *cast_room = ch->in_room;
+		for ( CHAR_DATA *tmp = cast_room->first_person, *tmp_next = NULL; tmp; tmp = tmp_next )
 		{
-		    extract_timer( tmp, t );
-		    act( AT_MAGIC, "Channeling your energy into $n, you help direct the force", ch, NULL, tmp, TO_VICT );
-		    act( AT_MAGIC, "$N channels $S energy into you!", ch, NULL, tmp, TO_CHAR );
-		    act( AT_MAGIC, "$N channels $S energy into $n!", ch, NULL, tmp, TO_NOTVICT );
-		    if ( !IS_NPC(tmp) && get_trust(tmp) < LEVEL_IMMORTAL )
-			tmp->mana -= skill->min_mana;
-		    learn_from_success( tmp, sn );
-		    tmp->substate = SUB_NONE;
-		    tmp->tempnum = -1;
-		    STR_DISPOSE( tmp->dest_buf );
+		    tmp_next = tmp->next_in_room;
+		    if ( TIMER *t = eligible_timer(tmp) )
+		    {
+			extract_timer( tmp, t );
+			if ( !IS_NPC(tmp) && get_trust(tmp) < LEVEL_IMMORTAL )
+			    tmp->mana -= skill->min_mana;
+			learn_from_success( tmp, sn );
+			tmp->substate = SUB_NONE;
+			tmp->tempnum = -1;
+			if ( tmp->dest_buf )
+			    STR_DISPOSE( tmp->dest_buf );
+			act( AT_MAGIC, "Channeling your energy into $n, you help direct the force", ch, NULL, tmp, TO_VICT );
+			if ( char_died(ch) || !ch->in_room )
+			    return;
+			if ( !char_died(tmp) )
+			    act( AT_MAGIC, "$N channels $S energy into you!", ch, NULL, tmp, TO_CHAR );
+			if ( char_died(ch) || !ch->in_room )
+			    return;
+			if ( !char_died(tmp) )
+			    act( AT_MAGIC, "$N channels $S energy into $n!", ch, NULL, tmp, TO_NOTVICT );
+			if ( char_died(ch) || !ch->in_room )
+			    return;
+			if ( tmp_next && (char_died(tmp_next) || tmp_next->in_room != cast_room) )
+			    break;
+		    }
 		}
 		dont_wait = TRUE;
 		send_to_char( "You concentrate all the energy into a burst of force!\n", ch );
@@ -1572,8 +1590,9 @@ void do_cast( CHAR_DATA *ch, char *argument )
     /*
      * Fixed up a weird mess here, and added double safeguards	-Thoric
      */
-    if ( victim &&
-	(skill->target == TAR_CHAR_OFFENSIVE ||
+    if ( ch->in_room
+    &&   victim
+    &&   (skill->target == TAR_CHAR_OFFENSIVE ||
 	( skill->target == TAR_CHAR_SEMIOFFENSIVE && IS_NPC(victim)))
     &&  !char_died(victim)
     &&	 victim != ch )
@@ -1616,6 +1635,9 @@ ch_ret obj_cast_spell( int sn, int level, CHAR_DATA *ch, CHAR_DATA *victim, OBJ_
 	bug( "Obj_cast_spell: bad sn %d.", sn );
 	return rERROR;
     }
+
+    if ( !ch || !ch->in_room )
+	return rNONE;
 
     if ( BV_IS_SET( ch->in_room->room_flags, ROOM_NO_MAGIC ) )
     {
@@ -1738,9 +1760,10 @@ ch_ret obj_cast_spell( int sn, int level, CHAR_DATA *ch, CHAR_DATA *victim, OBJ_
     if ( char_died(ch) )
       return rCHAR_DIED;
 
-    if ( (skill->target == TAR_CHAR_OFFENSIVE ||
+    if ( ch->in_room
+    &&   (skill->target == TAR_CHAR_OFFENSIVE ||
 	 (skill->target == TAR_CHAR_SEMIOFFENSIVE && IS_NPC(victim)))
-    &&   victim != ch
+    &&   victim && victim != ch
     &&  !char_died(victim) )
     {
 	CHAR_DATA *vch;
@@ -2188,12 +2211,22 @@ ch_ret spell_control_weather( int sn, int level, CHAR_DATA *ch, void *vo )
 ch_ret spell_create_food( int sn, int level, CHAR_DATA *ch, void *vo )
 {
     OBJ_DATA *mushroom;
+    OBJ_INDEX_DATA *pObjIndex;
 
-    mushroom = create_object( get_obj_index( OBJ_VNUM_MUSHROOM ), 0 );
+    if ( !ch || !ch->in_room )
+	return rSPELL_FAILED;
+
+    if ( (pObjIndex = get_obj_index( OBJ_VNUM_MUSHROOM )) == NULL )
+	return rSPELL_FAILED;
+
+    mushroom = create_object( pObjIndex, 0 );
     mushroom->value[0] = 5 + level;
     act( AT_MAGIC, "$p suddenly appears.", ch, mushroom, NULL, TO_ROOM );
     act( AT_MAGIC, "$p suddenly appears.", ch, mushroom, NULL, TO_CHAR );
-    mushroom = obj_to_room( mushroom, ch->in_room );
+    if ( !char_died(ch) && ch->in_room )
+	mushroom = obj_to_room( mushroom, ch->in_room );
+    else
+	extract_obj( mushroom );
     return rNONE;
 }
 
@@ -2467,7 +2500,7 @@ ch_ret spell_earthquake( int sn, int level, CHAR_DATA *ch, void *vo )
     ch_died = FALSE;
     retcode = rNONE;
     
-    if ( BV_IS_SET( ch->in_room->room_flags, ROOM_SAFE ) )
+    if ( !ch || !ch->in_room || BV_IS_SET( ch->in_room->room_flags, ROOM_SAFE ) )
     {
 	failed_casting( skill, ch, NULL, NULL );
 	return rSPELL_FAILED;
@@ -2477,17 +2510,26 @@ ch_ret spell_earthquake( int sn, int level, CHAR_DATA *ch, void *vo )
         ch->alignment = ch->alignment - 100;
             ch->alignment = URANGE( -1000, ch->alignment, 1000 );
     sith_penalty( ch );
+    if ( char_died(ch) )
+	return rCHAR_DIED;
+    if ( !ch->in_room )
+	return rNONE;
                     
 
     act( AT_MAGIC, "The earth trembles beneath your feet!", ch, NULL, NULL, TO_CHAR );
     act( AT_MAGIC, "$n makes the earth tremble and shiver.", ch, NULL, NULL, TO_ROOM );
+    if ( char_died(ch) )
+	return rCHAR_DIED;
+    if ( !ch->in_room )
+	return rNONE;
 
+    ROOM_INDEX_DATA *cast_room = ch->in_room;
     for ( vch = first_char; vch; vch = vch_next )
     {
 	vch_next	= vch->next;
 	if ( !vch->in_room )
 	    continue;
-	if ( vch->in_room == ch->in_room )
+	if ( vch->in_room == cast_room )
 	{
             if ( !IS_NPC( vch ) && BV_IS_SET( vch->act, PLR_WIZINVIS )
                  && vch->pcdata->wizinvis >= LEVEL_IMMORTAL )
@@ -2503,17 +2545,19 @@ ch_ret spell_earthquake( int sn, int level, CHAR_DATA *ch, void *vo )
 	    if ( retcode == rCHAR_DIED || char_died(ch) )
 	    {
 		ch_died = TRUE;
-		continue;
+		break;
 	    }
-	    if ( char_died(vch) )
+	    if ( char_died(vch) || !ch->in_room || (vch_next && char_died(vch_next)) )
 	    	continue;
 	}
 
-	if ( !ch_died && vch->in_room->area == ch->in_room->area )
+	if ( !ch_died && ch->in_room && vch->in_room && vch->in_room->area == cast_room->area )
 	{
 	    set_char_color( AT_MAGIC, vch );
 	    send_to_char( "The earth trembles and shivers.\n", vch );
 	}
+	if ( vch_next && char_died(vch_next) )
+	    break;
     }
 
     if ( ch_died )
@@ -2711,13 +2755,20 @@ ch_ret spell_faerie_fire( int sn, int level, CHAR_DATA *ch, void *vo )
 
 ch_ret spell_faerie_fog( int sn, int level, CHAR_DATA *ch, void *vo )
 {
-    CHAR_DATA *ich;
+    CHAR_DATA *ich, *ich_next;
 
+    if ( !ch || !ch->in_room )
+	return rSPELL_FAILED;
+
+    ROOM_INDEX_DATA *cast_room = ch->in_room;
     act( AT_MAGIC, "$n conjures a cloud of purple smoke.", ch, NULL, NULL, TO_ROOM );
     act( AT_MAGIC, "You conjure a cloud of purple smoke.", ch, NULL, NULL, TO_CHAR );
+    if ( char_died(ch) )
+	return rCHAR_DIED;
 
-    for ( ich = ch->in_room->first_person; ich; ich = ich->next_in_room )
+    for ( ich = cast_room->first_person; ich; ich = ich_next )
     {
+	ich_next = ich->next_in_room;
 	if ( !IS_NPC(ich) && BV_IS_SET(ich->act, PLR_WIZINVIS) )
 	    continue;
 
@@ -2733,7 +2784,12 @@ ch_ret spell_faerie_fog( int sn, int level, CHAR_DATA *ch, void *vo )
 	if ( !permsneak(ich) )
 	BV_REMOVE_BIT   ( ich->affected_by, AFF_SNEAK	);
 	act( AT_MAGIC, "$n is revealed!", ich, NULL, NULL, TO_ROOM );
-	act( AT_MAGIC, "You are revealed!", ich, NULL, NULL, TO_CHAR );
+	if ( !char_died(ich) )
+	    act( AT_MAGIC, "You are revealed!", ich, NULL, NULL, TO_CHAR );
+	if ( char_died(ch) )
+	    return rCHAR_DIED;
+	if ( ich_next && (char_died(ich_next) || ich_next->in_room != cast_room) )
+	    break;
     }
     return rNONE;
 }
@@ -2776,6 +2832,9 @@ ch_ret spell_identify( int sn, int level, CHAR_DATA *ch, void *vo )
     AFFECT_DATA *paf;
     SKILLTYPE *sktmp;
     SKILLTYPE *skill = get_skilltype(sn);
+
+    if ( !ch || !ch->in_room )
+       return rSPELL_FAILED;
 
     if ( target_name.empty() )
     {
@@ -3256,6 +3315,9 @@ ch_ret spell_remove_trap( int sn, int level, CHAR_DATA *ch, void *vo )
     int retcode;
     SKILLTYPE *skill = get_skilltype(sn);
 
+    if ( !ch || !ch->in_room )
+       return rSPELL_FAILED;
+
     if ( target_name.empty() )
     {
        send_to_char( "Remove trap on what?\n", ch );
@@ -3439,7 +3501,10 @@ ch_ret spell_ventriloquate( int sn, int level, CHAR_DATA *ch, void *vo )
     std::string targbuf;
     std::string speaker;
     std::string speaker_name;
-    CHAR_DATA *vch;
+    CHAR_DATA *vch, *vch_next;
+
+    if ( !ch || !ch->in_room )
+	return rSPELL_FAILED;
 
     targbuf = one_argument( (target_name), speaker_name );
     speaker = speaker_name;
@@ -3448,8 +3513,9 @@ ch_ret spell_ventriloquate( int sn, int level, CHAR_DATA *ch, void *vo )
     buf2 = str_printf("Someone makes %s say '%s'.\n", speaker, targbuf);
     buf1[0] = UPPER(buf1[0]);
 
-    for ( vch = ch->in_room->first_person; vch; vch = vch->next_in_room )
+    for ( vch = ch->in_room->first_person; vch; vch = vch_next )
     {
+	vch_next = vch->next_in_room;
 	if ( !is_name( speaker, vch->name ) ) {
 	    set_char_color( AT_SAY, vch );
 	    send_to_char( saves_spell_staff( level, vch ) ? buf2 : buf1, vch );
@@ -3686,14 +3752,18 @@ ch_ret spell_gas_breath( int sn, int level, CHAR_DATA *ch, void *vo )
 
     ch_died = FALSE;
 
-    if ( BV_IS_SET( ch->in_room->room_flags, ROOM_SAFE ) )
+    if ( !ch || !ch->in_room || BV_IS_SET( ch->in_room->room_flags, ROOM_SAFE ) )
     {
-	set_char_color( AT_MAGIC, ch );
-	send_to_char( "You fail to breathe.\n", ch );
+	if ( ch )
+	{
+	    set_char_color( AT_MAGIC, ch );
+	    send_to_char( "You fail to breathe.\n", ch );
+	}
 	return rNONE;
     }
 
-    for ( vch = ch->in_room->first_person; vch; vch = vch_next )
+    ROOM_INDEX_DATA *cast_room = ch->in_room;
+    for ( vch = cast_room->first_person; vch; vch = vch_next )
     {
 	vch_next = vch->next_in_room;
         if ( !IS_NPC( vch ) && BV_IS_SET( vch->act, PLR_WIZINVIS ) 
@@ -3709,7 +3779,12 @@ ch_ret spell_gas_breath( int sn, int level, CHAR_DATA *ch, void *vo )
             if ( IS_AFFECTED(vch, AFF_PROTECT) && IS_EVIL(ch) )
 	      dam -= (int) (dam / 4);
 	    if ( damage( ch, vch, dam, sn ) == rCHAR_DIED || char_died(ch) )
+	    {
 	      ch_died = TRUE;
+	      break;
+	    }
+	    if ( !ch->in_room || (vch_next && (char_died(vch_next) || vch_next->in_room != cast_room)) )
+	      break;
 	}
     }
     if ( ch_died )
@@ -4477,10 +4552,13 @@ ch_ret spell_spiral_blast( int sn, int level, CHAR_DATA *ch, void *vo )
  
     ch_died = FALSE;
 
-    if ( BV_IS_SET( ch->in_room->room_flags, ROOM_SAFE ) )   
+    if ( !ch || !ch->in_room || BV_IS_SET( ch->in_room->room_flags, ROOM_SAFE ) )   
     {
-        set_char_color( AT_MAGIC, ch );
-        send_to_char( "You fail to breathe.\n", ch );
+	if ( ch )
+	{
+	    set_char_color( AT_MAGIC, ch );
+	    send_to_char( "You fail to breathe.\n", ch );
+	}
         return rNONE;
     }
  
@@ -4489,8 +4567,13 @@ ch_ret spell_spiral_blast( int sn, int level, CHAR_DATA *ch, void *vo )
          ch->alignment = ch->alignment - 100;
              ch->alignment = URANGE( -1000, ch->alignment, 1000 );
     sith_penalty( ch );
+    if ( char_died(ch) )
+        return rCHAR_DIED;
+    if ( !ch->in_room )
+        return rNONE;
                      
-    for ( vch = ch->in_room->first_person; vch; vch = vch_next )
+    ROOM_INDEX_DATA *cast_room = ch->in_room;
+    for ( vch = cast_room->first_person; vch; vch = vch_next )
     {
         vch_next = vch->next_in_room;
 	if ( !IS_NPC( vch ) && BV_IS_SET( vch->act, PLR_WIZINVIS )       
@@ -4502,9 +4585,20 @@ ch_ret spell_spiral_blast( int sn, int level, CHAR_DATA *ch, void *vo )
 	    act( AT_MAGIC, "Swirling colours radiate from $n"
                         ", encompassing $N.",  
 	          ch, ch, vch, TO_ROOM );
-            act( AT_MAGIC, "Swirling colours radiate from you,"
+	    if ( char_died(ch) )
+		return rCHAR_DIED;
+	    if ( !char_died(vch) )
+		act( AT_MAGIC, "Swirling colours radiate from you,"
                         " encompassing $N", 
 	          ch, ch, vch , TO_CHAR );
+	    if ( char_died(ch) )
+		return rCHAR_DIED;
+	    if ( char_died(vch) )
+	    {
+		if ( !ch->in_room || (vch_next && (char_died(vch_next) || vch_next->in_room != cast_room)) )
+		    break;
+		continue;
+	    }
 
             hpch = UMAX( 10, ch->hit );
             dam  = number_range( hpch/14+1, hpch/7 );
@@ -4515,7 +4609,12 @@ ch_ret spell_spiral_blast( int sn, int level, CHAR_DATA *ch, void *vo )
 
             if ( damage( ch, vch, dam, sn ) == rCHAR_DIED || 
 		char_died(ch) )
+            {
               ch_died = TRUE;
+              break;
+            }
+            if ( !ch->in_room || (vch_next && (char_died(vch_next) || vch_next->in_room != cast_room)) )
+              break;
         }
     }
 
@@ -4670,7 +4769,8 @@ ch_ret spell_area_attack( int sn, int level, CHAR_DATA *ch, void *vo )
     if ( skill->hit_room && skill->hit_room[0] != '\0' )
 	act( AT_MAGIC, skill->hit_room, ch, NULL, NULL, TO_ROOM );
 
-    for ( vch = ch->in_room->first_person; vch; vch = vch_next )
+    ROOM_INDEX_DATA *cast_room = ch->in_room;
+    for ( vch = cast_room->first_person; vch; vch = vch_next )
     {
 	vch_next = vch->next_in_room;
 
@@ -4706,6 +4806,8 @@ ch_ret spell_area_attack( int sn, int level, CHAR_DATA *ch, void *vo )
 		    break;
 		}
 		retcode = iter_ret;
+		if ( !ch->in_room || (vch_next && (char_died(vch_next) || vch_next->in_room != cast_room)) )
+		    break;
     	}
     }
     return retcode;
@@ -4960,6 +5062,7 @@ ch_ret spell_affect( int sn, int level, CHAR_DATA *ch, void *vo )
 	return rSPELL_FAILED;
     }
 
+    ROOM_INDEX_DATA *affect_room = victim->in_room;
     for ( ; victim; victim = vnext )
     {
 	vnext = victim->next_in_room;
@@ -4975,15 +5078,22 @@ ch_ret spell_affect( int sn, int level, CHAR_DATA *ch, void *vo )
 	    if ( hitvict && ch != victim )
 	    {
 		act( AT_MAGIC, skill->hit_vict, ch, NULL, victim, TO_VICT );
-		if ( hitroom )
+		if ( char_died(ch) )
+		    return rCHAR_DIED;
+		if ( hitroom && !char_died(victim) )
 		{
 		   act( AT_MAGIC, skill->hit_room, ch, NULL, victim, TO_NOTVICT );
-		   act( AT_MAGIC, skill->hit_room, ch, NULL, victim, TO_CHAR );
+		   if ( char_died(ch) )
+		       return rCHAR_DIED;
+		   if ( !char_died(victim) )
+		       act( AT_MAGIC, skill->hit_room, ch, NULL, victim, TO_CHAR );
 		}
 	    }
 	    else
 	    if ( hitroom )
 		act( AT_MAGIC, skill->hit_room, ch, NULL, victim, TO_ROOM );
+	    if ( char_died(ch) )
+		return rCHAR_DIED;
 	    if ( ch == victim )
 	    {
 		if ( hitvict )
@@ -4993,8 +5103,16 @@ ch_ret spell_affect( int sn, int level, CHAR_DATA *ch, void *vo )
 		  act( AT_MAGIC, skill->hit_char, ch, NULL, ch, TO_CHAR );
 	    }
 	    else
-	    if ( hitchar )
+	    if ( hitchar && !char_died(victim) )
 		act( AT_MAGIC, skill->hit_char, ch, NULL, victim, TO_CHAR );
+	    if ( char_died(ch) )
+		return rCHAR_DIED;
+	    if ( char_died(victim) )
+	    {
+		if ( vnext && (char_died(vnext) || vnext->in_room != affect_room) )
+		    break;
+		continue;
+	    }
 	}
 	retcode = spell_affectchar( sn, level, ch, victim );
 	if ( char_died(ch) )
@@ -5012,6 +5130,8 @@ ch_ret spell_affect( int sn, int level, CHAR_DATA *ch, void *vo )
 		successful_casting( skill, ch, victim, NULL );
 	    break;
 	}
+	if ( vnext && (char_died(vnext) || vnext->in_room != affect_room) )
+	    break;
     }
     return rNONE;
 }
@@ -5227,6 +5347,9 @@ ch_ret spell_create_obj( int sn, int level, CHAR_DATA *ch, void *vo )
 	  vnum = OBJ_VNUM_SCHOOL_SHIELD;
     }
 
+    if ( !ch || !ch->in_room )
+	return rSPELL_FAILED;
+
     if ( (oi=get_obj_index(vnum)) == NULL
     ||   (obj=create_object(oi, lvl)) == NULL )
     {
@@ -5235,10 +5358,17 @@ ch_ret spell_create_obj( int sn, int level, CHAR_DATA *ch, void *vo )
     }
     obj->timer = skill->dice ? dice_parse( ch, level, skill->dice ) : 0;
     successful_casting( skill, ch, NULL, obj );
+    if ( char_died(ch) )
+    {
+	extract_obj( obj );
+	return rCHAR_DIED;
+    }
     if ( CAN_WEAR(obj, ITEM_TAKE) )
       obj_to_char( obj, ch );
-    else
+    else if ( ch->in_room )
       obj_to_room( obj, ch->in_room );
+    else
+      extract_obj( obj );
     return rNONE;
 }
 
@@ -5272,9 +5402,10 @@ ch_ret spell_create_mob( int sn, int level, CHAR_DATA *ch, void *vo )
 	return rNONE;
     }
 
-    if (!ch->game)
+    if (!ch || !ch->in_room || !ch->game)
     {
-        send_to_char("You must be in a game to create something like that.\n", ch);
+        if ( ch )
+            send_to_char("You must be in a game to create something like that.\n", ch);
         return rSPELL_FAILED;
     }
 
@@ -5293,6 +5424,11 @@ ch_ret spell_create_mob( int sn, int level, CHAR_DATA *ch, void *vo )
     mob->hit	 = mob->max_hit;
     mob->gold	 = 0;
     successful_casting( skill, ch, mob, NULL );
+    if ( char_died(ch) || !ch->in_room )
+    {
+	extract_char( mob, TRUE );
+	return char_died(ch) ? rCHAR_DIED : rNONE;
+    }
     char_to_room( mob, ch->in_room );
     add_follower( mob, ch );
     af.type      = sn;

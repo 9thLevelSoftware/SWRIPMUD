@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <unordered_map>
+#include <unordered_set>
 /***************************************************************************
 *                           STAR WARS REALITY 1.0                          *
 *--------------------------------------------------------------------------*
@@ -83,6 +84,7 @@ static constexpr size_t wire_output_limit = 2 * descriptor_output_limit;
 
 // Socket backpressure must retain the already-framed bytes across mode changes.
 static std::unordered_map<DESCRIPTOR_DATA *, std::string> wire_output;
+static std::unordered_set<const DESCRIPTOR_DATA *> intext_discarding;
 
 static bool has_wire_output(DESCRIPTOR_DATA *d)
 {
@@ -1305,6 +1307,7 @@ void free_desc( DESCRIPTOR_DATA *d )
 #endif
 
     wire_output.erase(d);
+    intext_discarding.erase(d);
     if ( d->descriptor >= 0 )
     {
         close( d->descriptor );
@@ -1444,7 +1447,9 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
 
     if ( dclose->character )
     {
-	log_printf_plus( LOG_COMM, UMAX( game->get_sysdata()->log_level, ch->top_level ), "Closing link to %s.", ch->name );
+	log_printf_plus( LOG_COMM,
+	    UMAX( game ? game->get_sysdata()->log_level : LEVEL_IMMORTAL, ch->top_level ),
+	    "Closing link to %s.", ch->name ? ch->name : "(null)" );
 	if ( dclose->connected == CON_PLAYING
 	||   dclose->connected == CON_EDITING )
 	{
@@ -1511,8 +1516,10 @@ const char *telopt(unsigned char c)
 {
     switch (c)
     {
+#ifdef MCCP
         case TELOPT_COMPRESS:  return "COMPRESS";
         case TELOPT_COMPRESS2: return "COMPRESS2";
+#endif
         case TELOPT_NAWS:      return "NAWS";
         case TELOPT_TTYPE:     return "TTYPE";
         case TELOPT_ECHO:      return "ECHO";
@@ -1983,6 +1990,7 @@ int telnet_process( DESCRIPTOR_DATA *d, const unsigned char *in, int in_len, uns
                 }
                 d->telopt_us[c] = 0;                
                 telnet_policy_t policy = telnet_policy(d, DONT, c);
+                (void)policy;
                 if (c == TELOPT_EOR)
                 {
                     d->eor_enabled = false;
@@ -2254,14 +2262,12 @@ bool read_from_descriptor( DESCRIPTOR_DATA *d )
     for ( ; ; )
     {
         int nRead;
-        char scratch[1024];
-        bool into_inbuf = ( iStart < sizeof(d->inbuf) - 10 );
 
-        if ( into_inbuf )
-            nRead = read( d->descriptor, d->inbuf + iStart,
-                sizeof(d->inbuf) - 10 - iStart );
-        else
-            nRead = read( d->descriptor, scratch, sizeof(scratch) );
+        if ( iStart >= sizeof(d->inbuf) - 10 )
+            break;
+
+        nRead = read( d->descriptor, d->inbuf + iStart,
+            sizeof(d->inbuf) - 10 - iStart );
 
         if ( nRead > 0 )
         {
@@ -2286,11 +2292,8 @@ bool read_from_descriptor( DESCRIPTOR_DATA *d )
                 return FALSE;
             }
 
-            if ( into_inbuf )
-            {
-                iStart += nRead;
-                d->inbuf_len += nRead;
-            }
+            iStart += nRead;
+            d->inbuf_len += nRead;
         }
         else if ( nRead == 0 )
         {
@@ -2358,61 +2361,81 @@ void read_from_buffer( DESCRIPTOR_DATA *d )
 
     /*
      * ============================================================
-     * Process ENTIRE buffer as a continuous stream
+     * Process ENTIRE buffer as a continuous stream (unless intext_str
+     * already holds >= MAX_INBUF_SIZE - 1 bytes of queued lines)
      * ============================================================
      */
-    int clean_len = 0;
-
-    if ( d->inbuf_len > 0 )
+    const size_t max_intext = MAX_INBUF_SIZE - 1;
+    if ( d->inbuf_len > 0
+    &&   ( d->intext_str.size() < max_intext
+        || d->intext_str.find( '\n' ) == std::string::npos ) )
     {
-        memset(clean, 0, sizeof(clean));
+        memset( clean, 0, sizeof(clean) );
 
-        clean_len = telnet_process(
+        int clean_len = telnet_process(
             d,
             (unsigned char *)d->inbuf,
             d->inbuf_len,
             clean,
             sizeof(clean)
         );
+        d->inbuf_len = 0;
+        d->inbuf[0] = '\0';
         if ( was_alive && !comm_desc_alive( d ) )
             return;
-    }
 
         /*
          * ============================================================
-         * APPEND CLEAN DATA INTO INTEXT BUFFER
+         * APPEND CLEAN DATA INTO INTEXT BUFFER (discarding oversized
+         * pre-delimiter lines entirely up to '\n', with no underflow)
          * ============================================================
          */
-        if ( clean_len > 0 )
+        size_t off = 0;
+        while ( clean_len > 0 && off < static_cast<size_t>( clean_len ) )
         {
-            const size_t max_intext = MAX_INBUF_SIZE - 1;
-            size_t space = ( d->intext_str.size() < max_intext )
-                         ? ( max_intext - d->intext_str.size() )
-                         : 0;
-
-            if ( space == 0 && d->intext_str.find('\n') == std::string::npos )
+            if ( intext_discarding.count( d ) != 0 )
             {
+                const void *nl = memchr( clean + off, '\n',
+                    static_cast<size_t>( clean_len ) - off );
+                if ( !nl )
+                {
+                    off = static_cast<size_t>( clean_len );
+                    break;
+                }
+                off = static_cast<size_t>(
+                    static_cast<const unsigned char *>( nl ) - clean ) + 1;
+                intext_discarding.erase( d );
+                continue;
+            }
+
+            const size_t rem = static_cast<size_t>( clean_len ) - off;
+            const void *nl = memchr( clean + off, '\n', rem );
+            const size_t seg_len = nl
+                ? ( static_cast<size_t>(
+                    static_cast<const unsigned char *>( nl ) - ( clean + off ) ) + 1 )
+                : rem;
+            const size_t space = ( d->intext_str.size() < max_intext )
+                               ? ( max_intext - d->intext_str.size() )
+                               : 0;
+            const bool has_queued_nl = ( d->intext_str.find( '\n' ) != std::string::npos );
+
+            if ( seg_len > max_intext || ( !has_queued_nl && seg_len > space ) )
+            {
+                if ( !has_queued_nl )
+                    d->intext_str.clear();
                 output_to_descriptor( d, "Line too long.\n" );
                 if ( was_alive && !comm_desc_alive( d ) )
                     return;
-                d->intext_str.clear();
-                space = max_intext;
+                if ( !nl )
+                    intext_discarding.insert( d );
+                off += seg_len;
+                continue;
             }
 
-            if ( static_cast<size_t>(clean_len) > space )
-                clean_len = static_cast<int>(space);
-
-            if ( clean_len > 0 )
-                d->intext_str.append(reinterpret_cast<const char*>(clean), clean_len);
+            d->intext_str.append( reinterpret_cast<const char *>( clean + off ), seg_len );
+            off += seg_len;
         }
-
-     /*
-     * ============================================================
-     * Fully consume buffer after processing
-     * ============================================================
-     */
-    d->inbuf_len = 0;
-    d->inbuf[0] = '\0';
+    }
 
     /*
      * ============================================================
@@ -2491,6 +2514,8 @@ void read_from_buffer( DESCRIPTOR_DATA *d )
         // Consume the rejected line without publishing its partial command.
         d->intext_str.erase(0, line_end + 1);
         output_to_descriptor( d, "Line too long.\n" );
+        if ( was_alive && !comm_desc_alive( d ) )
+            return;
         return;
     }
 
@@ -2740,14 +2765,18 @@ void output_to_descriptor(DESCRIPTOR_DATA *d, const std::string& txt)
 
 void write_to_buffer_str(DESCRIPTOR_DATA *d, const char *txt)
 {
-    size_t len = strnlen(txt, MAX_STRING_LENGTH - 1);
+    if ( !txt )
+        return;
+
+    size_t len = strnlen(txt, MAX_STRING_LENGTH);
 
     if (len == MAX_STRING_LENGTH)
     {
         bug("write_to_buffer_str: string truncated");
+        len = MAX_STRING_LENGTH - 1;
     }
 
-    write_to_buffer(d, txt, len);
+    write_to_buffer(d, txt, static_cast<int>(len));
 }
 
 
@@ -2942,7 +2971,7 @@ unsigned char parse_color_code(unsigned char current, char type, char code)
             case 'W': newcolor |= 7; newcolor |= 0x08; break;
 
             case 'z': newcolor |= 0x08; break; /* bright black */
-            case 'D': newcolor &= ~0x07; break; /* dark/black */
+            case 'D': newcolor &= ~0x08; break; /* dark/black */
 
             default:
                 return current; /* unknown → no change */
@@ -3595,6 +3624,11 @@ static void nanny_get_old_password( DESCRIPTOR_DATA *d, const std::string& argum
     char pwdhash[65];
 
     ch = d->character;
+    if ( !ch || !ch->pcdata )
+    {
+        close_socket( d, FALSE );
+        return;
+    }
 
     output_to_descriptor( d, "\n" );
 
@@ -3721,6 +3755,11 @@ static void nanny_get_new_password( DESCRIPTOR_DATA *d, const std::string& argum
     char pwdnewhash[65];
 
     ch = d->character;
+    if ( !ch || !ch->pcdata )
+    {
+        close_socket( d, FALSE );
+        return;
+    }
 
     output_to_descriptor( d, "\n" );
 
@@ -3745,6 +3784,11 @@ static void nanny_confirm_new_password( DESCRIPTOR_DATA *d, const std::string& a
     char pwdnewhash[65];
 
     ch = d->character;
+    if ( !ch || !ch->pcdata )
+    {
+        close_socket( d, FALSE );
+        return;
+    }
 
     output_to_descriptor( d, "\n" );
 
@@ -3835,14 +3879,15 @@ static void nanny_get_new_race( DESCRIPTOR_DATA *d, const std::string& argumenti
     }
     if ( !str_cmp( arg, "showstat" ) )
     {
-        do_showstatistic( ch, (char*)argument.c_str() );
+        do_showstatistic( ch, &argument[0] );
         output_to_descriptor( d, "Please choose a race: " );
         return;
     }
 
     for ( iRace = 0; iRace < MAX_RACE; iRace++ )
     {
-        if ( !arg.empty() && (!str_prefix(arg, race_table[iRace].race_name)
+        if ( !arg.empty() && race_table[iRace].race_name[0] != '\0'
+        && (!str_prefix(arg, race_table[iRace].race_name)
             || (iRace == RACE_PROTOCAL_DROID && !str_prefix(arg, "Protocal Droid"))) )
             break;
     }
@@ -4573,18 +4618,15 @@ bool check_multi( DESCRIPTOR_DATA *d , const std::string& name )
 	dold_next = dold->next;
 	if ( dold != d
 	&& !dold->closing
-	&& (  dold->character || dold->original )
-	&&   str_cmp( name, dold->original
+	&& ( ( dold->original && dold->original->name )
+	  || ( dold->character && dold->character->name ) )
+	&&   str_cmp( name, ( dold->original && dold->original->name )
 		 ? dold->original->name : dold->character->name ) 
         && !str_cmp(dold->host , d->host ) )
 	{
-/*	        const char *ok = "";
-	        const char *ok2 = "";
-	        int iloop;
-*/
-	        
-	        if ( d->character->top_level >= LEVEL_LESSER 
-		|| ( dold->original ? dold->original : dold->character )->top_level >= LEVEL_LESSER )
+	        CHAR_DATA *dold_ch = dold->original ? dold->original : dold->character;
+	        if ( ( d->character && d->character->top_level >= LEVEL_LESSER )
+		|| ( dold_ch && dold_ch->top_level >= LEVEL_LESSER ) )
 		    return FALSE;
 /*		for ( iloop = 0 ; iloop < 11 ; iloop++ )
 	        {
@@ -4634,8 +4676,9 @@ short check_playing( DESCRIPTOR_DATA *d, const std::string& name, bool kick )
 	dold_next = dold->next;
 	if ( dold != d
 	&& !dold->closing
-	&& (  dold->character || dold->original )
-	&&   !str_cmp( name, dold->original
+	&& ( ( dold->original && dold->original->name )
+	  || ( dold->character && dold->character->name ) )
+	&&   !str_cmp( name, ( dold->original && dold->original->name )
 		 ? dold->original->name : dold->character->name ) )
 	{
 	    cstate = dold->connected;
@@ -6403,8 +6446,15 @@ void do_compress( CHAR_DATA *ch, char *argument )
         send_telnet( ch->desc, compress2_on_str, sizeof(compress2_on_str) );
         send_telnet( ch->desc, compress_on_str, sizeof(compress_on_str) );
     } else {
+        unsigned char active_opt = ch->desc->compressing;
         send_to_char("Terminating compression.\n", ch);
         compressEnd(ch->desc);
+        if ( active_opt == TELOPT_COMPRESS || active_opt == TELOPT_COMPRESS2 )
+        {
+            ch->desc->telopt_us[active_opt] = 0;
+            const unsigned char wont_comp[] = { IAC, WONT, active_opt };
+            send_telnet( ch->desc, wont_comp, sizeof(wont_comp) );
+        }
     }
 
 }
@@ -7077,7 +7127,11 @@ void send_mssp(DESCRIPTOR_DATA *d)
     /* Capabilities */
     ADD("ANSI", "1");
     ADD("GMCP", "1");
+#ifdef MCCP
     ADD("MCCP", "1");
+#else
+    ADD("MCCP", "0");
+#endif
 
     /* Optional but useful */
     ADD("CREATED", "2001?");

@@ -1186,7 +1186,7 @@ bool olc_edit_affect_field_generic(
         }
 
         loc = get_atype(field_name);
-        if (loc < 1)
+        if (loc < 1 || loc >= MAX_APPLY_TYPE)
         {
             ch_printf(ch, "Unknown affect field: %s\n", field_name.c_str());
             olc_show_affect_location_choices(ch);
@@ -1281,7 +1281,7 @@ bool olc_edit_affect_field_generic(
         }
 
         int loc = get_atype(field_name);
-        if (loc < 1)
+        if (loc < 1 || loc >= MAX_APPLY_TYPE)
         {
             ch_printf(ch, "Unknown affect field: %s\n", field_name.c_str());
             olc_show_affect_location_choices(ch);
@@ -1364,7 +1364,7 @@ bool olc_edit_affect_field_generic(
         if (flag)
             value = flag->bit;
 
-        if (value_text.empty() || value == -1)
+        if (value_text.empty() || value < 0 || value >= AFF_MAX)
         {
             send_to_char("Set bitvector to what?\n", ch);
             std::vector<std::string> values;

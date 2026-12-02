@@ -28,6 +28,7 @@
 #include <sys/stat.h>
 #include <dirent.h>
 #include <math.h>
+#include <cerrno>
 #include <filesystem>
 #include "mud.h"
 
@@ -3471,7 +3472,8 @@ void free_char( CHAR_DATA *ch )
     for ( mpact = ch->mpact; mpact; mpact = mpact_next )
     {
 	mpact_next = mpact->next;
-	STR_DISPOSE( mpact->buf );
+	if ( mpact->buf )
+	    STR_DISPOSE( mpact->buf );
 	DISPOSE( mpact	    );
     }
     if( ch->pcdata )
@@ -4575,7 +4577,7 @@ char *stripclr( char *text )
 		++i;
 	}
 
-	return const_cast<char *>( done.c_str() );
+	return done.data();
 }
 
 /*
@@ -5385,25 +5387,74 @@ void log_string_plus( const char *str, sh_int log_type, sh_int level )
  * wizlist builder!						-Thoric
  */
 
-void towizfile( const char *line )
+static void format_wizlist_line( char *outline, size_t outline_size, const char *line )
 {
-  int filler, xx;
-  char outline[MAX_STRING_LENGTH];
-  FILE *wfp;
-
+  size_t pos = 0;
   outline[0] = '\0';
 
   if ( line && line[0] != '\0' )
   {
-   filler = ( 78-strlen( line ) );
-   if ( filler < 1 )
-     filler = 1;
-   filler /= 2;
-   for ( xx = 0; xx < filler; xx++ )
-      STRAPP( outline, " " );
-    STRAPP( outline, "%s", line );
+    const size_t line_len = strlen( line );
+    int filler = static_cast<int>( 78 - static_cast<int>( line_len ) );
+    if ( filler < 1 )
+      filler = 1;
+    filler /= 2;
+    for ( int xx = 0; xx < filler && pos + 1 < outline_size; ++xx )
+      outline[pos++] = ' ';
+    if ( pos < outline_size )
+    {
+      int n = snprintf( outline + pos, outline_size - pos, "%s", line );
+      if ( n > 0 )
+        pos += std::min( static_cast<size_t>( n ), outline_size - pos - 1 );
+    }
   }
-  STRAPP( outline, "\n" );
+  if ( pos + 1 < outline_size )
+    outline[pos++] = '\n';
+  outline[pos] = '\0';
+}
+
+static bool write_wizlist_line( FILE *wfp, const char *line )
+{
+  char outline[MAX_STRING_LENGTH];
+  format_wizlist_line( outline, sizeof( outline ), line );
+  return fputs( outline, wfp ) != EOF && !ferror( wfp );
+}
+
+static void free_wizlist_entries( void )
+{
+  WIZENT *wiz, *wiznext;
+  for ( wiz = first_wiz; wiz; wiz = wiznext )
+  {
+    wiznext = wiz->next;
+    STR_DISPOSE( wiz->name );
+    DISPOSE( wiz );
+  }
+  first_wiz = NULL;
+  last_wiz = NULL;
+}
+
+static void skip_eol_or_eof( FILE *fp )
+{
+  int c;
+  do
+  {
+    c = getc( fp );
+  }
+  while ( c != EOF && c != '\n' && c != '\r' );
+
+  while ( c == '\n' || c == '\r' )
+    c = getc( fp );
+
+  if ( c != EOF )
+    ungetc( c, fp );
+}
+
+void towizfile( const char *line )
+{
+  char outline[MAX_STRING_LENGTH];
+  FILE *wfp;
+
+  format_wizlist_line( outline, sizeof( outline ), line );
   wfp = fopen( WIZLIST_FILE, "a" );
   if ( wfp )
   {
@@ -5466,11 +5517,10 @@ void make_wizlist( GameContext *game )
   const char *word;
   int ilevel;
   FLAG_SET iflags;
-  WIZENT *wiz, *wiznext;
+  WIZENT *wiz;
   char buf[MAX_STRING_LENGTH];
 
-  first_wiz = NULL;
-  last_wiz  = NULL;
+  free_wizlist_entries();
 
   dp = opendir( GOD_DIR );
   if ( !dp )
@@ -5509,13 +5559,13 @@ void make_wizlist( GameContext *game )
 	    if ( !str_cmp( word, "Level" ) )
 	    {
 	      ilevel = fread_number( gfp );
-	      fread_to_eol( gfp );
+	      skip_eol_or_eof( gfp );
 	      has_level = true;
 	    }
 	    else if ( !str_cmp( word, "Pcflags" ) )
 	    {
 	      int legacy = fread_number(gfp);
-	      fread_to_eol( gfp );
+	      skip_eol_or_eof( gfp );
 	      iflags = int_to_bitset(legacy);
 	    }
 	    else if ( !str_cmp( word, "PcflagsEx" ) )
@@ -5524,7 +5574,7 @@ void make_wizlist( GameContext *game )
 	    }
 	    else
 	    {
-	      fread_to_eol( gfp );
+	      skip_eol_or_eof( gfp );
 	    }
 	  }
 
@@ -5543,11 +5593,20 @@ void make_wizlist( GameContext *game )
   }
   closedir( dp );
 
+  char tmp_file[MAX_STRING_LENGTH];
+  snprintf( tmp_file, sizeof( tmp_file ), "%s.tmp", WIZLIST_FILE );
+  FILE *wfp = fopen( tmp_file, "w" );
+  if ( !wfp )
+  {
+    bug( "Make_wizlist: cannot open temp file %s (%s)", tmp_file, strerror( errno ) );
+    free_wizlist_entries();
+    return;
+  }
+
   buf[0] = '\0';
-  unlink( WIZLIST_FILE );
-  towizfile( " Masters of Star Wars: Rise in Power!" );
+  bool ok = write_wizlist_line( wfp, " Masters of Star Wars: Rise in Power!" );
   ilevel = 65535;
-  for ( wiz = first_wiz; wiz; wiz = wiz->next )
+  for ( wiz = first_wiz; ok && wiz; wiz = wiz->next )
   {
    if ( wiz->level > LEVEL_AVATAR )
    {
@@ -5555,53 +5614,76 @@ void make_wizlist( GameContext *game )
     {
       if ( buf[0] )
       {
-	towizfile( buf );
+	ok = write_wizlist_line( wfp, buf );
 	buf[0] = '\0';
+	if ( !ok )
+	  break;
       }
-      towizfile( "" );
+      ok = write_wizlist_line( wfp, "" );
+      if ( !ok )
+	break;
       ilevel = wiz->level;
       switch(ilevel)
       {
-	case MAX_LEVEL -  0: towizfile( " Implementors " );		break;
-	case MAX_LEVEL -  1: towizfile( " Coders " );			break;
-	case MAX_LEVEL -  2: towizfile( " Head Administrators " );	break;
-	case MAX_LEVEL -  3: towizfile( " Administrators" );		break;
-	case MAX_LEVEL -  4: towizfile( " High Builders" );		break;
-	case MAX_LEVEL -  5: towizfile( " Low Builders" );		break;
-	case MAX_LEVEL -  6: towizfile( " Quest Immortals" );		break;
-	case MAX_LEVEL -  7: towizfile( " Clan Wizards" );		break;
-	case MAX_LEVEL -  8: towizfile( " Advisors " );			break;
-	case MAX_LEVEL -  9: towizfile( " Guest/Retired" );		break;
-	default:             towizfile( " Peon" );	break;
+	case MAX_LEVEL -  0: ok = write_wizlist_line( wfp, " Implementors " );		break;
+	case MAX_LEVEL -  1: ok = write_wizlist_line( wfp, " Coders " );			break;
+	case MAX_LEVEL -  2: ok = write_wizlist_line( wfp, " Head Administrators " );	break;
+	case MAX_LEVEL -  3: ok = write_wizlist_line( wfp, " Administrators" );		break;
+	case MAX_LEVEL -  4: ok = write_wizlist_line( wfp, " High Builders" );		break;
+	case MAX_LEVEL -  5: ok = write_wizlist_line( wfp, " Low Builders" );		break;
+	case MAX_LEVEL -  6: ok = write_wizlist_line( wfp, " Quest Immortals" );		break;
+	case MAX_LEVEL -  7: ok = write_wizlist_line( wfp, " Clan Wizards" );		break;
+	case MAX_LEVEL -  8: ok = write_wizlist_line( wfp, " Advisors " );			break;
+	case MAX_LEVEL -  9: ok = write_wizlist_line( wfp, " Guest/Retired" );		break;
+	default:             ok = write_wizlist_line( wfp, " Peon" );			break;
       }
+      if ( !ok )
+	break;
     }
     if ( strlen( buf ) + strlen( wiz->name ) > 76 )
     {
-	towizfile( buf );
+	ok = write_wizlist_line( wfp, buf );
 	buf[0] = '\0';
+	if ( !ok )
+	  break;
     }
     STRAPP( buf, " " );
     STRAPP( buf, "%s", wiz->name );
     if ( strlen( buf ) > 70 )
     {
-      towizfile( buf );
+      ok = write_wizlist_line( wfp, buf );
       buf[0] = '\0';
     }
    }
   }
 
-  if ( buf[0] )
-    towizfile( buf );
+  if ( ok && buf[0] )
+    ok = write_wizlist_line( wfp, buf );
 
-  for ( wiz = first_wiz; wiz; wiz = wiznext )
+  if ( ok && fflush( wfp ) != 0 )
+    ok = false;
+  if ( ok && fsync( fileno( wfp ) ) != 0 && errno != EINVAL )
+    ok = false;
+  if ( ferror( wfp ) )
+    ok = false;
+  if ( fclose( wfp ) != 0 )
+    ok = false;
+
+  if ( ok )
   {
-    wiznext = wiz->next;
-    STR_DISPOSE(wiz->name);
-    DISPOSE(wiz);
+    if ( rename( tmp_file, WIZLIST_FILE ) != 0 )
+    {
+      bug( "Make_wizlist: rename failed (%s)", strerror( errno ) );
+      unlink( tmp_file );
+    }
   }
-  first_wiz = NULL;
-  last_wiz = NULL;
+  else
+  {
+    bug( "Make_wizlist: write failed for %s", tmp_file );
+    unlink( tmp_file );
+  }
 
+  free_wizlist_entries();
 }
 
 
@@ -5657,138 +5739,376 @@ int mprog_name_to_type ( char *name )
    return( ERROR_PROG );
 }
 
-MPROG_DATA *mprog_file_read( char *f, MPROG_DATA *mprg,
-			    MOB_INDEX_DATA *pMobIndex )
+static void free_mprog_chain( MPROG_DATA *head )
 {
+  for ( MPROG_DATA *cur = head, *next = NULL; cur; cur = next )
+  {
+    next = cur->next;
+    if ( cur->arglist )
+      STRFREE( cur->arglist );
+    if ( cur->comlist )
+      STRFREE( cur->comlist );
+    DISPOSE( cur );
+  }
+}
 
-  char        MUDProgfile[ MAX_INPUT_LENGTH ];
-  FILE       *progfile;
+static int recompute_progtypes( const MPROG_DATA *head )
+{
+  int mask = 0;
+  for ( const MPROG_DATA *cur = head; cur; cur = cur->next )
+    mask |= cur->type;
+  return mask;
+}
+
+static MPROG_DATA *prog_file_read_impl( const char *kind, int vnum, const char *f,
+                                        MPROG_DATA *mprg, int &progtypes )
+{
+  char        MUDProgfile[MAX_INPUT_LENGTH];
+  FILE       *progfile = NULL;
   char        letter;
   MPROG_DATA *mprg_next, *mprg2;
   bool        done = FALSE;
 
+  if ( !mprg )
+    return NULL;
+
+  mprg->next = NULL;
+
   if ( !f || f[0] == '\0' )
   {
-     bug( "Mob: %d empty mudprog filename", pMobIndex->vnum );
-     exit( 1 );
+    bug( "%s: %d empty mudprog filename", kind, vnum );
+    return NULL;
   }
-  snprintf( MUDProgfile, sizeof(MUDProgfile), "%s%s", PROG_DIR, f );
+
+  int written = snprintf( MUDProgfile, sizeof( MUDProgfile ), "%s%s", PROG_DIR, f );
+  if ( written < 0 || static_cast<size_t>( written ) >= sizeof( MUDProgfile ) )
+  {
+    bug( "%s: %d mudprog filename too long", kind, vnum );
+    return NULL;
+  }
 
   progfile = fopen( MUDProgfile, "r" );
   if ( !progfile )
   {
-     bug( "Mob: %d couldn't open mudprog file", pMobIndex->vnum );
-     exit( 1 );
+    bug( "%s: %d couldn't open mudprog file %s", kind, vnum, MUDProgfile );
+    return NULL;
   }
 
+  auto fail = [&]() -> MPROG_DATA * {
+    if ( progfile )
+      FCLOSE( progfile );
+    free_mprog_chain( mprg->next );
+    mprg->next = NULL;
+    if ( mprg->arglist )
+    {
+      STRFREE( mprg->arglist );
+      mprg->arglist = NULL;
+    }
+    if ( mprg->comlist )
+    {
+      STRFREE( mprg->comlist );
+      mprg->comlist = NULL;
+    }
+    mprg->type = ERROR_PROG;
+    return NULL;
+  };
+
   mprg2 = mprg;
-  mprg2->next = NULL;
   switch ( letter = fread_letter( progfile ) )
   {
     case '>':
-     break;
+      break;
     case '|':
-       bug( "empty mudprog file." );
-       exit( 1 );
-     break;
+      bug( "%s: %d empty mudprog file %s.", kind, vnum, MUDProgfile );
+      return fail();
     default:
-       bug( "in mudprog file syntax error." );
-       exit( 1 );
-     break;
+      bug( "%s: %d mudprog file %s syntax error ('%c').",
+           kind, vnum, MUDProgfile, letter ? letter : '?' );
+      return fail();
   }
 
   while ( !done )
   {
-    mprg2->type = mprog_name_to_type( fread_word( progfile ) );
+    char *word = fread_word( progfile );
+    if ( !word || word[0] == '\0' )
+    {
+      bug( "%s: %d truncated mudprog file %s.", kind, vnum, MUDProgfile );
+      return fail();
+    }
+    mprg2->type = mprog_name_to_type( word );
     switch ( mprg2->type )
     {
-     case ERROR_PROG:
-	bug( "mudprog file type error" );
-	exit( 1 );
-      break;
-     case IN_FILE_PROG:
-	bug( "mprog file contains a call to file." );
-	exit( 1 );
-      break;
-     default:
-	pMobIndex->progtypes = pMobIndex->progtypes | mprg2->type;
-	mprg2->arglist       = fread_string( progfile );
-	mprg2->comlist       = fread_string( progfile );
-	switch ( letter = fread_letter( progfile ) )
-	{
-	  case '>':
-	     CREATE( mprg_next, MPROG_DATA, 1 );
-	     mprg2->next = mprg_next;
-	     mprg2 = mprg_next;
-	     mprg2->next = NULL;
-	   break;
-	  case '|':
-	     done = TRUE;
-	   break;
-	  default:
-	     bug( "in mudprog file syntax error." );
-	     exit( 1 );
-	   break;
-	}
-      break;
+      case ERROR_PROG:
+        bug( "%s: %d mudprog file %s type error (%s).", kind, vnum, MUDProgfile, word );
+        return fail();
+      case IN_FILE_PROG:
+        bug( "%s: %d mudprog file %s contains nested IN_FILE_PROG.", kind, vnum, MUDProgfile );
+        return fail();
+      default:
+        mprg2->arglist = fread_string( progfile );
+        if ( feof( progfile ) || ferror( progfile ) )
+        {
+          bug( "%s: %d truncated mudprog arglist in %s.", kind, vnum, MUDProgfile );
+          return fail();
+        }
+        mprg2->comlist = fread_string( progfile );
+        if ( feof( progfile ) || ferror( progfile ) )
+        {
+          bug( "%s: %d truncated mudprog comlist in %s.", kind, vnum, MUDProgfile );
+          return fail();
+        }
+        progtypes |= mprg2->type;
+        switch ( letter = fread_letter( progfile ) )
+        {
+          case '>':
+            CREATE( mprg_next, MPROG_DATA, 1 );
+            mprg2->next = mprg_next;
+            mprg2 = mprg_next;
+            mprg2->next = NULL;
+            break;
+          case '|':
+            done = TRUE;
+            break;
+          default:
+            bug( "%s: %d mudprog file %s syntax error ('%c').",
+                 kind, vnum, MUDProgfile, letter ? letter : '?' );
+            return fail();
+        }
+        break;
     }
   }
   FCLOSE( progfile );
   return mprg2;
 }
 
+template <typename IndexT>
+static void load_progs_impl( const char *load_name, const char *kind,
+                             IndexT *(*lookup)( int ), FILE *fp )
+{
+  char letter;
+
+  for ( ; ; )
+  {
+    switch ( letter = fread_letter( fp ) )
+    {
+      default:
+        bug( "%s: bad command '%c'.", load_name, letter ? letter : '?' );
+        if ( fBootDb )
+          exit( 1 );
+        return;
+      case 'S':
+      case 's':
+        skip_eol_or_eof( fp );
+        return;
+      case '*':
+        skip_eol_or_eof( fp );
+        break;
+      case 'M':
+      case 'm':
+      {
+        int value = fread_number( fp );
+        IndexT *target = lookup( value );
+        if ( target == NULL )
+        {
+          bug( "%s: vnum %d doesnt exist", load_name, value );
+          if ( fBootDb )
+            exit( 1 );
+          skip_eol_or_eof( fp );
+          break;
+        }
+
+        MPROG_DATA *working;
+        CREATE( working, MPROG_DATA, 1 );
+        working->next = NULL;
+        MPROG_DATA *tail = prog_file_read_impl( kind, target->vnum, fread_word( fp ),
+                                                working, target->progtypes );
+        if ( tail )
+        {
+          if ( target->mudprogs )
+          {
+            MPROG_DATA *original = target->mudprogs;
+            while ( original->next )
+              original = original->next;
+            original->next = working;
+          }
+          else
+          {
+            target->mudprogs = working;
+          }
+          tail->next = NULL;
+        }
+        else
+        {
+          free_mprog_chain( working );
+          target->progtypes = recompute_progtypes( target->mudprogs );
+          if ( fBootDb )
+            exit( 1 );
+        }
+        skip_eol_or_eof( fp );
+        break;
+      }
+    }
+  }
+}
+
+template <typename IndexT>
+static void prog_read_programs_impl( const char *loader_name, const char *kind,
+                                     FILE *fp, IndexT *pIndex )
+{
+  char letter;
+  bool done = FALSE;
+
+  if ( !pIndex )
+    return;
+
+  if ( ( letter = fread_letter( fp ) ) != '>' )
+  {
+    if ( letter == '#' )
+      ungetc( letter, fp );
+    bug( "%s: vnum %d MUDPROG char '%c'.", loader_name, pIndex->vnum, letter ? letter : '?' );
+    if ( fBootDb )
+      exit( 1 );
+    return;
+  }
+
+  MPROG_DATA *tail = pIndex->mudprogs;
+  while ( tail && tail->next )
+    tail = tail->next;
+
+  while ( !done )
+  {
+    MPROG_DATA *node;
+    CREATE( node, MPROG_DATA, 1 );
+    node->next = NULL;
+
+    char *word = fread_word( fp );
+    if ( !word || word[0] == '\0' )
+    {
+      bug( "%s: vnum %d truncated MUDPROG.", loader_name, pIndex->vnum );
+      free_mprog_chain( node );
+      pIndex->progtypes = recompute_progtypes( pIndex->mudprogs );
+      if ( fBootDb )
+        exit( 1 );
+      return;
+    }
+
+    node->type = mprog_name_to_type( word );
+    switch ( node->type )
+    {
+      case ERROR_PROG:
+        bug( "%s: vnum %d MUDPROG type (%s).", loader_name, pIndex->vnum, word );
+        free_mprog_chain( node );
+        pIndex->progtypes = recompute_progtypes( pIndex->mudprogs );
+        if ( fBootDb )
+          exit( 1 );
+        return;
+
+      case IN_FILE_PROG:
+      {
+        char *prog_file = fread_string( fp );
+        const bool eof_name = ( feof( fp ) || ferror( fp ) ) != 0;
+        MPROG_DATA *file_tail = eof_name
+            ? NULL
+            : prog_file_read_impl( kind, pIndex->vnum, prog_file, node, pIndex->progtypes );
+        STRFREE( prog_file );
+
+        if ( eof_name )
+        {
+          bug( "%s: vnum %d truncated IN_FILE_PROG filename.", loader_name, pIndex->vnum );
+          free_mprog_chain( node );
+          pIndex->progtypes = recompute_progtypes( pIndex->mudprogs );
+          if ( fBootDb )
+            exit( 1 );
+          return;
+        }
+
+        skip_eol_or_eof( fp );
+        if ( file_tail )
+        {
+          if ( tail )
+            tail->next = node;
+          else
+            pIndex->mudprogs = node;
+          tail = file_tail;
+          tail->next = NULL;
+        }
+        else
+        {
+          free_mprog_chain( node );
+          pIndex->progtypes = recompute_progtypes( pIndex->mudprogs );
+          if ( fBootDb )
+            exit( 1 );
+        }
+        break;
+      }
+
+      default:
+        node->arglist = fread_string( fp );
+        if ( feof( fp ) || ferror( fp ) )
+        {
+          bug( "%s: vnum %d truncated MUDPROG arglist.", loader_name, pIndex->vnum );
+          free_mprog_chain( node );
+          pIndex->progtypes = recompute_progtypes( pIndex->mudprogs );
+          if ( fBootDb )
+            exit( 1 );
+          return;
+        }
+        skip_eol_or_eof( fp );
+        node->comlist = fread_string( fp );
+        if ( feof( fp ) || ferror( fp ) )
+        {
+          bug( "%s: vnum %d truncated MUDPROG comlist.", loader_name, pIndex->vnum );
+          free_mprog_chain( node );
+          pIndex->progtypes = recompute_progtypes( pIndex->mudprogs );
+          if ( fBootDb )
+            exit( 1 );
+          return;
+        }
+        skip_eol_or_eof( fp );
+        if ( tail )
+          tail->next = node;
+        else
+          pIndex->mudprogs = node;
+        tail = node;
+        tail->next = NULL;
+        pIndex->progtypes |= node->type;
+        break;
+    }
+
+    switch ( letter = fread_letter( fp ) )
+    {
+      case '>':
+        break;
+      case '|':
+        skip_eol_or_eof( fp );
+        done = TRUE;
+        break;
+      default:
+        if ( letter == '#' )
+          ungetc( letter, fp );
+        bug( "%s: vnum %d bad MUDPROG ('%c').", loader_name, pIndex->vnum, letter ? letter : '?' );
+        pIndex->progtypes = recompute_progtypes( pIndex->mudprogs );
+        if ( fBootDb )
+          exit( 1 );
+        return;
+    }
+  }
+}
+
+MPROG_DATA *mprog_file_read( char *f, MPROG_DATA *mprg,
+			    MOB_INDEX_DATA *pMobIndex )
+{
+  if ( !pMobIndex )
+    return NULL;
+  return prog_file_read_impl( "Mob", pMobIndex->vnum, f, mprg, pMobIndex->progtypes );
+}
+
 /* Load a MUDprogram section from the area file.
  */
 void load_mudprogs( AREA_DATA *tarea, FILE *fp )
 {
-  MOB_INDEX_DATA *iMob;
-  MPROG_DATA     *original;
-  MPROG_DATA     *working;
-  char            letter;
-  int             value;
-
-  for ( ; ; )
-    switch ( letter = fread_letter( fp ) )
-    {
-    default:
-      bug( "Load_mudprogs: bad command '%c'.",letter);
-      exit(1);
-      break;
-    case 'S':
-    case 's':
-      fread_to_eol( fp );
-      return;
-    case '*':
-      fread_to_eol( fp );
-      break;
-    case 'M':
-    case 'm':
-      value = fread_number( fp );
-      if ( ( iMob = get_mob_index( value ) ) == NULL )
-      {
-	bug( "Load_mudprogs: vnum %d doesnt exist", value );
-	exit( 1 );
-      }
-
-      /* Go to the end of the prog command list if other commands
-	 exist */
-
-      if ( (original = iMob->mudprogs) != NULL )
-	for ( ; original->next; original = original->next );
-
-      CREATE( working, MPROG_DATA, 1 );
-      if ( original )
-	original->next = working;
-      else
-	iMob->mudprogs = working;
-      working = mprog_file_read( fread_word( fp ), working, iMob );
-      working->next = NULL;
-      fread_to_eol( fp );
-      break;
-    }
-
-  return;
-
+  (void)tarea;
+  load_progs_impl( "Load_mudprogs", "Mob", get_mob_index, fp );
 }
 
 /* This procedure is responsible for reading any in_file MUDprograms.
@@ -5796,79 +6116,7 @@ void load_mudprogs( AREA_DATA *tarea, FILE *fp )
 
 void mprog_read_programs( FILE *fp, MOB_INDEX_DATA *pMobIndex)
 {
-  MPROG_DATA *mprg;
-  char        letter;
-  bool        done = FALSE;
-
-  if ( ( letter = fread_letter( fp ) ) != '>' )
-  {
-      bug( "Load_mobiles: vnum %d MUDPROG char", pMobIndex->vnum );
-      exit( 1 );
-  }
-  CREATE( mprg, MPROG_DATA, 1 );
-  pMobIndex->mudprogs = mprg;
-
-  while ( !done )
-  {
-    mprg->type = mprog_name_to_type( fread_word( fp ) );
-    switch ( mprg->type )
-    {
-     case ERROR_PROG:
-	bug( "Load_mobiles: vnum %d MUDPROG type.", pMobIndex->vnum );
-	exit( 1 );
-      break;
-     case IN_FILE_PROG:
-     {
-	char *prog_file = fread_string( fp );
-	mprg = mprog_file_read( prog_file, mprg, pMobIndex );
-	STRFREE( prog_file );
-	fread_to_eol( fp );
-	switch ( letter = fread_letter( fp ) )
-	{
-	  case '>':
-	     CREATE( mprg->next, MPROG_DATA, 1 );
-	     mprg = mprg->next;
-	   break;
-	  case '|':
-	     mprg->next = NULL;
-	     fread_to_eol( fp );
-	     done = TRUE;
-	   break;
-	  default:
-	     bug( "Load_mobiles: vnum %d bad MUDPROG.", pMobIndex->vnum );
-	     exit( 1 );
-	   break;
-	}
-      break;
-     }
-     default:
-	pMobIndex->progtypes = pMobIndex->progtypes | mprg->type;
-	mprg->arglist        = fread_string( fp );
-	fread_to_eol( fp );
-	mprg->comlist        = fread_string( fp );
-	fread_to_eol( fp );
-	switch ( letter = fread_letter( fp ) )
-	{
-	  case '>':
-	     CREATE( mprg->next, MPROG_DATA, 1 );
-	     mprg = mprg->next;
-	   break;
-	  case '|':
-	     mprg->next = NULL;
-	     fread_to_eol( fp );
-	     done = TRUE;
-	   break;
-	  default:
-	     bug( "Load_mobiles: vnum %d bad MUDPROG.", pMobIndex->vnum );
-	     exit( 1 );
-	   break;
-	}
-      break;
-    }
-  }
-
-  return;
-
+  prog_read_programs_impl( "Load_mobiles", "Mob", fp, pMobIndex );
 }
 
 
@@ -5886,135 +6134,17 @@ void mprog_read_programs( FILE *fp, MOB_INDEX_DATA *pMobIndex)
 MPROG_DATA *oprog_file_read( char *f, MPROG_DATA *mprg,
 			    OBJ_INDEX_DATA *pObjIndex )
 {
-
-  char        MUDProgfile[ MAX_INPUT_LENGTH ];
-  FILE       *progfile;
-  char        letter;
-  MPROG_DATA *mprg_next, *mprg2;
-  bool        done = FALSE;
-
-  if ( !f || f[0] == '\0' )
-  {
-     bug( "Obj: %d empty mudprog filename", pObjIndex->vnum );
-     exit( 1 );
-  }
-  snprintf( MUDProgfile, sizeof(MUDProgfile), "%s%s", PROG_DIR, f );
-
-  progfile = fopen( MUDProgfile, "r" );
-  if ( !progfile )
-  {
-     bug( "Obj: %d couldnt open mudprog file", pObjIndex->vnum );
-     exit( 1 );
-  }
-
-  mprg2 = mprg;
-  mprg2->next = NULL;
-  switch ( letter = fread_letter( progfile ) )
-  {
-    case '>':
-     break;
-    case '|':
-       bug( "empty objprog file." );
-       exit( 1 );
-     break;
-    default:
-       bug( "in objprog file syntax error." );
-       exit( 1 );
-     break;
-  }
-
-  while ( !done )
-  {
-    mprg2->type = mprog_name_to_type( fread_word( progfile ) );
-    switch ( mprg2->type )
-    {
-     case ERROR_PROG:
-	bug( "objprog file type error" );
-	exit( 1 );
-      break;
-     case IN_FILE_PROG:
-	bug( "objprog file contains a call to file." );
-	exit( 1 );
-      break;
-     default:
-	pObjIndex->progtypes = pObjIndex->progtypes | mprg2->type;
-	mprg2->arglist       = fread_string( progfile );
-	mprg2->comlist       = fread_string( progfile );
-	switch ( letter = fread_letter( progfile ) )
-	{
-	  case '>':
-	     CREATE( mprg_next, MPROG_DATA, 1 );
-	     mprg2->next = mprg_next;
-	     mprg2 = mprg_next;
-	     mprg2->next = NULL;
-	   break;
-	  case '|':
-	     done = TRUE;
-	   break;
-	  default:
-	     bug( "in objprog file syntax error." );
-	     exit( 1 );
-	   break;
-	}
-      break;
-    }
-  }
-  FCLOSE( progfile );
-  return mprg2;
+  if ( !pObjIndex )
+    return NULL;
+  return prog_file_read_impl( "Obj", pObjIndex->vnum, f, mprg, pObjIndex->progtypes );
 }
 
 /* Load a MUDprogram section from the area file.
  */
 void load_objprogs( AREA_DATA *tarea, FILE *fp )
 {
-  OBJ_INDEX_DATA *iObj;
-  MPROG_DATA     *original;
-  MPROG_DATA     *working;
-  char            letter;
-  int             value;
-
-  for ( ; ; )
-    switch ( letter = fread_letter( fp ) )
-    {
-    default:
-      bug( "Load_objprogs: bad command '%c'.",letter);
-      exit(1);
-      break;
-    case 'S':
-    case 's':
-      fread_to_eol( fp );
-      return;
-    case '*':
-      fread_to_eol( fp );
-      break;
-    case 'M':
-    case 'm':
-      value = fread_number( fp );
-      if ( ( iObj = get_obj_index( value ) ) == NULL )
-      {
-	bug( "Load_objprogs: vnum %d doesnt exist", value );
-	exit( 1 );
-      }
-
-      /* Go to the end of the prog command list if other commands
-	 exist */
-
-      if ( (original = iObj->mudprogs) != NULL )
-	for ( ; original->next; original = original->next );
-
-      CREATE( working, MPROG_DATA, 1 );
-      if ( original )
-	original->next = working;
-      else
-	iObj->mudprogs = working;
-      working = oprog_file_read( fread_word( fp ), working, iObj );
-      working->next = NULL;
-      fread_to_eol( fp );
-      break;
-    }
-
-  return;
-
+  (void)tarea;
+  load_progs_impl( "Load_objprogs", "Obj", get_obj_index, fp );
 }
 
 /* This procedure is responsible for reading any in_file OBJprograms.
@@ -6022,79 +6152,7 @@ void load_objprogs( AREA_DATA *tarea, FILE *fp )
 
 void oprog_read_programs( FILE *fp, OBJ_INDEX_DATA *pObjIndex)
 {
-  MPROG_DATA *mprg;
-  char        letter;
-  bool        done = FALSE;
-
-  if ( ( letter = fread_letter( fp ) ) != '>' )
-  {
-      bug( "Load_objects: vnum %d OBJPROG char", pObjIndex->vnum );
-      exit( 1 );
-  }
-  CREATE( mprg, MPROG_DATA, 1 );
-  pObjIndex->mudprogs = mprg;
-
-  while ( !done )
-  {
-    mprg->type = mprog_name_to_type( fread_word( fp ) );
-    switch ( mprg->type )
-    {
-     case ERROR_PROG:
-	bug( "Load_objects: vnum %d OBJPROG type.", pObjIndex->vnum );
-	exit( 1 );
-      break;
-     case IN_FILE_PROG:
-     {
-	char *prog_file = fread_string( fp );
-	mprg = oprog_file_read( prog_file, mprg, pObjIndex );
-	STRFREE( prog_file );
-	fread_to_eol( fp );
-	switch ( letter = fread_letter( fp ) )
-	{
-	  case '>':
-	     CREATE( mprg->next, MPROG_DATA, 1 );
-	     mprg = mprg->next;
-	   break;
-	  case '|':
-	     mprg->next = NULL;
-	     fread_to_eol( fp );
-	     done = TRUE;
-	   break;
-	  default:
-	     bug( "Load_objects: vnum %d bad OBJPROG.", pObjIndex->vnum );
-	     exit( 1 );
-	   break;
-	}
-      break;
-     }
-     default:
-	pObjIndex->progtypes = pObjIndex->progtypes | mprg->type;
-	mprg->arglist        = fread_string( fp );
-	fread_to_eol( fp );
-	mprg->comlist        = fread_string( fp );
-	fread_to_eol( fp );
-	switch ( letter = fread_letter( fp ) )
-	{
-	  case '>':
-	     CREATE( mprg->next, MPROG_DATA, 1 );
-	     mprg = mprg->next;
-	   break;
-	  case '|':
-	     mprg->next = NULL;
-	     fread_to_eol( fp );
-	     done = TRUE;
-	   break;
-	  default:
-	     bug( "Load_objects: vnum %d bad OBJPROG.", pObjIndex->vnum );
-	     exit( 1 );
-	   break;
-	}
-      break;
-    }
-  }
-
-  return;
-
+  prog_read_programs_impl( "Load_objects", "Obj", fp, pObjIndex );
 }
 
 
@@ -6105,139 +6163,21 @@ void oprog_read_programs( FILE *fp, OBJ_INDEX_DATA *pObjIndex)
  *  mob/script files.
  */
 
-/* This routine reads in scripts of OBJprograms from a file */
+/* This routine reads in scripts of ROOMprograms from a file */
 MPROG_DATA *rprog_file_read( char *f, MPROG_DATA *mprg,
 			    ROOM_INDEX_DATA *RoomIndex )
 {
-
-  char        MUDProgfile[ MAX_INPUT_LENGTH ];
-  FILE       *progfile;
-  char        letter;
-  MPROG_DATA *mprg_next, *mprg2;
-  bool        done = FALSE;
-
-  if ( !f || f[0] == '\0' )
-  {
-     bug( "Room: %d empty roomprog filename", RoomIndex->vnum );
-     exit( 1 );
-  }
-  snprintf( MUDProgfile, sizeof(MUDProgfile), "%s%s", PROG_DIR, f );
-
-  progfile = fopen( MUDProgfile, "r" );
-  if ( !progfile )
-  {
-     bug( "Room: %d couldnt open roomprog file", RoomIndex->vnum );
-     exit( 1 );
-  }
-
-  mprg2 = mprg;
-  mprg2->next = NULL;
-  switch ( letter = fread_letter( progfile ) )
-  {
-    case '>':
-     break;
-    case '|':
-       bug( "empty roomprog file." );
-       exit( 1 );
-     break;
-    default:
-       bug( "in roomprog file syntax error." );
-       exit( 1 );
-     break;
-  }
-
-  while ( !done )
-  {
-    mprg2->type = mprog_name_to_type( fread_word( progfile ) );
-    switch ( mprg2->type )
-    {
-     case ERROR_PROG:
-	bug( "roomprog file type error" );
-	exit( 1 );
-      break;
-     case IN_FILE_PROG:
-	bug( "roomprog file contains a call to file." );
-	exit( 1 );
-      break;
-     default:
-	RoomIndex->progtypes = RoomIndex->progtypes | mprg2->type;
-	mprg2->arglist       = fread_string( progfile );
-	mprg2->comlist       = fread_string( progfile );
-	switch ( letter = fread_letter( progfile ) )
-	{
-	  case '>':
-	     CREATE( mprg_next, MPROG_DATA, 1 );
-	     mprg2->next = mprg_next;
-	     mprg2 = mprg_next;
-	     mprg2->next = NULL;
-	   break;
-	  case '|':
-	     done = TRUE;
-	   break;
-	  default:
-	     bug( "in roomprog file syntax error." );
-	     exit( 1 );
-	   break;
-	}
-      break;
-    }
-  }
-  FCLOSE( progfile );
-  return mprg2;
+  if ( !RoomIndex )
+    return NULL;
+  return prog_file_read_impl( "Room", RoomIndex->vnum, f, mprg, RoomIndex->progtypes );
 }
 
 /* Load a ROOMprogram section from the area file.
  */
 void load_roomprogs( AREA_DATA *tarea, FILE *fp )
 {
-  ROOM_INDEX_DATA *iRoom;
-  MPROG_DATA     *original;
-  MPROG_DATA     *working;
-  char            letter;
-  int             value;
-
-  for ( ; ; )
-    switch ( letter = fread_letter( fp ) )
-    {
-    default:
-      bug( "Load_objprogs: bad command '%c'.",letter);
-      exit(1);
-      break;
-    case 'S':
-    case 's':
-      fread_to_eol( fp );
-      return;
-    case '*':
-      fread_to_eol( fp );
-      break;
-    case 'M':
-    case 'm':
-      value = fread_number( fp );
-      if ( ( iRoom = get_room_index( value ) ) == NULL )
-      {
-	bug( "Load_roomprogs: vnum %d doesnt exist", value );
-	exit( 1 );
-      }
-
-      /* Go to the end of the prog command list if other commands
-	 exist */
-
-      if ( (original = iRoom->mudprogs) != NULL )
-	for ( ; original->next; original = original->next );
-
-      CREATE( working, MPROG_DATA, 1 );
-      if ( original )
-	original->next = working;
-      else
-	iRoom->mudprogs = working;
-      working = rprog_file_read( fread_word( fp ), working, iRoom );
-      working->next = NULL;
-      fread_to_eol( fp );
-      break;
-    }
-
-  return;
-
+  (void)tarea;
+  load_progs_impl( "Load_roomprogs", "Room", get_room_index, fp );
 }
 
 /* This procedure is responsible for reading any in_file ROOMprograms.
@@ -6245,79 +6185,7 @@ void load_roomprogs( AREA_DATA *tarea, FILE *fp )
 
 void rprog_read_programs( FILE *fp, ROOM_INDEX_DATA *pRoomIndex)
 {
-  MPROG_DATA *mprg;
-  char        letter;
-  bool        done = FALSE;
-
-  if ( ( letter = fread_letter( fp ) ) != '>' )
-  {
-      bug( "Load_rooms: vnum %d ROOMPROG char", pRoomIndex->vnum );
-      exit( 1 );
-  }
-  CREATE( mprg, MPROG_DATA, 1 );
-  pRoomIndex->mudprogs = mprg;
-
-  while ( !done )
-  {
-    mprg->type = mprog_name_to_type( fread_word( fp ) );
-    switch ( mprg->type )
-    {
-     case ERROR_PROG:
-	bug( "Load_rooms: vnum %d ROOMPROG type.", pRoomIndex->vnum );
-	exit( 1 );
-      break;
-     case IN_FILE_PROG:
-     {
-	char *prog_file = fread_string( fp );
-	mprg = rprog_file_read( prog_file, mprg, pRoomIndex );
-	STRFREE( prog_file );
-	fread_to_eol( fp );
-	switch ( letter = fread_letter( fp ) )
-	{
-	  case '>':
-	     CREATE( mprg->next, MPROG_DATA, 1 );
-	     mprg = mprg->next;
-	   break;
-	  case '|':
-	     mprg->next = NULL;
-	     fread_to_eol( fp );
-	     done = TRUE;
-	   break;
-	  default:
-	     bug( "Load_rooms: vnum %d bad ROOMPROG.", pRoomIndex->vnum );
-	     exit( 1 );
-	   break;
-	}
-      break;
-     }
-     default:
-	pRoomIndex->progtypes = pRoomIndex->progtypes | mprg->type;
-	mprg->arglist        = fread_string( fp );
-	fread_to_eol( fp );
-	mprg->comlist        = fread_string( fp );
-	fread_to_eol( fp );
-	switch ( letter = fread_letter( fp ) )
-	{
-	  case '>':
-	     CREATE( mprg->next, MPROG_DATA, 1 );
-	     mprg = mprg->next;
-	   break;
-	  case '|':
-	     mprg->next = NULL;
-	     fread_to_eol( fp );
-	     done = TRUE;
-	   break;
-	  default:
-	     bug( "Load_rooms: vnum %d bad ROOMPROG.", pRoomIndex->vnum );
-	     exit( 1 );
-	   break;
-	}
-      break;
-    }
-  }
-
-  return;
-
+  prog_read_programs_impl( "Load_rooms", "Room", fp, pRoomIndex );
 }
 
 
@@ -7842,6 +7710,12 @@ void load_banlist( GameContext *game )
     number = fread_number( fp );
     if ( number == -1 )
     {
+      FCLOSE( fp );
+      return;
+    }
+    if ( feof( fp ) || ferror( fp ) )
+    {
+      bug( "Load_banlist: EOF before -1." );
       FCLOSE( fp );
       return;
     }

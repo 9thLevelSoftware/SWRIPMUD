@@ -5356,6 +5356,13 @@ void close_area( AREA_DATA *pArea )
   extern OBJ_INDEX_DATA   *obj_index_hash[MAX_KEY_HASH];
   extern MOB_INDEX_DATA   *mob_index_hash[MAX_KEY_HASH];
   extern int top_area;
+  extern int top_room;
+  extern int top_ed;
+  extern int top_exit;
+  extern int top_affect;
+  extern int top_reset;
+  extern int top_mob_index;
+  extern int top_obj_index;
   CHAR_DATA *ech;
   CHAR_DATA *ech_next;
   OBJ_DATA *eobj;
@@ -5423,6 +5430,12 @@ void close_area( AREA_DATA *pArea )
   {
     ech_next = ech->next;
     
+    if ( ech == supermob )
+    {
+      if ( ech->in_room && ech->in_room->area == pArea )
+        char_from_room( ech );
+      continue;
+    }
     if ( ech->fighting )
       stop_fighting( ech, TRUE );
     if ( IS_NPC(ech) )
@@ -5488,6 +5501,7 @@ void close_area( AREA_DATA *pArea )
             STRFREE( exit->description );
           UNLINK( exit, rid->first_exit, rid->last_exit, next, prev );
           DISPOSE( exit );
+          --top_exit;
         }
       }
     }
@@ -5536,6 +5550,11 @@ void close_area( AREA_DATA *pArea )
         for ( ech = rid->first_person; ech; ech = ech_next )
         {
           ech_next = ech->next_in_room;
+          if ( ech == supermob || char_died( ech ) )
+          {
+            char_from_room( ech );
+            continue;
+          }
           if ( ech->fighting )
             stop_fighting( ech, TRUE );
           if ( IS_NPC(ech) )
@@ -5591,6 +5610,7 @@ void close_area( AREA_DATA *pArea )
         if ( eed->description )
           STRFREE( eed->description );
         DISPOSE( eed );
+        --top_ed;
       }
       for ( mpact = rid->mpact; mpact; mpact = mpact_next )
       {
@@ -5599,6 +5619,111 @@ void close_area( AREA_DATA *pArea )
           STR_DISPOSE( mpact->buf );
         DISPOSE( mpact );
       }
+      rid->mpact = NULL;
+      rid->mpactnum = 0;
+
+      struct act_prog_data *ract_prev = NULL;
+      for ( struct act_prog_data *ract = room_act_list, *ract_next; ract; ract = ract_next )
+      {
+        ract_next = ract->next;
+        if ( ract->vo == rid )
+        {
+          if ( ract_prev )
+            ract_prev->next = ract_next;
+          else
+            room_act_list = ract_next;
+          DISPOSE( ract );
+        }
+        else
+        {
+          ract_prev = ract;
+        }
+      }
+
+      for ( TELEPORT_DATA *tele = first_teleport, *tele_next; tele; tele = tele_next )
+      {
+        tele_next = tele->next;
+        if ( tele->room == rid )
+        {
+          UNLINK( tele, first_teleport, last_teleport, next, prev );
+          DISPOSE( tele );
+        }
+      }
+
+      while ( rid->first_ship )
+      {
+        SHIP_DATA *s = rid->first_ship;
+        if ( s->in_room == rid )
+          extract_ship( s );
+        else
+          UNLINK( s, rid->first_ship, rid->last_ship, next_in_room, prev_in_room );
+      }
+
+      for ( SHIP_DATA *ship = first_ship; ship; ship = ship->next )
+      {
+        if ( ship->cockpitroom == rid )
+          ship->cockpitroom = NULL;
+        if ( ship->cockpit == rid->vnum )
+          ship->cockpit = 0;
+        if ( ship->pilotseat == rid->vnum )
+          ship->pilotseat = 0;
+        if ( ship->coseat == rid->vnum )
+          ship->coseat = 0;
+        if ( ship->gunseat == rid->vnum )
+          ship->gunseat = 0;
+        if ( ship->navseat == rid->vnum )
+          ship->navseat = 0;
+        if ( ship->entrance == rid->vnum )
+          ship->entrance = 0;
+        if ( ship->hanger == rid->vnum )
+          ship->hanger = 0;
+        if ( ship->engineroom == rid->vnum )
+          ship->engineroom = 0;
+        if ( ship->location == rid->vnum )
+          ship->location = 0;
+        if ( ship->lastdoc == rid->vnum )
+          ship->lastdoc = 0;
+        if ( ship->shipyard == rid->vnum )
+          ship->shipyard = 0;
+        for ( TURRET_DATA *turret = ship->first_turret; turret; turret = turret->next )
+          if ( turret->roomvnum == rid->vnum )
+            turret->roomvnum = 0;
+        if ( rid->ship == ship )
+          rid->ship = NULL;
+      }
+
+      for ( GUARD_DATA *g = first_guard; g; g = g->next )
+      {
+        if ( g->reset_loc == rid )
+          g->reset_loc = NULL;
+      }
+      for ( PLANET_DATA *planet = first_planet; planet; planet = planet->next )
+      {
+        for ( GUARD_DATA *g = planet->first_guard; g; g = g->next_on_planet )
+        {
+          if ( g->reset_loc == rid )
+            g->reset_loc = NULL;
+        }
+      }
+      if ( cur_room == rid )
+        cur_room = NULL;
+
+      for ( CHAR_DATA *wch = first_char; wch; wch = wch->next )
+      {
+        if ( wch->was_in_room == rid )
+          wch->was_in_room = NULL;
+        if ( wch->was_sentinel == rid )
+          wch->was_sentinel = NULL;
+        if ( wch->plr_home == rid )
+          wch->plr_home = NULL;
+        if ( wch->buzzed_home == rid )
+          wch->buzzed_home = NULL;
+        if ( wch->buzzed_from_room == rid )
+          wch->buzzed_from_room = NULL;
+        if ( wch->home == rid )
+          wch->home = NULL;
+      }
+
       for ( mprog = rid->mudprogs; mprog; mprog = mprog_next )
       {
         mprog_next = mprog->next;
@@ -5623,7 +5748,10 @@ void close_area( AREA_DATA *pArea )
         else
           trid->next = rid->next;
       }
+      if ( rid->map )
+        DISPOSE( rid->map );
       DISPOSE(rid);
+      --top_room;
     }
     
     for ( mid = mob_index_hash[icnt]; mid; mid = mid_next )
@@ -5689,6 +5817,7 @@ void close_area( AREA_DATA *pArea )
           tmid->next = mid->next;
       }
       DISPOSE(mid);
+      --top_mob_index;
     }
     
     for ( oid = obj_index_hash[icnt]; oid; oid = oid_next )
@@ -5749,11 +5878,13 @@ void close_area( AREA_DATA *pArea )
         if ( eed->description )
           STRFREE(eed->description);
         DISPOSE(eed);
+        --top_ed;
       }
       for ( paf = oid->first_affect; paf; paf = paf_next )
       {
         paf_next = paf->next;
         DISPOSE(paf);
+        --top_affect;
       }
       for ( mprog = oid->mudprogs; mprog; mprog = mprog_next )
       {
@@ -5780,12 +5911,14 @@ void close_area( AREA_DATA *pArea )
           toid->next = oid->next;
       }
       DISPOSE(oid);
+      --top_obj_index;
     }
   }
   for ( ereset = pArea->first_reset; ereset; ereset = ereset_next )
   {
     ereset_next = ereset->next;
     DISPOSE(ereset);
+    --top_reset;
   }
   if ( pArea->name )
     STR_DISPOSE(pArea->name);
@@ -6039,6 +6172,39 @@ const char * name_expand (CHAR_DATA *ch)
 }
 
 
+static bool wiz_is_live_char( const CHAR_DATA *target )
+{
+	if ( !target )
+		return false;
+	for ( CHAR_DATA *wch = first_char; wch; wch = wch->next )
+		if ( wch == target )
+			return !char_died( wch );
+	return false;
+}
+
+static bool wiz_is_live_room( const ROOM_INDEX_DATA *target )
+{
+	if ( !target )
+		return false;
+	for ( int i = 0; i < MAX_KEY_HASH; i++ )
+		for ( ROOM_INDEX_DATA *r = room_index_hash[i]; r; r = r->next )
+			if ( r == target )
+				return true;
+	return false;
+}
+
+static ROOM_INDEX_DATA *wiz_revalidate_return_room( ROOM_INDEX_DATA *old_room, int old_vnum )
+{
+	if ( old_room && wiz_is_live_room( old_room ) )
+		return old_room;
+	if ( old_vnum > 0 )
+	{
+		if ( ROOM_INDEX_DATA *by_vnum = get_room_index( old_vnum ) )
+			return by_vnum;
+	}
+	return get_room_index( ROOM_VNUM_LIMBO );
+}
+
 void do_for (CHAR_DATA *ch, char *argument)
 {
     char command_argument[] = "for";
@@ -6046,7 +6212,7 @@ void do_for (CHAR_DATA *ch, char *argument)
     std::string argstr = argument ? argument : "";
 	bool fGods = FALSE, fMortals = FALSE, fMobs = FALSE, fEverywhere = FALSE, found;
 	ROOM_INDEX_DATA *room, *old_room;
-	CHAR_DATA *p, *p_prev;  /* p_next to p_prev -- TRI */
+	CHAR_DATA *p;
 	int i;
 	
 	if ( !ch )
@@ -6095,14 +6261,16 @@ void do_for (CHAR_DATA *ch, char *argument)
 		
 	if (argstr.find('#') != std::string::npos) /* replace # ? */
 	{ 
-		/* char_list - last_char, p_next - gch_prev -- TRI */
-		for (p = last_char; p ; p = p_prev )
+		std::vector<CHAR_DATA *> targets;
+		for (p = last_char; p ; p = p->prev )
+			targets.push_back(p);
+
+		for (CHAR_DATA *cand : targets)
 		{
-			p_prev = p->prev;  /* TRI */
-		/*	p_next = p->next; */ /* In case someone DOES try to AT MOBS SLAY # */
+			p = cand;
 			found = FALSE;
-			
-			if (!(p->in_room) || room_is_private(ch, p->in_room) || (p == ch))
+
+			if (!wiz_is_live_char(p) || !(p->in_room) || !wiz_is_live_room(p->in_room) || room_is_private(ch, p->in_room) || (p == ch))
 				continue;
 			
 			if (IS_NPC(p) && fMobs)
@@ -6154,6 +6322,7 @@ void do_for (CHAR_DATA *ch, char *argument)
 				
 				/* Execute */
 				old_room = ch->in_room;
+				const int old_vnum = old_room ? old_room->vnum : 0;
 				if (ch->in_room)
 					char_from_room (ch);
 				char_to_room (ch,p->in_room);
@@ -6162,63 +6331,67 @@ void do_for (CHAR_DATA *ch, char *argument)
 					return;
 				if (ch->in_room)
 					char_from_room (ch);
-				if (old_room)
-					char_to_room (ch,old_room);
+				if (ROOM_INDEX_DATA *ret_room = old_room ? wiz_revalidate_return_room(old_room, old_vnum) : NULL)
+					char_to_room (ch, ret_room);
 				
 			} /* if found */
 		} /* for every char */
 	}
 	else /* just for every room with the appropriate people in it */
 	{
+		std::vector<ROOM_INDEX_DATA *> rooms;
 		for (i = 0; i < MAX_KEY_HASH; i++) /* run through all the buckets */
 			for (room = room_index_hash[i] ; room ; room = room->next)
-			{
-				found = FALSE;
-				
-				/* Anyone in here at all? */
-				if (fEverywhere) /* Everywhere executes always */
-					found = TRUE;
-				else if (!room->first_person) /* Skip it if room is empty */
-					continue;
-				/* ->people changed to first_person -- TRI */
-					
-				/* Check if there is anyone here of the requried type */
-				/* Stop as soon as a match is found or there are no more ppl in room */
-				/* ->people to ->first_person -- TRI */
-				for (p = room->first_person; p && !found; p = p->next_in_room)
-				{
+				rooms.push_back(room);
 
-					if (p == ch) /* do not execute on oneself */
-						continue;
-						
-					if (IS_NPC(p) && fMobs)
-						found = TRUE;
-					else if (!IS_NPC(p) && ( get_trust(p) >= LEVEL_IMMORTAL) && fGods)
-						found = TRUE;
-					else if (!IS_NPC(p) && ( get_trust(p) < LEVEL_IMMORTAL) && fMortals)
-						found = TRUE;
-				} /* for everyone inside the room */
-						
-				if (found && !room_is_private(ch, room)) /* Any of the required type here AND room not private? */
-				{
-					/* This may be ineffective. Consider moving character out of old_room
-					   once at beginning of command then moving back at the end.
-					   This however, is more safe?
-					*/
+		for (ROOM_INDEX_DATA *cand_room : rooms)
+		{
+			room = cand_room;
+			if (!wiz_is_live_room(room))
+				continue;
+
+			found = FALSE;
+			
+			/* Anyone in here at all? */
+			if (fEverywhere) /* Everywhere executes always */
+				found = TRUE;
+			else if (!room->first_person) /* Skip it if room is empty */
+				continue;
+			/* ->people changed to first_person -- TRI */
 				
-					old_room = ch->in_room;
-					if (ch->in_room)
-						char_from_room (ch);
-					char_to_room (ch, room);
-					interpret (ch, argstr);
-					if (char_died(ch))
-						return;
-					if (ch->in_room)
-						char_from_room (ch);
-					if (old_room)
-						char_to_room (ch, old_room);
-				} /* if found */
-			} /* for every room in a bucket */
+			/* Check if there is anyone here of the requried type */
+			/* Stop as soon as a match is found or there are no more ppl in room */
+			/* ->people to ->first_person -- TRI */
+			for (p = room->first_person; p && !found; p = p->next_in_room)
+			{
+
+				if (p == ch) /* do not execute on oneself */
+					continue;
+					
+				if (IS_NPC(p) && fMobs)
+					found = TRUE;
+				else if (!IS_NPC(p) && ( get_trust(p) >= LEVEL_IMMORTAL) && fGods)
+					found = TRUE;
+				else if (!IS_NPC(p) && ( get_trust(p) < LEVEL_IMMORTAL) && fMortals)
+					found = TRUE;
+			} /* for everyone inside the room */
+					
+			if (found && !room_is_private(ch, room)) /* Any of the required type here AND room not private? */
+			{
+				old_room = ch->in_room;
+				const int old_vnum = old_room ? old_room->vnum : 0;
+				if (ch->in_room)
+					char_from_room (ch);
+				char_to_room (ch, room);
+				interpret (ch, argstr);
+				if (char_died(ch))
+					return;
+				if (ch->in_room)
+					char_from_room (ch);
+				if (ROOM_INDEX_DATA *ret_room = old_room ? wiz_revalidate_return_room(old_room, old_vnum) : NULL)
+					char_to_room (ch, ret_room);
+			} /* if found */
+		} /* for every room */
 	} /* if strchr */
 } /* do_for */
 

@@ -907,7 +907,7 @@ void gmcp_evt_room_change(CHAR_DATA *ch)
     bool changed = false;
 
     changed |= gmcp_cache_set(d, "Room.Info.num", std::to_string(room->vnum));
-    changed |= gmcp_cache_set(d, "Room.Info.name", room->name);
+    changed |= gmcp_cache_set(d, "Room.Info.name", room->name ? room->name : "");
     changed |= gmcp_cache_set_int(d, "Room.Info.rentship",
         (BV_IS_SET(room->room_flags, ROOM_CAN_LAND) ? 1 : 0));
     changed |= gmcp_cache_set_int(d, "Room.Info.serinstop",

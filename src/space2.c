@@ -504,6 +504,7 @@ void do_tractorbeam(CHAR_DATA *ch, char *argument )
     target->tractoredby = ctx.ship;
     space_set_shipstate(target, SHIP_TRACTORED);
     ctx.ship->energy = (int)space_clamp_ll( (long long)INT_MIN, (long long)ctx.ship->energy - (25LL + 25LL * (long long)target->shipclass), (long long)INT_MAX );
+    ctx.ship->dirty = true;
 
     int tbeam_speed = ( ctx.ship->mod ? ctx.ship->mod->tractorbeam : 0 ) / 2;
     if ( target->shipclass <= ctx.ship->shipclass )
@@ -1285,6 +1286,7 @@ void do_override(CHAR_DATA *ch, char *argument)
       {
           eShip->shield = 0;
           eShip->autorecharge=FALSE;
+          eShip->dirty = true;
           send_to_char("Shields down. Confirmed.\n", ch);
           echo_to_cockpit( AT_YELLOW , eShip , "Shields OFF. Autorecharge OFF.");
           return;
@@ -1563,7 +1565,7 @@ void do_fuel(CHAR_DATA *ch, char *argument )
 
     if ( !space_parse_int( arg1, amount ) )
     {
-      send_to_char( "Syntax: Fuel <amount> <ship>", ch);
+      send_to_char( "Syntax: Fuel <amount> <ship>\n", ch);
       return;
     }
     
@@ -1593,7 +1595,7 @@ void do_fuel(CHAR_DATA *ch, char *argument )
   */
     if( !eShip )
     {
-      send_to_char( "Ship not docked. Fuel what ship?", ch );
+      send_to_char( "Ship not docked. Fuel what ship?\n", ch );
       return;
     }    
       
@@ -1991,9 +1993,17 @@ void updateship( SHIP_DATA *ship, int type )
 	  return;
 	  
 	if( type == MOD_HULL )
+	{
+	  if ( ship->hull != ship->mod->maxhull )
+	    ship->dirty = true;
 	  ship->hull = ship->mod->maxhull;
+	}
 	if( type == MOD_ENERGY )
+	{
+	  if ( ship->energy != ship->mod->maxenergy )
+	    ship->dirty = true;
 	  ship->energy = ship->mod->maxenergy;
+	}
 	  
 	return;
 }
@@ -2264,6 +2274,8 @@ void do_install_module( CHAR_DATA *ch, char *argument )
 
 	if( obj->value[1] == MOD_CHAFF)
 	    ship->chaff = (sh_int)space_clamp_ll( 0LL, (long long)ship->chaff + (long long)obj->value[3], (long long)SHRT_MAX );
+
+	ship->dirty = true;
 
 	act( AT_ACTION, "$n installs $p.", ch, obj, NULL, TO_ROOM );
 	act( AT_ACTION, "You install $p.", ch, obj, NULL, TO_CHAR );
@@ -3129,6 +3141,15 @@ void do_shipdelete( CHAR_DATA *ch, char *argument )
     }
     
     shipdelete( ship, TRUE );
+    for ( SHIP_DATA *chk = first_ship; chk; chk = chk->next )
+    {
+        if ( chk == ship )
+        {
+            send_to_char( "&RCould not archive ship file; ship deletion aborted.\n", ch );
+            return;
+        }
+    }
+    send_to_char( "Ship deleted.\n", ch );
     return;
 }
 
@@ -3316,10 +3337,10 @@ void add_cargo( SHIP_DATA *ship, int cargotype, int nummod )
       module->modification = cargotype;
     
       LINK( module, ship->first_module, ship->last_module, next, prev );
-
-      update_ship_modules( ship );
-      save_ship(ship);
     }
+
+    update_ship_modules( ship );
+    save_ship(ship);
 
     return;
 }

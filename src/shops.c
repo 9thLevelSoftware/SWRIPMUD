@@ -28,7 +28,10 @@
 #include <climits>
 #include <cstdlib>
 #include <sys/stat.h>
+#include <unistd.h>
 #include "mud.h"
+
+static bool save_vendor_file( CHAR_DATA *ch );
 
 static constexpr int VENDOR_FEE_DIVISOR = 20; // Five percent of the vendor earnings.
 
@@ -695,10 +698,44 @@ void do_buy( CHAR_DATA *ch, char *argument )
         if ( !unlimited )
             separate_obj(purchased);
 
+        const int old_ch_gold = ch->gold;
+        const int old_keeper_gold = keeper->gold;
+        const int old_obj_cost = purchased->cost;
+        ch->gold -= cost;
+        const long long keeper_gold = 1LL * keeper->gold + cost;
+        bool boosted_economy = false;
+        int economy_boost = 0;
+        if ( !keeper->owner && area && keeper_gold > maxgold )
+        {
+            economy_boost = static_cast<int>(UMIN(INT_MAX, keeper_gold - maxgold / 2));
+            boost_economy(area, economy_boost);
+            boosted_economy = true;
+            keeper->gold = maxgold / 2;
+        }
+        else
+            keeper->gold = static_cast<int>(UMIN(INT_MAX, keeper_gold));
+
+        if ( !unlimited )
+            obj_from_char(purchased);
+        if ( keeper->owner )
+            purchased->cost = 0;
+
+        if ( keeper->owner && !save_vendor_file(keeper) )
+        {
+            ch->gold = old_ch_gold;
+            keeper->gold = old_keeper_gold;
+            purchased->cost = old_obj_cost;
+            if ( !unlimited )
+                obj_to_char(purchased, keeper);
+            send_to_char("The vendor could not save that transaction right now.\n", ch);
+            return;
+        }
+
+        if ( obj->item_type == ITEM_CARGO )
+            area->supply[obj->value[0]] = cargo_supply;
+
 	if ( noi == 1 )
 	{
-//	    if ( !IS_OBJ_STAT( obj, ITEM_INVENTORY ) || ( keeper->home != NULL ) )  
-//            separate_obj( obj );
 	    act( AT_ACTION, "$n buys $p.", ch, obj, NULL, TO_ROOM );
     	    act( AT_ACTION, "You buy $p.", ch, obj, NULL, TO_CHAR );
 	}
@@ -714,25 +751,8 @@ void do_buy( CHAR_DATA *ch, char *argument )
 	    act( AT_ACTION, "$N puts them into a bag and hands it to you.",
 		ch, NULL, keeper, TO_CHAR );
 	}
-
-        ch->gold -= cost;
-        const long long keeper_gold = 1LL * keeper->gold + cost;
-        if ( !keeper->owner && area && keeper_gold > maxgold )
-        {
-            boost_economy(area, static_cast<int>(UMIN(INT_MAX, keeper_gold - maxgold / 2)));
-            keeper->gold = maxgold / 2;
+        if ( boosted_economy )
             act(AT_ACTION, "$n puts some credits into a large safe.", keeper, NULL, NULL, TO_ROOM);
-        }
-        else
-            keeper->gold = static_cast<int>(UMIN(INT_MAX, keeper_gold));
-
-        if ( obj->item_type == ITEM_CARGO )
-            area->supply[obj->value[0]] = cargo_supply;
-
-        if ( !unlimited )
-            obj_from_char(purchased);
-        if ( keeper->owner )
-            purchased->cost = 0;
 
         if ( bag )
         {
@@ -745,9 +765,6 @@ void do_buy( CHAR_DATA *ch, char *argument )
         }
         else
             obj_to_char(purchased, ch);
-
-        if ( keeper->owner )
-            save_vendor(keeper);
 
 	return;
     }
@@ -780,9 +797,9 @@ void do_list( CHAR_DATA *ch, char *argument )
 		    found = TRUE;
 		    send_to_char( "Pets for sale:\n", ch );
 		}
-		ch_printf( ch, "[%2d] %8d - %s\n",
+		ch_printf( ch, "[%2d] %8lld - %s\n",
 			pet->top_level,
-			10 * pet->top_level * pet->top_level,
+			10LL * pet->top_level * pet->top_level,
 			pet->short_descr );
 	    }
 	}
@@ -1544,7 +1561,7 @@ for ( CHAR_DATA *occupant = ch->in_room->first_person; occupant; occupant = occu
 		return;
 	}
 
-        strsave = str_printf( "%s/%s", VENDOR_DIR, capitalize( ch->name ).c_str() );
+        strsave = str_printf( "%s%s", VENDOR_DIR, capitalize( ch->name ).c_str() );
 
     	if ( stat( strsave.c_str(), &fst ) != -1 )
     	{
@@ -1574,7 +1591,12 @@ vendor->home = ch->in_room;
 prepare_vendor(vendor);
 char_to_room(vendor, ch->in_room);
 
-save_vendor (vendor);
+if ( !save_vendor_file(vendor) )
+{
+    extract_char(vendor, TRUE);
+    send_to_char( "Could not save your vendor.\n", ch );
+    return;
+}
 
 separate_obj( obj );
 extract_obj( obj );
@@ -1626,8 +1648,14 @@ void do_pricevendor(CHAR_DATA *ch, char *argument)
         send_to_char("Your vendor doesn't have that item.\n", ch);
         return;
     }
+    const int old_cost = obj->cost;
     obj->cost = static_cast<int>(price);
-    save_vendor(vendor);
+    if ( !save_vendor_file(vendor) )
+    {
+        obj->cost = old_cost;
+        send_to_char("Could not save the vendor price change.\n", ch);
+        return;
+    }
     send_to_char("The price has been changed.\n", ch);
 }
 
@@ -1663,11 +1691,17 @@ void do_collectgold(CHAR_DATA *ch, char *argument)
         return;
     }
 
+    const int old_vendor_gold = vendor->gold;
+    vendor->gold = 0;
+    if ( !save_vendor_file(vendor) )
+    {
+        vendor->gold = old_vendor_gold;
+        send_to_char("Could not save your vendor.\n", ch);
+        return;
+    }
     if ( vendor->in_room && vendor->in_room->area )
         boost_economy(vendor->in_room->area, fee);
-    vendor->gold = 0;
     ch->gold += payout;
-    save_vendor(vendor);
 
     send_to_char("&GYour vendor gladly hands over his earnings minus a small fee of course..\n", ch);
     act(AT_ACTION, "$n hands over some money.\n", vendor, NULL, NULL, TO_ROOM);
@@ -1824,50 +1858,71 @@ CHAR_DATA *  fread_vendor( GameContext *game, FILE *fp )
 
 
 
-void save_vendor( CHAR_DATA *ch )
+static bool save_vendor_file( CHAR_DATA *ch )
 {
-    std::string strsave;
-    FILE *fp;
-
     if ( !ch || !ch->owner || !*ch->owner )
     {
-	bug("Save_vendor: missing vendor or owner");
-	return;
+        bug("Save_vendor: missing vendor or owner");
+        return false;
+    }
+
+    const std::string owner_file = capitalize( ch->owner );
+    if ( owner_file.empty() || owner_file.size() > 230
+         || !isalnum( static_cast<unsigned char>( owner_file.front() ) )
+         || owner_file.find_first_not_of( "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" ) != std::string::npos )
+    {
+        bug("Save_vendor: invalid vendor filename for %s", ch->owner);
+        return false;
     }
 
     EquipmentSlots equipment;
     de_equip_char(ch, equipment);
 
-
-    strsave = str_printf("%s%s",VENDOR_DIR, capitalize( ch->owner ).c_str() );
-
-    if ( ( fp = fopen( strsave.c_str(), "w" ) ) == NULL )
+    const std::string strsave = str_printf("%s%s", VENDOR_DIR, owner_file.c_str());
+    std::string temporary = strsave + ".tmp.XXXXXX";
+    const int fd = mkstemp(temporary.data());
+    if ( fd < 0 )
     {
-	perror( strsave.c_str() );
-	bug( "Save_vendor: fopen" );
-    }
-    else
-    {
-	bool ferr;
-
-	chmod(strsave.c_str(), S_IRUSR|S_IWUSR | S_IRGRP|S_IWGRP | S_IROTH|S_IWOTH);
-	fprintf( fp, "#VENDOR\n"		);
-	fwrite_vendor( fp, ch );
-
-	if ( ch->first_carrying )
-	fwrite_obj(ch, ch->last_carrying, fp, 0, OS_CARRY, &equipment);
-
-	fprintf(fp, "#END\n" );
-	ferr = ferror(fp);
-	FCLOSE( fp );
-	if (ferr)
-	{
-	  perror(strsave.c_str());
-	  bug("Error writing temp file for %s -- not copying", strsave.c_str());
-	}
+        perror(strsave.c_str());
+        bug("Save_vendor: mkstemp failed for %s: %s", strsave.c_str(), strerror(errno));
+        re_equip_char(ch, equipment);
+        return false;
     }
 
+    FILE *fp = fdopen(fd, "wb");
+    if ( !fp )
+    {
+        perror(temporary.c_str());
+        bug("Save_vendor: fdopen failed for %s: %s", temporary.c_str(), strerror(errno));
+        close(fd);
+        unlink(temporary.c_str());
+        re_equip_char(ch, equipment);
+        return false;
+    }
+
+    fchmod(fd, S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH);
+    fprintf( fp, "#VENDOR\n" );
+    fwrite_vendor( fp, ch );
+
+    if ( ch->first_carrying )
+        fwrite_obj(ch, ch->last_carrying, fp, 0, OS_CARRY, &equipment);
+
+    fprintf( fp, "#END\n" );
+    const bool write_ok = !ferror(fp) && fflush(fp) == 0 && fsync(fd) == 0;
+    const bool close_ok = fclose(fp) == 0;
     re_equip_char(ch, equipment);
-    return;
+
+    if ( write_ok && close_ok && rename(temporary.c_str(), strsave.c_str()) == 0 )
+        return true;
+
+    perror(strsave.c_str());
+    bug("Error writing temp file for %s -- not copying", strsave.c_str());
+    unlink(temporary.c_str());
+    return false;
+}
+
+void save_vendor( CHAR_DATA *ch )
+{
+    save_vendor_file(ch);
 }
 

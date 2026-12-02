@@ -132,6 +132,18 @@ static bool mp_is_valid_obj( const void *ptr )
    return wobj != NULL && !obj_extracted( wobj );
 }
 
+static bool mp_is_valid_room( const ROOM_INDEX_DATA *room )
+{
+   extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
+   if ( !room )
+      return false;
+   for ( int iHash = 0; iHash < MAX_KEY_HASH; ++iHash )
+      for ( ROOM_INDEX_DATA *r = room_index_hash[iHash]; r; r = r->next )
+         if ( r == room )
+            return true;
+   return false;
+}
+
 static void set_supermob_name( const char *name )
 {
    const char *prototype_name = supermob->pIndexData ? supermob->pIndexData->player_name : nullptr;
@@ -3259,14 +3271,14 @@ void room_act_update( GameContext *game )
     room_act_list = runner->next;
     DISPOSE(runner);
 
-    if ( !room )
+    if ( !mp_is_valid_room( room ) )
     {
       --max_iters;
       continue;
     }
 
     bool ran_act = false;
-    while ( max_iters > 0 && (mpact = room->mpact) != NULL )
+    while ( max_iters > 0 && mp_is_valid_room( room ) && (mpact = room->mpact) != NULL )
     {
       --max_iters;
       ran_act = true;
@@ -3283,7 +3295,7 @@ void room_act_update( GameContext *game )
         STR_DISPOSE(mpact->buf);
       DISPOSE(mpact);
     }
-    if ( max_iters <= 0 && room->mpact )
+    if ( max_iters <= 0 && mp_is_valid_room( room ) && room->mpact )
     {
       while ( (mpact = room->mpact) != NULL )
       {
@@ -3293,7 +3305,7 @@ void room_act_update( GameContext *game )
         DISPOSE(mpact);
       }
     }
-    if ( !room->mpact )
+    if ( mp_is_valid_room( room ) && !room->mpact )
       room->mpactnum = 0;
     if ( !ran_act )
       --max_iters;

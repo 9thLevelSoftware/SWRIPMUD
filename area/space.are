@@ -765,7 +765,7 @@ of your wounds.
 0 0 0 0 0 0 0 0
 0 0 0 0 0 0 0 0
 > bribe_prog 25~
-mpecharound $n The FX-7 tends to $n's wounds.
+mpechoaround $n The FX-7 tends to $n's wounds.
 feel 'cure light' $n
 mpechoat $n The FX-7 tends to your wounds.
 ~

@@ -1225,7 +1225,7 @@ The bridge turbolift will return you quickly to the command deck
 0 536870916 1
 > entry_prog 100~
 mpecho The turbolift quickly moves to the command deck.
-mpechat $n The doors open and you step out.
+mpechoat $n The doors open and you step out.
 mpechoaround $n The doors open and $n steps out.
 mptransfer $n 11559
 mpat 11559 mpechoaround $n $n arrives from a turbolift.
