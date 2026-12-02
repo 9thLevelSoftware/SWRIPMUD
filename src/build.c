@@ -1047,7 +1047,7 @@ size_t get_rflag( const std::string& flag )
 	const flag_name* x;
 	x = find_flag(r_flags, flag);
 	if (!x)
-		return -1;
+		return BIT_NOTFOUND;
 	return x->bit;			
 }
 
@@ -1350,7 +1350,7 @@ void start_editing( CHAR_DATA *ch, const std::string &data )
         {
             ;
         }
-        else if ( c == '\n' || lpos > 78 )
+        else if ( c == '\n' || lpos > MAX_EDITOR_LINE_LEN - 3 )
         {
             if ( lines < MAX_EDITOR_LINES - 1 )
                 edit->line[lines][lpos] = '\0';
@@ -1613,7 +1613,8 @@ void do_goto( CHAR_DATA *ch, char *argument )
                                
                                
 
-    do_look( ch, "auto" );
+    char auto_arg[] = "auto";
+    do_look( ch, auto_arg );
 
     if ( ch->in_room == in_room )
       return;
@@ -2787,7 +2788,9 @@ void do_mset( CHAR_DATA *ch, char *argument )
              	pcflag = TRUE;
 	    	 	value = get_pcflag( arg3 );
            }
-	   if ( value < 0 )
+	   if ( value < 0 ||
+	        (pcflag ? value >= PCFLAG_MAX
+	                : (IS_NPC(victim) ? value >= ACT_MAX : value >= PLR_MAX)) )
 	     ch_printf( ch, "Unknown flag: %s\n", arg3.c_str() );
 	   else
 	   {
@@ -2900,7 +2903,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	{
 	   argstr = one_argument( argstr, arg3 );
 	   value = get_aflag( arg3 );
-	   if ( value < 0 )
+	   if ( value < 0 || value >= AFF_MAX )
 	     ch_printf( ch, "Unknown flag: %s\n", arg3.c_str() );
 	   else
 	     BV_TOGGLE_BIT( victim->affected_by, value );
@@ -3029,7 +3032,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	{
 	   argstr = one_argument( argstr, arg3 );
 	   value = get_risflag( arg3 );
-	   if ( value < 0 )
+	   if ( value < 0 || value >= RIS_MAX )
 		ch_printf( ch, "Unknown flag: %s\n", arg3.c_str() );
 	   else
 		BV_TOGGLE_BIT( victim->resistant, value );
@@ -3057,7 +3060,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	{
 	    argstr = one_argument( argstr, arg3 );
 	    value = get_risflag( arg3 );
-	    if ( value < 0 )
+	    if ( value < 0 || value >= RIS_MAX )
 		ch_printf( ch, "Unknown flag: %s\n", arg3.c_str() );
 	    else
 		BV_TOGGLE_BIT( victim->immune, value );
@@ -3085,7 +3088,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	{
 	    argstr = one_argument( argstr, arg3 );
 	    value = get_risflag( arg3 );
-	    if ( value < 0 )
+	    if ( value < 0 || value >= RIS_MAX )
 		ch_printf( ch, "Unknown flag: %s\n", arg3.c_str() );
 	    else
 		BV_TOGGLE_BIT( victim->susceptible, value );
@@ -3434,8 +3437,8 @@ void do_mset( CHAR_DATA *ch, char *argument )
     	while ( !argstr.empty() )
     	{
 			argstr = one_argument( argstr, arg3 );
-			value = get_langflag( arg3 );
-			if ( value == LANG_UNKNOWN )
+			const size_t lang = get_langflag( arg3 );
+			if ( lang == BIT_NOTFOUND || lang >= LANG_MAX )
 			{
 				ch_printf( ch, "Unknown language: %s\n", arg3.c_str() );
 				continue;
@@ -3443,13 +3446,13 @@ void do_mset( CHAR_DATA *ch, char *argument )
 			else
 				if ( !IS_NPC( victim ) )
 				{
-					if ( !(VALID_LANG(value)) )
+					if ( !(VALID_LANG(lang)) )
 					{
 							ch_printf( ch, "Players may not know %s.\n", arg3.c_str() );
 						continue;
 					}    		
 	    		}
-	    	BV_TOGGLE_BIT( victim->speaks, value );
+	    	BV_TOGGLE_BIT( victim->speaks, lang );
 		}
 		if ( !IS_NPC( victim ) )
 		{
@@ -3480,14 +3483,14 @@ void do_mset( CHAR_DATA *ch, char *argument )
 		}
 
 		argstr = one_argument( argstr, arg3 );
-		value = get_langflag( arg3 );
-		if ( value == LANG_UNKNOWN )
+		const size_t lang = get_langflag( arg3 );
+		if ( lang == BIT_NOTFOUND || lang >= LANG_MAX )
 		{
 			ch_printf( ch, "Unknown language: %s\n", arg3.c_str() );
 			return;
 		}
 		else
-			victim->speaking = value;
+			victim->speaking = static_cast<int>(lang);
 
 		if ( IS_NPC(victim) && BV_IS_SET( victim->act, ACT_PROTOTYPE ) )
 			victim->pIndexData->speaking = victim->speaking;
@@ -3516,7 +3519,10 @@ void do_mset( CHAR_DATA *ch, char *argument )
 		}
     }
     else
-	do_mset( ch, "" );
+    {
+	char empty[] = "";
+	do_mset( ch, empty );
+    }
     return;
 }
 
@@ -3931,7 +3937,7 @@ void do_oset( CHAR_DATA *ch, char *argument )
 			{
 				argstr = one_argument( argstr, arg3 );
 				value = get_trigflag( arg3 );
-				if ( value >= 0)
+				if ( value >= 0 && value < TRIG_MAX )
 					BV_TOGGLE_BIT(obj->trig_flags, value);
 				else
 					ch_printf( ch, "Unknown flag: %s\n", arg3.c_str() );
@@ -3953,14 +3959,14 @@ void do_oset( CHAR_DATA *ch, char *argument )
            send_to_char( "take   finger   neck    body    head   legs\n", ch );
            send_to_char( "feet   hands    arms    shield  about  waist\n", ch );
            send_to_char( "wrist  wield    hold    ears    eyes   floating\n", ch );
-           send_to_char( "over\n", ch );
+           send_to_char( "over   disguise\n", ch );
 	   return;
 	}
 	while ( !argstr.empty() )
 	{
 	   argstr = one_argument( argstr, arg3 );
 	   value = get_wflag( arg3 );
-	   if ( value < 0 )
+	   if ( value < 0 || value >= ITEM_WEAR_MAX )
 	     ch_printf( ch, "Unknown flag: %s\n", arg3.c_str() );
 	   else
 	     BV_TOGGLE_BIT( obj->wear_flags, value );
@@ -4146,7 +4152,7 @@ void do_oset( CHAR_DATA *ch, char *argument )
 			return;
 		}
 		loc = get_atype( arg2 );
-		if ( loc < 1 )
+		if ( loc < 1 || loc >= MAX_APPLY_TYPE )
 		{
 			ch_printf( ch, "Unknown field: %s\n", arg2.c_str() );
 			return;	
@@ -4157,7 +4163,7 @@ void do_oset( CHAR_DATA *ch, char *argument )
 			if (!argstr.empty())
 				send_to_char("Only one affect flag allowed per affect, ignoring any more.\n", ch);
 			value = get_aflag( arg3 );
-			if (value < 0)
+			if (value < 0 || value >= AFF_MAX)
 			{
 				ch_printf(ch, "Unknown flag: %s\n", arg3.c_str());
 				return;
@@ -4168,7 +4174,7 @@ void do_oset( CHAR_DATA *ch, char *argument )
 			argstr = one_argument(argstr, arg3);
 
 			value = get_risflag(arg3);
-			if (value < 0)
+			if (value < 0 || value >= RIS_MAX)
 			{
 				ch_printf(ch, "Unknown flag: %s\n", arg3.c_str());
 				return;
@@ -4479,7 +4485,7 @@ void do_oset( CHAR_DATA *ch, char *argument )
 
 		value = -1;
 		value = get_spice_flag(arg3);
-		if ( value < 0 )
+		if ( value < 0 || value >= SPICE_MAX )
 		{
 		    send_to_char( "Unknown spice type.\n", ch );
 		    send_to_char( "\nChoices:\n", ch );
@@ -4554,8 +4560,13 @@ void do_oset( CHAR_DATA *ch, char *argument )
 	case ITEM_BUTTON:
 	    if ( !str_cmp( arg2, "tflags" ) )
 	    {
-	    	tmp = 0;
 		value = get_trigflag(arg3);
+		if ( value < 0 || value >= TRIG_MAX )
+		{
+		    ch_printf( ch, "Unknown flag: %s\n", arg3.c_str() );
+		    return;
+		}
+	    	tmp = 0;
 	    }
 	    break;
     }
@@ -4590,7 +4601,10 @@ void do_oset( CHAR_DATA *ch, char *argument )
 	}
     }
     else
-	do_oset( ch, "" );
+    {
+	char empty[] = "";
+	do_oset( ch, empty );
+    }
     return;
 }
 
@@ -4662,7 +4676,10 @@ void do_rset( CHAR_DATA *ch, char *argument )
     /*
      * Generate usage message.
      */
-    do_rset( ch, "" );
+    {
+	char empty[] = "";
+	do_rset( ch, empty );
+    }
     return;
 }
 
@@ -4997,7 +5014,8 @@ void do_redit( CHAR_DATA *ch, char *argument )
     {
 	if ( arg.empty() )
 	{
-	    do_rstat( ch, "" );
+	    char empty[] = "";
+	    do_rstat( ch, empty );
 	    return;
 	}
 	if ( !str_cmp( arg, "done" ) || !str_cmp( arg, "off" ) )
@@ -5197,7 +5215,7 @@ void do_redit( CHAR_DATA *ch, char *argument )
 	{
 	   argstr = one_argument( argstr, arg2 );
 	   value = get_rflag( arg2 );
-	   if ( value == BIT_NOTFOUND )
+	   if ( value == BIT_NOTFOUND || value >= ROOM_MAX )
 	     ch_printf( ch, "Unknown flag: %s\n", arg2.c_str() );
 	   else if ( value == ROOM_PLR_HOME && get_trust(ch) < LEVEL_SUPREME )
 	       send_to_char( "If you want to build a player home use the 'empty_home' flag instead.\n", ch );
@@ -5277,13 +5295,13 @@ void do_redit( CHAR_DATA *ch, char *argument )
 	   edir = get_dir( arg2 );
 	   xit = get_exit( location, edir );
 	}
-	value = strtoi( arg3 );
+	ekey = strtoi( arg3 );
 	if ( !xit )
 	{
 	   send_to_char( "No exit in that direction.  Use 'redit exit ...' first.\n", ch );
 	   return;
 	}
-	xit->key = value;
+	xit->key = ekey;
 	send_to_char( "Done.\n", ch );
 	return;
     }
@@ -5327,7 +5345,7 @@ void do_redit( CHAR_DATA *ch, char *argument )
            send_to_char( "\nExit flags:\n", ch );
            send_to_char( "isdoor, closed, locked, can_look, searchable, can_leave, can_climb,\n", ch );
            send_to_char( "nopassdoor, secret, pickproof, fly, climb, dig, window, auto, can_enter\n", ch );
-           send_to_char( "hidden, no_mob, bashproof, bashed\n", ch );
+           send_to_char( "hidden, no_mob, bashproof, bashed, wilderness\n", ch );
                                             
 	   return;
 	}
@@ -5829,7 +5847,10 @@ void do_redit( CHAR_DATA *ch, char *argument )
 	}
     }
     else
-	do_redit( ch, "" );
+    {
+	char empty[] = "";
+	do_redit( ch, empty );
+    }
     return;
 }
 
@@ -6014,7 +6035,7 @@ static inline std::string editor_line_to_string(const char *s)
 
 static inline void editor_store_line(char *dest, const std::string& src)
 {
-    constexpr size_t EDIT_LINE_SIZE = 81; /* matches editor_data::line[][81] */
+    constexpr size_t EDIT_LINE_SIZE = MAX_EDITOR_LINE_LEN;
 
     if (!dest)
         return;
@@ -6183,8 +6204,8 @@ void edit_buffer(CHAR_DATA *ch, const std::string& argument_in)
                     pos += word2.size();
                 }
 
-                if (linebuf.size() > 79)
-                    linebuf.resize(79);
+                if (linebuf.size() > MAX_EDITOR_LINE_LEN - 2)
+                    linebuf.resize(MAX_EDITOR_LINE_LEN - 2);
 
 
 
@@ -6222,8 +6243,8 @@ void edit_buffer(CHAR_DATA *ch, const std::string& argument_in)
                     text.pop_back();
                 }
 
-                if (text.size() > 81 - 2)
-                    text.resize(81 - 2);
+                if (text.size() > MAX_EDITOR_LINE_LEN - 2)
+                    text.resize(MAX_EDITOR_LINE_LEN - 2);
 
                 new_lines[new_numlines++] = text;
             };
@@ -6302,15 +6323,18 @@ void edit_buffer(CHAR_DATA *ch, const std::string& argument_in)
 
                     size_t break_p = p;
 
-                    while (break_p > old_p &&
-                           text[break_p] != ' ' &&
-                           text[break_p] != '\0')
+                    if (p < end_mark)
                     {
-                        --break_p;
-                    }
+                        while (break_p > old_p &&
+                               text[break_p] != ' ' &&
+                               text[break_p] != '\0')
+                        {
+                            --break_p;
+                        }
 
-                    if (break_p == old_p)
-                        break_p = p;
+                        if (break_p == old_p)
+                            break_p = p;
+                    }
 
                     if (break_p > end_mark)
                         break_p = end_mark;
@@ -6685,8 +6709,8 @@ void edit_buffer(CHAR_DATA *ch, const std::string& argument_in)
                     if ((clean.size() - pos) <= 75)
                     {
                         std::string tail = clean.substr(pos);
-                        if (tail.size() > 81 - 1)
-                            tail.resize(81 - 1);
+                        if (tail.size() > MAX_EDITOR_LINE_LEN - 1)
+                            tail.resize(MAX_EDITOR_LINE_LEN - 1);
 
                         editor_store_line(edit->line[insert_at], tail);
                         insert_at++;
@@ -8540,7 +8564,10 @@ void do_aset( CHAR_DATA *ch, char *argument )
         return;
     }
 
-    do_aset( ch, "" );
+    {
+	char empty[] = "";
+	do_aset( ch, empty );
+    }
     return;
 }
 
@@ -9018,7 +9045,10 @@ void do_mpedit( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    do_mpedit( ch, "" );
+    {
+	char empty[] = "";
+	do_mpedit( ch, empty );
+    }
 }
 
 void do_opedit( CHAR_DATA *ch, char *argument )
@@ -9301,7 +9331,10 @@ void do_opedit( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    do_opedit( ch, "" );
+    {
+	char empty[] = "";
+	do_opedit( ch, empty );
+    }
 }
 
 
@@ -9358,7 +9391,7 @@ void do_rpedit( CHAR_DATA *ch, char *argument )
 	  if ( !ch->dest_buf )
 	  {
 		send_to_char( "Fatal error: report to Thoric.\n", ch );
-		bug( "do_opedit: sub_oprog_edit: NULL ch->dest_buf" );
+		bug( "do_rpedit: sub_rprog_edit: NULL ch->dest_buf" );
 		ch->substate = SUB_NONE;
 		return;
 	  }
@@ -9514,7 +9547,7 @@ void do_rpedit( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if ( !str_cmp( arg2, "insert" ) )
+    if ( !str_cmp( arg1, "insert" ) )
     {
 	if ( !mprog )
 	{
@@ -9537,7 +9570,7 @@ void do_rpedit( CHAR_DATA *ch, char *argument )
 	{
 	   CREATE( mprg, MPROG_DATA, 1 );
 	   ch->in_room->progtypes |= static_cast<int>( 1U << mptype );
-	   mpedit( ch, mprg, mptype, argstr );
+	   rpedit( ch, mprg, mptype, argstr );
 	   mprg->next = mprog;
 	   ch->in_room->mudprogs = mprg;
 	   return;
@@ -9549,7 +9582,7 @@ void do_rpedit( CHAR_DATA *ch, char *argument )
 	   {
 		CREATE( mprg_next, MPROG_DATA, 1 );
 		ch->in_room->progtypes |= static_cast<int>( 1U << mptype );
-		mpedit( ch, mprg_next, mptype, argstr );
+		rpedit( ch, mprg_next, mptype, argstr );
 		mprg_next->next = mprg->next;
 		mprg->next	= mprg_next;
 		return;
@@ -9575,12 +9608,15 @@ void do_rpedit( CHAR_DATA *ch, char *argument )
 	else
 	  ch->in_room->mudprogs	= mprg;
 	ch->in_room->progtypes |= static_cast<int>( 1U << mptype );
-	mpedit( ch, mprg, mptype, argstr );
+	rpedit( ch, mprg, mptype, argstr );
 	mprg->next = NULL;
 	return;
     }
 
-    do_rpedit( ch, "" );
+    {
+	char empty[] = "";
+	do_rpedit( ch, empty );
+    }
 }
 
 void do_rdelete( CHAR_DATA *ch, char *argument )

@@ -22,6 +22,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cerrno>
+#include <unordered_set>
 #include <limits.h>
 #include <sys/types.h>
 #include <ctype.h>
@@ -286,8 +287,8 @@ bool  land_bus( SHIP_DATA *ship, int destination )
     ship->shipstate = SHIP_LANDED;
     if (ship->spaceobject)
         ship_from_spaceobject( ship, ship->spaceobject );
-    echo_to_room( AT_YELLOW , get_room_index(ship->location) , str_printf("%s lands on the platform.", ship->name) );
-    echo_to_room( AT_YELLOW , get_room_index(ship->location) , str_printf("The hatch on %s opens." , ship->name) );
+    echo_to_room( AT_YELLOW , get_room_index(ship->location) , str_printf("%s lands on the platform.", ship->name ? ship->name : "") );
+    echo_to_room( AT_YELLOW , get_room_index(ship->location) , str_printf("The hatch on %s opens." , ship->name ? ship->name : "") );
     echo_to_room( AT_YELLOW , get_room_index(ship->entrance) , "The hatch opens." );
     ship->hatchopen = TRUE;
     sound_to_room( get_room_index(ship->entrance) , "!!SOUND(door)" );
@@ -300,7 +301,7 @@ void    launch_bus( SHIP_DATA *ship )
 
       sound_to_room( get_room_index(ship->entrance) , "!!SOUND(door)" );
        sound_to_room( get_room_index(ship->location) , "!!SOUND(door)" );
-      echo_to_room( AT_YELLOW , get_room_index(ship->location) , str_printf("The hatch on %s closes and it begins to launch." , ship->name) );
+      echo_to_room( AT_YELLOW , get_room_index(ship->location) , str_printf("The hatch on %s closes and it begins to launch." , ship->name ? ship->name : "") );
       echo_to_room( AT_YELLOW , get_room_index(ship->entrance) , "The hatch slides shut." );
       ship->hatchopen = FALSE;
       extract_ship( ship );
@@ -471,13 +472,13 @@ void update_bus( GameContext *game )
             break;
        case 6:
 
-	    for( bus = 0; bus < MAX_BUS; bus++ )
-	    {
-        if ( !ship[bus] )
-          continue;
-          if ( next_loaded_serin_stop(serin[bus], serin[bus].planetloc) >= 0 )
-              launch_bus(ship[bus]);
-	    }
+            for( bus = 0; bus < MAX_BUS; bus++ )
+            {
+                if ( !ship[bus] )
+                    continue;
+                if ( next_loaded_serin_stop(serin[bus], serin[bus].planetloc) >= 0 )
+                    launch_bus(ship[bus]);
+            }
             bus_pos++;
             break;
 
@@ -1078,6 +1079,8 @@ static void update_ships_hyperspace_and_sync(GameContext *game)
                   buf = str_printf("%s enters the starsystem from hyperspace at %.0f %.0f %.0f" , ship->name ? ship->name : "", ship->cx, ship->cy, ship->cz );
                   damage = 15* number_range( 1, 4 );
                   ship->hull = (int)space_clamp_ll( (long long)INT_MIN, (long long)ship->hull - (long long)damage, (long long)INT_MAX );
+                  if ( damage > 0 )
+                      ship->dirty = true;
                   echo_to_ship( AT_YELLOW, ship, "The hull cracks from the pressure.");
                   ship->vx = ship->cx;
                   ship->vy = ship->cy;
@@ -3779,9 +3782,9 @@ static bool save_ship_file( SHIP_DATA *ship, bool create_only )
 	fprintf( fp, "Torpedos     %d\n",	ship->torpedos		);
 	fprintf( fp, "Maxtorpedos  %d\n",	ship->maxtorpedos	);
 	fprintf( fp, "Lastdoc      %d\n",	ship->lastdoc		);
-    if ( ship->shipclass == CAPITAL_SHIP && ship->templatestring && *ship->templatestring )
-        fprintf( fp, "Location     %d\n", ship->location );
-	fprintf( fp, "Firstroom    %d\n",	ship->get_firstroom()		);
+        if ( ship->shipclass == CAPITAL_SHIP && ship->templatestring && *ship->templatestring )
+            fprintf( fp, "Location     %d\n", ship->location );
+        fprintf( fp, "Firstroom    %d\n",	ship->get_firstroom()		);
 	fprintf( fp, "Lastroom     %d\n",	ship->get_lastroom()		);
 	fprintf( fp, "Shield       %d\n",	ship->shield		);
 	fprintf( fp, "Maxshield    %d\n",	ship->maxshield		);
@@ -4993,6 +4996,7 @@ void do_setship( CHAR_DATA *ch, char *argument )
         ship->gunseat = tempnum;
         ship->navseat = tempnum;
         ship->entrance = tempnum;
+        ship->engineroom = tempnum;
         ship->hanger = 0;
 	send_to_char( "You will now need to set the other rooms in the ship.\n", ch );
 	save_ship( ship );
@@ -5001,6 +5005,11 @@ void do_setship( CHAR_DATA *ch, char *argument )
 
     if ( !str_cmp( arg2, "lastroom" ) )
     {   
+        if ( ship->get_firstroom() <= 0 )
+        {
+            send_to_char( "You must set firstroom before setting lastroom.\n", ch );
+            return;
+        }
         tempnum = strtoi( argstr ); 
     	roomindex = get_room_index(tempnum);
     	if (roomindex == NULL)
@@ -5579,7 +5588,7 @@ void do_setship( CHAR_DATA *ch, char *argument )
     if ( !str_cmp( arg2, "gravproj" ) )
     {
       if ( ship->mod )
-        ship->mod->gravproj= strtoi(argstr);
+        ship->mod->gravproj = URANGE( 0, strtoi( argstr ), UMAX( 0, ship->mod->gravitypower ) );
       save_ship( ship );
       return;
     }
@@ -6828,8 +6837,16 @@ bool destroy_ship( SHIP_DATA *ship , CHAR_DATA *ch )
     TURRET_DATA *turret;
     std::vector<SHIP_DATA *> hangar_ships;
 
-    if (!ship)
+    static std::unordered_set<SHIP_DATA *> active_destroys;
+    if (!ship || !active_destroys.insert( ship ).second)
       return TRUE;
+
+    struct DestroyGuard
+    {
+        std::unordered_set<SHIP_DATA *> &set;
+        SHIP_DATA *target;
+        ~DestroyGuard() { set.erase( target ); }
+    } destroy_guard{ active_destroys, ship };
 
     buf = str_printf("%s explodes in a blinding flash of light!", ship->name ? ship->name : "");
     echo_to_system( AT_WHITE + AT_BLINK , ship , buf , NULL );
@@ -6988,7 +7005,7 @@ bool destroy_ship( SHIP_DATA *ship , CHAR_DATA *ch )
            break;
          }
        }
-       if ( !still_exists )
+       if ( !still_exists || active_destroys.count( hship ) )
          continue;
 
        buf2 = str_printf("%s(%s)", hship->name ? hship->name : "", hship->personalname ? hship->personalname : "");
@@ -7944,6 +7961,8 @@ void do_trajectory_actual( CHAR_DATA *ch, char *argument )
     ctx.ship->hz = vz - ctx.ship->vz;
     
     ctx.ship->energy = (int)space_clamp_ll( 0LL, (long long)ctx.ship->energy - (long long)required_energy, (long long)INT_MAX );
+    if ( required_energy > 0 )
+        ctx.ship->dirty = true;
        
     ch_printf( ch ,"&GNew course set, approaching %.0f %.0f %.0f.\n" , vx,vy,vz );            
     act( AT_PLAIN, "$n manipulates the ships controls.", ch, NULL, ctx.rest , TO_ROOM );
@@ -8010,6 +8029,8 @@ void do_trajectory( CHAR_DATA *ch, char *argument )
     ctx.ship->hz = vz;
     
     ctx.ship->energy = (int)space_clamp_ll( 0LL, (long long)ctx.ship->energy - (long long)required_energy, (long long)INT_MAX );
+    if ( required_energy > 0 )
+        ctx.ship->dirty = true;
        
     ch_printf( ch ,"&GNew course set, approaching %.0f %.0f %.0f.\n" , vx,vy,vz );            
     act( AT_PLAIN, "$n manipulates the ships controls.", ch, NULL, ctx.rest , TO_ROOM );
@@ -8433,6 +8454,8 @@ void do_autorecharge(CHAR_DATA *ch, char *argument )
         ctx.ship->autorecharge=FALSE;
         send_to_char( "&GYou shutdown the shields.\n", ch);
         echo_to_cockpit( AT_YELLOW , ctx.ship , "Shields OFF. Shield strength set to 0. Autorecharge OFF.");
+        if ( ctx.ship->shield != 0 )
+            ctx.ship->dirty = true;
         ctx.ship->shield = 0;
     }
     else if ( !str_cmp(ctx.rest,"idle" ) )
@@ -8476,6 +8499,7 @@ void do_autorecharge(CHAR_DATA *ch, char *argument )
                    recharge_ll = INT_MAX;
                ctx.ship->shield = (int)space_clamp_ll( 0LL, (long long)ctx.ship->shield + recharge_ll, (long long)INT_MAX );
                ctx.ship->energy = (int)space_clamp_ll( 0LL, (long long)ctx.ship->energy - ( recharge_ll * per_unit_cost ), (long long)INT_MAX );
+               ctx.ship->dirty = true;
            }
        }
     }
@@ -8569,7 +8593,7 @@ void do_openhatch(CHAR_DATA *ch, const std::string& argument )
               ctx.ship->hatchopen = TRUE;
               send_to_char("&GYou open the hatch.\n",ch);
               act( AT_PLAIN, "$n opens the hatch.", ch, NULL, ctx.rest , TO_ROOM );
-              echo_to_room( AT_YELLOW , get_room_index(ctx.ship->location) , str_printf("The hatch on %s opens." , ctx.ship->name) );
+              echo_to_room( AT_YELLOW , get_room_index(ctx.ship->location) , str_printf("The hatch on %s opens." , ctx.ship->name ? ctx.ship->name : "") );
               sound_to_room( get_room_index(ctx.ship->entrance) , "!!SOUND(door)" );
               sound_to_room( get_room_index(ctx.ship->location) , "!!SOUND(door)" );
               return;
@@ -8591,7 +8615,7 @@ void do_openhatch(CHAR_DATA *ch, const std::string& argument )
 
     if ( ctx.ship->shipstate != SHIP_LANDED && ctx.ship->shipstate != SHIP_DISABLED )
     {
-        send_to_char( "&RThat ship has already started to launch",ch);
+        send_to_char( "&RThat ship has already started to launch.\n", ch );
         return;
     }
     
@@ -8669,7 +8693,7 @@ void do_closehatch(CHAR_DATA *ch, const std::string& argument )
 
     if ( ctx.ship->shipstate != SHIP_LANDED && ctx.ship->shipstate != SHIP_DISABLED )
     {
-        send_to_char( "&RThat ship has already started to launch",ch);
+        send_to_char( "&RThat ship has already started to launch.\n", ch );
         return;
     }
     else
@@ -11065,6 +11089,21 @@ void shipdelete( SHIP_DATA *ship, bool shiplist )
 
   GameContext *game = ship->game;
   const bool has_file = ship->filename && *ship->filename;
+  if ( has_file )
+  {
+    const std::string source = str_printf( "%s%s", SHIP_DIR, ship->filename );
+    const std::string backup = str_printf( "%s%s", BACKUPSHIP_DIR, ship->filename );
+    if ( rename( source.c_str(), backup.c_str() ) != 0 )
+    {
+      const int error = errno;
+      if ( error != ENOENT || access( source.c_str(), F_OK ) == 0 )
+      {
+        bug( "shipdelete: could not archive %s: %s", source.c_str(), strerror( error ) );
+        return;
+      }
+    }
+  }
+
   ship->ch = NULL;
 
   for ( SHIP_DATA *lship = first_ship; lship; lship = lship->next )
@@ -11094,18 +11133,6 @@ void shipdelete( SHIP_DATA *ship, bool shiplist )
       m->target = NULL;
     if ( m->fired_from == ship )
       m->fired_from = NULL;
-  }
-
-  if ( has_file )
-  {
-    const std::string source = str_printf( "%s%s", SHIP_DIR, ship->filename );
-    const std::string backup = str_printf( "%s%s", BACKUPSHIP_DIR, ship->filename );
-    if ( rename( source.c_str(), backup.c_str() ) != 0 )
-    {
-      const int error = errno;
-      if ( error != ENOENT || access( source.c_str(), F_OK ) == 0 )
-        bug( "shipdelete: could not archive %s: %s", source.c_str(), strerror( error ) );
-    }
   }
 
   const int first_v = ship->get_firstroom();
@@ -11213,11 +11240,19 @@ void shipdelete( SHIP_DATA *ship, bool shiplist )
       }
     }
 
-    while ( room->first_content && evict_room )
+    while ( room->first_content )
     {
       OBJ_DATA *robj = room->first_content;
-      obj_from_room( robj );
-      obj_to_room( robj, evict_room );
+      if ( evict_room )
+      {
+        obj_from_room( robj );
+        obj_to_room( robj, evict_room );
+      }
+      else
+      {
+        separate_obj( robj );
+        extract_obj( robj );
+      }
     }
 
     // A surviving ship berthed here needs a new room and saved landing location.

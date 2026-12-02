@@ -55,7 +55,7 @@ void  start_auth( struct descriptor_data *d )
    int     err;
    socklen_t tlen;
 
-   if ( !d || d->descriptor < 0 )
+   if ( !d || d->descriptor < 0 || d->auth_fd >= 0 )
      return;
 
    d->auth_fd = socket( AF_INET, SOCK_STREAM, 0 );
@@ -116,6 +116,9 @@ void  start_auth( struct descriptor_data *d )
 
    d->auth_inc = 0;
    d->abuf[0] = '\0';
+   d->auth_out_len = 0;
+   d->auth_out_off = 0;
+   d->auth_outbuf[0] = '\0';
    d->auth_state |= ( FLAG_WRAUTH|FLAG_AUTH ); /* Successful, but not sent */
    if ( d->auth_fd > maxdesc ) maxdesc = d->auth_fd;
    return;
@@ -126,48 +129,58 @@ void  start_auth( struct descriptor_data *d )
 void  send_auth( struct descriptor_data *d )
 {
     struct  sockaddr_in  us, them;
-    char    authbuf[32];
     socklen_t ulen, tlen;
-    size_t  len, sent = 0;
     ssize_t n;
 
     if ( !d || d->auth_fd < 0 || d->descriptor < 0 )
       return;
 
-    memset( &us, 0, sizeof( us ) );
-    memset( &them, 0, sizeof( them ) );
-    tlen = ulen = sizeof( us );
-
-    if ( getsockname( d->descriptor, ( struct sockaddr *)&us, &ulen ) != 0
-    ||   getpeername( d->descriptor, ( struct sockaddr *)&them, &tlen ) != 0 )
+    if ( d->auth_out_len == 0 )
     {
-	bug( "auth getsockname error" );
-	goto authsenderr;
+	int fmt_len;
+
+	memset( &us, 0, sizeof( us ) );
+	memset( &them, 0, sizeof( them ) );
+	tlen = ulen = sizeof( us );
+
+	if ( getsockname( d->descriptor, ( struct sockaddr *)&us, &ulen ) != 0
+	||   getpeername( d->descriptor, ( struct sockaddr *)&them, &tlen ) != 0 )
+	{
+	    bug( "auth getsockname error" );
+	    goto authsenderr;
+	}
+
+	/* compose request */
+	fmt_len = snprintf( d->auth_outbuf, sizeof( d->auth_outbuf ), "%u , %u\r\n",
+	    (unsigned int)ntohs(them.sin_port),
+	    (unsigned int)ntohs(us.sin_port) );
+	if ( fmt_len <= 0 || static_cast<size_t>( fmt_len ) >= sizeof( d->auth_outbuf ) )
+	{
+	    bug( "auth request buffer overflow" );
+	    goto authsenderr;
+	}
+	d->auth_out_len = static_cast<size_t>( fmt_len );
+	d->auth_out_off = 0;
     }
 
-    /* compose request */
-    SPRINTF( authbuf, "%u , %u\r\n",
-	(unsigned int)ntohs(them.sin_port),
-	(unsigned int)ntohs(us.sin_port));
-
-    len = strlen( authbuf );
-    while ( sent < len )
+    while ( d->auth_out_off < d->auth_out_len )
     {
-	n = write( d->auth_fd, authbuf + sent, len - sent );
+	n = write( d->auth_fd, d->auth_outbuf + d->auth_out_off,
+		   d->auth_out_len - d->auth_out_off );
 	if ( n < 0 )
 	{
 	    if ( errno == EINTR )
 		continue;
-	    if ( ( errno == EWOULDBLOCK || errno == EAGAIN ) && sent == 0 )
+	    if ( errno == EWOULDBLOCK || errno == EAGAIN )
 		return;
 	    break;
 	}
 	if ( n == 0 )
 	    break;
-	sent += static_cast<size_t>( n );
+	d->auth_out_off += static_cast<size_t>( n );
     }
 
-    if ( sent < len )
+    if ( d->auth_out_off < d->auth_out_len )
     {
 	if ( d->atimes >= 19 )
 	  perror( "send_auth" );
@@ -180,9 +193,15 @@ void  send_auth( struct descriptor_data *d )
 	}
 	d->auth_state &= ~( FLAG_AUTH | FLAG_WRAUTH ); /* Failure/Continue */
 	d->auth_inc = 0;
+	d->auth_out_len = 0;
+	d->auth_out_off = 0;
+	d->auth_outbuf[0] = '\0';
 	if ( d->atimes < 20 ) d->atimes++;
 	return;
     }
+    d->auth_out_len = 0;
+    d->auth_out_off = 0;
+    d->auth_outbuf[0] = '\0';
     d->auth_state &= ~FLAG_WRAUTH;  /* Successfully sent request */
     return;
 }
@@ -195,6 +214,8 @@ void  read_auth( struct descriptor_data *d )
     char     ruser[20], system[8];   /* remote userid */
     u_short  remp = 0, locp = 0;     /* remote port, local port */
     int      avail;
+    bool     has_eol;
+    bool     clean_eof;
 
     if ( !d || d->auth_fd < 0 )
       return;
@@ -202,9 +223,8 @@ void  read_auth( struct descriptor_data *d )
    *system = *ruser = '\0';
 
    /*
-    * Can't allow any other reads from client fd while waiting on the
-    * authfd to return a full valid string.  Use the client's input buffer
-    * to buffer the authd reply.  May take more than one read.
+    * Buffer the authd reply across nonblocking reads until a line terminator
+    * (\r or \n) or clean EOF arrives, keeping all output buffers bounded.
     */
 
     avail = static_cast<int>( sizeof( d->abuf ) ) - 1 - d->auth_inc;
@@ -212,6 +232,9 @@ void  read_auth( struct descriptor_data *d )
 
     if ( len > 0 )
     {
+	for ( int i = 0; i < len; ++i )
+	    if ( d->abuf[d->auth_inc + i] == '\0' )
+		d->abuf[d->auth_inc + i] = ' ';
 	d->auth_inc += len;
 	d->abuf[d->auth_inc] = '\0';
     }
@@ -221,50 +244,64 @@ void  read_auth( struct descriptor_data *d )
 	    return;
     }
 
-    if ( ( len > 0 ) && ( d->auth_inc < static_cast<int>( sizeof( d->abuf ) ) - 1 )
-    &&   ( sscanf( d->abuf, "%hu , %hu : USERID : %*[^:]: %19s",
-          &remp, &locp, ruser ) == 3 ) )
+    has_eol = ( strchr( d->abuf, '\n' ) != NULL || strchr( d->abuf, '\r' ) != NULL );
+    clean_eof = ( avail > 0 && len == 0 );
+
+    if ( len >= 0 && !has_eol && !clean_eof )
     {
-	s = strrchr( d->abuf, ':' );
-	if ( s )
+	if ( d->auth_inc < static_cast<int>( sizeof( d->abuf ) ) - 1 )
+	    return;
+	log_printf_plus( LOG_COMM, LEVEL_GOD, "bad auth reply (unterminated): %s", d->abuf );
+    }
+    else if ( has_eol || ( clean_eof && d->auth_inc > 0 ) )
+    {
+	d->abuf[strcspn( d->abuf, "\r\n" )] = '\0';
+
+	if ( sscanf( d->abuf, "%hu , %hu : USERID : %*[^:]: %19s",
+	      &remp, &locp, ruser ) == 3 )
 	{
-	    *s++ = '\0';
-	    char *colon2 = strrchr( d->abuf, ':' );
-	    if ( colon2 )
+	    s = strrchr( d->abuf, ':' );
+	    if ( s )
 	    {
-		for ( t = colon2 + 1; *t; t++ )
-		  if ( !isspace( static_cast<unsigned char>( *t ) ) )
-		    break;
-		snprintf( system, sizeof( system ), "%s", t );
-		(void)system;
+		*s++ = '\0';
+		char *colon2 = strrchr( d->abuf, ':' );
+		if ( colon2 )
+		{
+		    for ( t = colon2 + 1; *t; t++ )
+		      if ( !isspace( static_cast<unsigned char>( *t ) ) )
+			break;
+		    snprintf( system, sizeof( system ), "%s", t );
+		    smash_tilde( system );
+		    (void)system;
+		}
+
+		for ( t = ruser; *s && ( t < ruser + sizeof( ruser ) - 1 ); s++ )
+		  if ( !isspace( static_cast<unsigned char>( *s ) ) && *s != ':' )
+		    *t++ = *s;
+		*t = '\0';
+		smash_tilde( ruser );
+
+		log_printf_plus( LOG_COMM, LEVEL_GOD, "auth reply ok, incoming user: [%s]", ruser );
 	    }
-
-	    for ( t = ruser; *s && ( t < ruser + sizeof( ruser ) - 1 ); s++ )
-	      if ( !isspace( static_cast<unsigned char>( *s ) ) && *s != ':' )
-		*t++ = *s;
-	    *t = '\0';
-	    smash_tilde( ruser );
-
-	    log_printf_plus( LOG_COMM, LEVEL_GOD, "auth reply ok, incoming user: [%s]", ruser );
+	    else
+	    {
+		ruser[0] = '\0';
+	    }
 	}
-	else
+	else if ( d->abuf[0] != '\0' )
 	{
+	    log_printf_plus( LOG_COMM, LEVEL_GOD, "bad auth reply: %s", d->abuf );
 	    ruser[0] = '\0';
 	}
-    }
-    else if ( len > 0 )
-    {
-	if ( !strchr( d->abuf, '\n' ) && !strchr( d->abuf, '\r' )
-	&&   d->auth_inc < static_cast<int>( sizeof( d->abuf ) ) - 1 )
-	    return;
-	log_printf_plus( LOG_COMM, LEVEL_GOD, "bad auth reply: %s", d->abuf );
-	ruser[0] = '\0';
     }
     closed( d->auth_fd );
     if ( d->auth_fd == maxdesc )
       --maxdesc;
     d->auth_inc = 0;
     *d->abuf = '\0';
+    d->auth_out_len = 0;
+    d->auth_out_off = 0;
+    d->auth_outbuf[0] = '\0';
     d->auth_fd = -1;
     d->auth_state = 0;
 

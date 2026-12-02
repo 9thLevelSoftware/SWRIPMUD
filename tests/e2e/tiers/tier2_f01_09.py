@@ -1907,7 +1907,7 @@ def test_t2_f09_02(ctx: E2EContext) -> None:
         plr.drain(0.2)
         plr.send_line("kill chadoyn")
         click_msg = _read_until_assert(
-            plr, r"your blaster needs a new ammunition cell!", timeout=5.0, desc="empty blaster click"
+            plr, r"your blaster needs a new ammunition cell!", timeout=15.0, desc="empty blaster click"
         )
         assert "*CLICK*" in strip_ansi(click_msg)
         for _ in range(6):

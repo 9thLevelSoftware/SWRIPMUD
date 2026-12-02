@@ -795,7 +795,7 @@ static void fwrite_char( CHAR_DATA *ch, FILE *fp, const ROOM_INDEX_DATA *saved_r
     if ( ch->affected_by.any() )
 	  fwrite_bitset(fp, "AffectedByEx",ch->affected_by);
     fprintf( fp, "Position     %d\n",
-        ch->position == POS_FIGHTING ? POS_STANDING : ch->position );
+        ch->position == POS_FIGHTING ? static_cast<int>(POS_STANDING) : ch->position );
 
     fprintf( fp, "SavingThrows %d %d %d %d %d\n",
     		  ch->saving_poison_death,
@@ -2246,8 +2246,9 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 		 }
 		}
 		if ( !IS_IMMORTAL( ch ) && !ch->speaking )
-		/*	ch->speaking = LANG_COMMON;      */
-			ch->speaking = race_table[ch->race].language;
+			ch->speaking = ( ch->race >= 0 && ch->race < MAX_RACE )
+			                   ? race_table[ch->race].language
+			                   : LANG_COMMON;
 		if ( IS_IMMORTAL( ch ) )
 		{
 			ch->speaks = make_all_languages();
@@ -3234,26 +3235,27 @@ if ( !(dp = opendir(VENDOR_DIR)) )
    CHAR_DATA *mob = NULL;
    const char *word;
    bool fMatch;
+   bool completed = false;
+   bool aborted = false;
    int inroom = 0;
    ROOM_INDEX_DATA *pRoomIndex = NULL;
    ObjectNest nest{};
- 
-   word   = feof( fp ) ? "EndMobile" : fread_word( fp );
+
+   word = ( feof( fp ) || ferror( fp ) ) ? "" : fread_word( fp );
    if ( !strcmp(word, "Vnum") )
    {
      int vnum;
      MOB_INDEX_DATA *pMobIndex;
-     
+
      vnum = fread_number( fp );
      pMobIndex = get_mob_index( vnum );
      if ( !pMobIndex )
      {
  	for ( ; ; ) {
- 	  word   = feof( fp ) ? "EndMobile" : fread_word( fp );
- 	  /* So we don't get so many bug messages when something messes up
- 	   * --Shaddai 
- 	   */
- 	  if ( word[0] == '\0' || !strcmp( word, "EndMobile" ) )
+ 	  if ( feof( fp ) || ferror( fp ) )
+ 	    break;
+ 	  word = fread_word( fp );
+ 	  if ( word[0] == '\0' || !strcmp( word, "EndMobile" ) || !strcmp( word, "#END" ) )
  		break;
          }
  	bug("Fread_mobile: No index data for vnum %d", vnum );
@@ -3263,8 +3265,10 @@ if ( !(dp = opendir(VENDOR_DIR)) )
      if ( !mob )
      {
  	for ( ; ; ) {
- 	  word   = feof( fp ) ? "EndMobile" : fread_word( fp );
- 	  if ( word[0] == '\0' || !strcmp( word, "EndMobile" ) )
+ 	  if ( feof( fp ) || ferror( fp ) )
+ 	    break;
+ 	  word = fread_word( fp );
+ 	  if ( word[0] == '\0' || !strcmp( word, "EndMobile" ) || !strcmp( word, "#END" ) )
  		break;
          }
  	bug("Fread_mobile: No index data for vnum %d", vnum );
@@ -3274,31 +3278,36 @@ if ( !(dp = opendir(VENDOR_DIR)) )
    else
    {
  	for ( ; ; ) {
- 	  word   = feof( fp ) ? "EndMobile" : fread_word( fp );
- 	  /* So we don't get so many bug messages when something messes up
- 	   * --Shaddai 
- 	   */
- 	  if ( word[0] == '\0' || !strcmp( word, "EndMobile" ) )
+ 	  if ( feof( fp ) || ferror( fp ) )
+ 	    break;
+ 	  if ( word[0] == '\0' || !strcmp( word, "EndMobile" ) || !strcmp( word, "#END" ) )
  		break;
+ 	  word = fread_word( fp );
          }
  	bug("Fread_mobile: Vnum not found" );
  	return NULL;
    }
    for ( ; ;) {
-        word   = feof( fp ) ? "EndMobile" : fread_word( fp );
-        if ( word[0] == '\0' )
-            word = "EndMobile";
-        fMatch = FALSE; 
+        if ( feof( fp ) || ferror( fp ) )
+            break;
+        word = fread_word( fp );
+        if ( word[0] == '\0' || ferror( fp ) )
+            break;
+        fMatch = FALSE;
         switch ( UPPER(static_cast<unsigned char>(word[0])) ) {
  	case '*':
             fMatch = TRUE;
             fread_to_eol( fp );
-            break;  
+            break;
  	case '#':
  		if ( !strcmp( word, "#OBJECT" ) )
  		{
 			fread_obj_versioned(game, mob, fp, OS_CARRY, file_version, nest);
  			fMatch = TRUE;
+ 		}
+ 		else if ( !strcmp( word, "#END" ) )
+ 		{
+ 			aborted = true;
  		}
  		break;
  	case 'D':
@@ -3314,15 +3323,8 @@ if ( !(dp = opendir(VENDOR_DIR)) )
  	case 'E':
  		if ( !strcmp( word, "EndMobile" ) )
  		{
- 		if ( inroom == 0 )
- 			inroom = ROOM_VNUM_TEMPLE;
- 		pRoomIndex = get_room_index( inroom );
- 		if ( !pRoomIndex )
- 			pRoomIndex = get_room_index( ROOM_VNUM_TEMPLE );
- 		if ( !pRoomIndex )
- 			pRoomIndex = get_room_index( ROOM_VNUM_LIMBO );
- 		char_to_room(mob, pRoomIndex);
- 		return mob;
+ 			completed = true;
+ 			fMatch = TRUE;
  		}
  		break;
   	case 'F':
@@ -3337,8 +3339,7 @@ if ( !(dp = opendir(VENDOR_DIR)) )
 			fread_bitset(fp, mob->act);
 			fMatch = TRUE;
 			break;
-		}	
- 		//KEY( "Flags", mob->act, fread_number( fp ));
+		}
  		break;
  	case 'L':
  		if ( !str_cmp( word, "Long" ) )
@@ -3377,13 +3378,35 @@ if ( !(dp = opendir(VENDOR_DIR)) )
  		}
  		break;
  	}
+ 	if ( completed || aborted )
+ 		break;
  	if ( !fMatch )
  	{
  	   bug ( "Fread_mobile: no match." );
  	   bug ( "%s", word );
  	}
    }
-   return NULL;
+   if ( !completed )
+   {
+ 	bug( "Fread_mobile: incomplete #MOBILE record (premature EOF before EndMobile)." );
+ 	extract_char( mob, TRUE );
+ 	return NULL;
+   }
+   if ( inroom == 0 )
+ 	inroom = ROOM_VNUM_TEMPLE;
+   pRoomIndex = get_room_index( inroom );
+   if ( !pRoomIndex )
+ 	pRoomIndex = get_room_index( ROOM_VNUM_TEMPLE );
+   if ( !pRoomIndex )
+ 	pRoomIndex = get_room_index( ROOM_VNUM_LIMBO );
+   if ( !pRoomIndex )
+   {
+ 	bug( "Fread_mobile: no valid room for mobile." );
+ 	extract_char( mob, TRUE );
+ 	return NULL;
+   }
+   char_to_room( mob, pRoomIndex );
+   return mob;
  }
  
  

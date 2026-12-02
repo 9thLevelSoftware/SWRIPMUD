@@ -3469,8 +3469,12 @@ void do_poison_weapon( CHAR_DATA *ch, char *argument )
     /* WHAT?  All of that, just for that one bit?  How lame. ;) */
    act(AT_BLUE, "The remainder of the poison eats through $p.", ch, wobj, NULL, TO_CHAR );
    act(AT_BLUE, "The remainder of the poison eats through $p.", ch, wobj, NULL, TO_ROOM );
-   extract_obj( pobj );
-   extract_obj( wobj );
+   if ( !obj_extracted( pobj ) )
+       extract_obj( pobj );
+   if ( !obj_extracted( wobj ) )
+       extract_obj( wobj );
+   if ( char_died( ch ) )
+       return;
    learn_from_success( ch, gsn_poison_weapon );
    return;
 }

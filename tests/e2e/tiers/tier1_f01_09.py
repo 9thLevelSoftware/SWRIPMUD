@@ -2069,13 +2069,26 @@ def test_t1_f09_03(ctx: E2EContext) -> None:
         _read_until_assert(plr, r"is DEAD!", timeout=8.0, desc="blaster kill chadoyn")
         plr.drain(0.2)
 
-        eq_post = plr.cmd("eq", require_prompt=True)
-        m_chg = re.search(r"NORMAL.*?(\d+)", eq_post) or re.search(r"(\d+)\s*/\s*500|Charge:\s*(\d+)", eq_post)
+        eq_post = plr.cmd(
+            "eq",
+            timeout=5.0,
+            prompt_pattern=re.compile(
+                rf"You are using:.*?(?:{DEFAULT_PROMPT_RE.pattern})",
+                re.DOTALL | re.MULTILINE,
+            ),
+        )
+        m_eq = re.search(
+            rf"(You are using:.*?)(?:{DEFAULT_PROMPT_RE.pattern})",
+            eq_post,
+            re.DOTALL | re.MULTILINE,
+        )
+        eq_body = m_eq.group(1) if m_eq else eq_post
+        m_chg = re.search(r"NORMAL.*?(\d+)", eq_body) or re.search(r"(\d+)\s*/\s*500|Charge:\s*(\d+)", eq_body)
         if m_chg:
             val = int(next(g for g in m_chg.groups() if g is not None))
             assert val < 500, f"Expected blaster charge < 500 after combat, got {val}: {eq_post!r}"
         else:
-            assert "500" not in eq_post, f"Blaster charge remained 500 after firing: {eq_post!r}"
+            assert "500" not in eq_body, f"Blaster charge remained 500 after firing: {eq_post!r}"
     finally:
         _clean_quit(plr)
         _restore_immtest(imm, purge_items=("blaster", "ammo"), respawn_chadoyn=True)

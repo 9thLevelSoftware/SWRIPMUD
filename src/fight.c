@@ -1428,12 +1428,24 @@ ch_ret damage_optional_fighting( CHAR_DATA *ch, CHAR_DATA *victim, int dam, int 
 	    if ( IS_NPC(ch)
 	    &&   IS_SET( ch->defenses, DFND_DISARM )
 	    &&   number_percent( ) < ch->skill_level[COMBAT_ABILITY] / 2 )
+	    {
 		disarm( ch, victim );
+		if ( char_died(ch) )
+		    return rCHAR_DIED;
+		if ( char_died(victim) )
+		    return rVICT_DIED;
+	    }
 
 	    if ( IS_NPC(ch)
 	    &&   IS_SET( ch->attacks, ATCK_TRIP )
 	    &&   number_percent( ) < ch->skill_level[COMBAT_ABILITY] )
+	    {
 		trip( ch, victim );
+		if ( char_died(ch) )
+		    return rCHAR_DIED;
+		if ( char_died(victim) )
+		    return rVICT_DIED;
+	    }
 
 	    if ( check_parry( ch, victim ) )
 		return rNONE;

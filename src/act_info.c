@@ -1006,21 +1006,7 @@ static void show_room_viewport(CHAR_DATA *ch, ROOM_INDEX_DATA *to_room)
         send_to_char(exits_buf, ch);
     }
 
-    for (SHIP_DATA *rship = first_ship; rship; rship = rship->next)
-    {
-        if (rship->location == to_room->vnum)
-        {
-            ch_printf(ch, "&C%-35s     ", rship->name ? rship->name : "(unnamed)");
-            for (rship = rship->next; rship; rship = rship->next)
-                if (rship && rship->location == to_room->vnum)
-                    break;
-            if (rship)
-                ch_printf(ch, "%-35s", rship->name ? rship->name : "(unnamed)");
-            ch_printf(ch, "\n&w");
-        }
-        if (!rship)
-            break;
-    }
+    show_ships_to_char(to_room->first_ship, ch);
 
     show_list_to_char(to_room->first_content, ch, FALSE, FALSE);
 

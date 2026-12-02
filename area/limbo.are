@@ -1316,7 +1316,7 @@ if questobj($n) == 78
 mpechoat $n &YYou have found the amythest!  Return to your employer! 
 else
 mpechoat $n &YYou weren't sent for this!
-mpfroce $n drop amythest
+mpforce $n drop amythest
 endif
 ~
 |
@@ -1330,7 +1330,7 @@ quest token ruby~
 1 0 0
 > get_prog 100~
 if questobj($n) == 79
-mpecohat $n &YYou have found the ruby!  Return to your employer! 
+mpechoat $n &YYou have found the ruby!  Return to your employer! 
 else
 mpechoat $n &YYou weren't sent for this! 
 mpforce $n drop ruby

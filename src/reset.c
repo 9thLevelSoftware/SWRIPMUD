@@ -1573,16 +1573,21 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
                   obj = create_object(pObjIndex, number_fuzzy(level));
               obj->level = URANGE(0, obj->level, LEVEL_AVATAR);
               obj = obj_to_char(obj, mob);
-              if( pReset->command == 'E' )
+              if ( pReset->command == 'E' )
               {
-                  if( obj->carried_by != mob )
+                  if ( !obj || obj_extracted(obj) || obj->carried_by != mob )
                   {
-                    bug( "%s: 'E' reset: can't give object %d to mob %d.", __func__, obj->pIndexData->vnum,
-                          mob->pIndexData->vnum );
+                    bug( "%s: 'E' reset: can't give object %d to mob %d.", __func__,
+                          pObjIndex->vnum, mob->pIndexData->vnum );
+                    lastobj = nullptr;
                     break;
                   }
                   equip_char( mob, obj, pReset->arg3 );
+                  if ( obj_extracted(obj) || obj->carried_by != mob )
+                      obj = nullptr;
               }
+              else if ( !obj || obj_extracted(obj) )
+                  obj = nullptr;
               lastobj = obj;
               break;
             
@@ -1617,7 +1622,9 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
               obj = create_object(pObjIndex, number_fuzzy(generate_itemlevel(pArea, pObjIndex)));
               obj->level = UMIN(obj->level, LEVEL_AVATAR);
               //obj->cost = 0;
-              obj_to_room(obj, pRoomIndex);
+              obj = obj_to_room(obj, pRoomIndex);
+              if ( obj_extracted(obj) )
+                  obj = nullptr;
               lastobj = obj;
               break;
             
@@ -1653,8 +1660,12 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
               {
                 int iNest;
                 
-                if ( !lastobj )
+                if ( !lastobj || pReset->extra < 0 )
+                {
+                    if ( pReset->extra < 0 )
+                        lastobj = nullptr;
                     break;
+                }
                 to_obj = lastobj;
                 for ( iNest = 0; iNest < pReset->extra; iNest++ )
                     if ( !(to_obj = to_obj->last_content) )
@@ -1671,7 +1682,9 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
               }
               obj = create_object(pObjIndex, number_fuzzy(UMAX(generate_itemlevel(pArea, pObjIndex),to_obj->level)));
               obj->level = UMIN(obj->level, LEVEL_AVATAR);
-              obj_to_obj(obj, to_obj);
+              obj = obj_to_obj(obj, to_obj);
+              if ( obj_extracted(obj) )
+                  obj = nullptr;
               break;
             
           case 'T':
@@ -2005,9 +2018,13 @@ void list_resets( CHAR_DATA *ch, AREA_DATA *pArea, ROOM_INDEX_DATA *pRoom,
       else
       {
         int iNest;
-        RESET_DATA *reset;
+        RESET_DATA *reset = lo_reset ? lo_reset->next : NULL;
         
-        reset = lo_reset->next;
+        if ( !lo_reset || pReset->extra < 0 )
+        {
+          rname = "Object2: *BAD NESTING*";
+          break;
+        }
         for ( iNest = 0; iNest < pReset->extra; iNest++ )
         {
           for ( ; reset; reset = reset->next )

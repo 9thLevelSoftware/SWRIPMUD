@@ -413,7 +413,7 @@ void do_beep( CHAR_DATA *ch, char *argument )
         return;
     }
 
-    ch_printf(ch , "&WYou beep %s: %s\n\a" , victim->name, argumentstr.c_str() );
+    ch_printf(ch , "&WYou beep %s: %s\n\a" , victim->name ? victim->name : "", argumentstr.c_str() );
     send_to_char("\a",victim);    
 
     if ( knows_language( victim, ch->speaking, ch )
@@ -581,11 +581,14 @@ std::string drunk_speech(const std::string& argument, CHAR_DATA *ch)
 
 static bool has_comlink(CHAR_DATA *ch)
 {
+    if ( !ch )
+        return false;
+
     if ( IS_IMMORTAL(ch) )
         return true;
 
     for ( OBJ_DATA *obj = ch->last_carrying; obj; obj = obj->prev_content )
-        if ( obj->pIndexData->item_type == ITEM_COMLINK )
+        if ( obj->pIndexData && obj->pIndexData->item_type == ITEM_COMLINK )
             return true;
 
     return false;
@@ -1642,7 +1645,7 @@ void do_reply( CHAR_DATA *ch, char *argument )
     
 //	act( AT_SAY, "$n says quietly into his comlink '$t'", ch, sbuf, vch, TO_VICT );
     }
-    if ( !IS_IMMORTAL(victim) )
+    if ( !char_died(victim) && victim->in_room && !IS_IMMORTAL(victim) )
       act( AT_ACTION, "$n's comlink buzzes with a message.", victim, NULL, NULL, TO_ROOM);
    }
 
@@ -1743,7 +1746,7 @@ void do_retell( CHAR_DATA *ch, char *argument )
 		      act( AT_TELL, "$n says quietly into $s comlink in some language '$t'", ch, sbuf, vch, TO_VICT );
 		    }
 		}		
-		if( !IS_IMMORTAL(victim) )
+		if( !char_died(victim) && victim->in_room && !IS_IMMORTAL(victim) )
 			act( AT_ACTION, "$n's comlink buzzes with a message.", victim, NULL, NULL, TO_ROOM );
 	}	
 	return;
@@ -1798,6 +1801,8 @@ void do_emote( CHAR_DATA *ch, char *argument )
 
 void do_bug( CHAR_DATA *ch, char *argument )
 {
+    if ( !ch )
+        return;
     if( !argument || argument[0] == '\0' )
     {
         send_to_char( "What do you want to submit as a bug?\n", ch );
@@ -1811,6 +1816,8 @@ void do_bug( CHAR_DATA *ch, char *argument )
 
 void do_ide( CHAR_DATA *ch, char *argument )
 {
+    if ( !ch )
+        return;
     send_to_char("If you want to send an idea, type 'idea <message>'.\n", ch);
     send_to_char("If you want to identify an object and have the identify spell,\n", ch);
     send_to_char("Type 'cast identify <object>'.\n", ch);
@@ -1819,6 +1826,8 @@ void do_ide( CHAR_DATA *ch, char *argument )
 
 void do_idea( CHAR_DATA *ch, char *argument )
 {
+    if ( !ch )
+        return;
     if( !argument || argument[0] == '\0' )
     {
         send_to_char( "What do you want to submit as an idea?\n", ch );
@@ -1833,6 +1842,8 @@ void do_idea( CHAR_DATA *ch, char *argument )
 
 void do_typo( CHAR_DATA *ch, char *argument )
 {
+    if ( !ch )
+        return;
     if( !argument || argument[0] == '\0' )
     {
         send_to_char( "What do you want to submit as a typo?\n", ch );
@@ -2037,7 +2048,10 @@ void do_rip( CHAR_DATA *ch, char *argument )
 {
     std::string arg;
 
-    one_argument( argument, arg );
+    if ( !ch )
+        return;
+
+    one_argument( argument ? argument : "", arg );
 
     if ( arg.empty() )
     {
@@ -2060,7 +2074,10 @@ void do_ansi( CHAR_DATA *ch, char *argument )
 {
     std::string arg;
 
-    one_argument( argument, arg );
+    if ( !ch )
+        return;
+
+    one_argument( argument ? argument : "", arg );
 
     if ( arg.empty() )
     {
@@ -2085,7 +2102,10 @@ void do_sound( CHAR_DATA *ch, char *argument )
 {
     std::string arg;
 
-    one_argument( argument, arg );
+    if ( !ch )
+        return;
+
+    one_argument( argument ? argument : "", arg );
 
     if ( arg.empty() )
     {
@@ -2320,6 +2340,9 @@ void stop_follower( CHAR_DATA *ch )
 void die_follower( CHAR_DATA *ch )
 {
     CHAR_DATA *fch;
+
+    if ( !ch )
+        return;
 
     if ( ch->master )
 	stop_follower( ch );
@@ -2855,7 +2878,7 @@ bool knows_language(CHAR_DATA *ch, int language, CHAR_DATA *cch)
     // Skill-based comprehension
         int sn = lang_sn[language];
 
-    if (sn != -1 && ch->pcdata)
+    if (sn >= 0 && sn < MAX_SKILL && ch->pcdata)
         return (number_percent() - 1 < ch->pcdata->learned[sn]);
 
     return false;
