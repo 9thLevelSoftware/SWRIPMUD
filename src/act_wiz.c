@@ -2520,6 +2520,8 @@ void do_switch( CHAR_DATA *ch, char *argument )
 	return;
     }
 
+    if ( !victim->game )
+        victim->game = ch->game;
     ch->desc->character = victim;
     ch->desc->original  = ch;
     victim->desc        = ch->desc;
@@ -4074,9 +4076,21 @@ void do_users( CHAR_DATA *ch, char *argument )
 		td->port,
 		td->original  ? td->original->name  :
 		td->character ? td->character->name : "(none)",
-		td->hostip );
+		td->hostip ? td->hostip : "(unknown)" );
 	    if ( ch->top_level >= LEVEL_GOD && ( !td->character || td->character->top_level <= LEVEL_GOD ) )
-	      buf += str_printf( " (%s@%s)", td->user, td->host  );
+	    {
+	      buf += str_printf( " (%s@%s)", td->user ? td->user : "(unknown)", td->host ? td->host : "(unknown)" );
+	      if ( td->client_name[0] != '\0' || td->terminal_type[0] != '\0' )
+	      {
+	        const char *cname = td->client_name[0] != '\0' ? td->client_name : td->terminal_type;
+	        buf += str_printf( " [%s%s%s%s%s]",
+	          cname,
+	          td->supports_ansi ? " ANSI" : "",
+	          td->supports_utf8 ? " UTF8" : "",
+	          td->supports_256color ? " 256" : "",
+	          td->supports_truecolor ? " TC" : "" );
+	      }
+	    }
 	    buf += "\n";
 	    send_to_pager( buf, ch );
 	}

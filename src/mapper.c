@@ -112,7 +112,8 @@ void do_draw( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if (device->value[3] != 52 )
+    const int scanner_sn = skill_lookup( "know essence" );
+    if ( scanner_sn < 0 || device->value[3] != scanner_sn )
     {
 	send_to_char( "You must have a scanner to draw a map of the surrounding area.\n", ch );
 	return;

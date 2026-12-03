@@ -94,12 +94,12 @@ const	struct	race_type	race_table	[MAX_RACE]	=
 	"Gotal",	FLAGSET(AFF_DETECT_MAGIC),	 -1,	0,	+1,	0,	0,	0,	0,	0,	0,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_GOTAL
     },
     {   
-    	"Droid",           FLAGSET(AFF_AQUA_BREATH,AFF_INFRARED),          0, -2, +1, +4, -4, +1, 0, 0, 0, 0,	FLAGSET_EMPTY, FLAGSET(RIS_SLEEP,RIS_ELECTRICITY),	0,	     LANG_BINARY
+    	"Droid",           FLAGSET(AFF_AQUA_BREATH,AFF_INFRARED),          0, -2, +1, +4, -4, +1, 0, 0, 0, 0,	FLAGSET_EMPTY, FLAGSET(RIS_SLEEP,RIS_ELECTRICITY),	0,	     LANG_BINARY /* active playable droid language; LANG_DROID is non-playable */
     },
 //"Firrerreo", "Barabel", "Bothan", "Togorian", "Dug", "Kubaz", "Selonian", "Gran", "Yevetha", "Gand", "Duros", "Coynite",
     {
 	"Firrerreo",	FLAGSET(AFF_AQUA_BREATH),	+1,	-2,	0,	0,	+2,	+3,	0,	0,	+40,	+1000, FLAGSET(RIS_FIRE), FLAGSET_EMPTY,	0,	     LANG_FIRRERREO
-    },/*-dip/lead, +1500 mana, no force levels, leave on so that if a forcer does come they have large
+    },/*-dip/lead, +1000 mana, no force levels, leave on so that if a forcer does come they have large
 	  ammounts of mana, but no real force boost*/
     {
 	"Barabel",		FLAGSET_EMPTY,	+5,	-1,	-1,	1,	+5,	-4,	0,	0,	+220,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_BARABEL
@@ -111,16 +111,16 @@ const	struct	race_type	race_table	[MAX_RACE]	=
 	"Togorian",	FLAGSET(AFF_DETECT_HIDDEN,AFF_SNEAK),	+4,	+4,	0,	0,	-2,	-11,	0,	0,	+40,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_TOGORIAN
     },//++cmbt,+bh
     {
-	"Dug",	FLAGSET(AFF_SNEAK),	-2,	+5,	-1,	0,	-1,	-2,	0,	0,	-15,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_HUTT
+	"Dug",	FLAGSET(AFF_SNEAK),	-2,	+5,	-1,	0,	-1,	-2,	0,	0,	-15,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_HUTT /* no dedicated Dug language in LangFlags */
     },//+cmbt
     {
 	"Kubaz",	FLAGSET(AFF_SCRYING),	0,	+3,	-1,	+3,	0,	-2,	0,	0,	0,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_KUBAZ
     },//++lead,+dip,-pil
     {
-	"Selonian",	FLAGSET_EMPTY,	+2,	+2,	-5,	-2,	+3,	-1,	0,	0,	+35,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_COMMON
+	"Selonian",	FLAGSET_EMPTY,	+2,	+2,	-5,	-2,	+3,	-1,	0,	0,	+35,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_COMMON /* no dedicated Selonian language in LangFlags */
     },//+combat,--lead/dip/pil
     {
-	"Gran",	FLAGSET(AFF_INFRARED),	+2,	0,	0,	-3,	+3,	-5,	0,	0,	0,	0,	FLAGSET(RIS_POISON),	FLAGSET(RIS_SLEEP,RIS_PARALYSIS),	0,	     LANG_HUTT
+	"Gran",	FLAGSET(AFF_INFRARED),	+2,	0,	0,	-3,	+3,	-5,	0,	0,	0,	0,	FLAGSET(RIS_POISON),	FLAGSET(RIS_SLEEP,RIS_PARALYSIS),	0,	     LANG_HUTT /* no dedicated Gran language in LangFlags */
     },//+bh
     {
 	"Yevetha",	FLAGSET_EMPTY,	+3,	+1,	-3,	+2,	+2,	-8,	0,	0,	+45,	0,	FLAGSET(RIS_POISON,RIS_COLD),	FLAGSET_EMPTY,	0,	     LANG_YEVETHAN
@@ -505,69 +505,6 @@ const	struct	cha_app_type	cha_app		[26]		=
     {   90 },
     {   99 }    /* 25 */
 };
-
-/* Have to fix this up - not exactly sure how it works (Scryn) */
-const	struct	lck_app_type	lck_app		[26]		=
-{
-    {   60 },   /* 0 */
-    {   50 },   /* 1 */
-    {   50 },
-    {   40 },
-    {   30 },
-    {   20 },   /* 5 */
-    {   10 },
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },   /* 10 */
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },
-    { - 10 },   /* 15 */
-    { - 15 },
-    { - 20 },
-    { - 30 },
-    { - 40 },
-    { - 50 },   /* 20 */
-    { - 60 },
-    { - 75 },
-    { - 90 },
-    { -105 },
-    { -120 }    /* 25 */
-};
-
-const	struct	frc_app_type	frc_app		[26]		=
-{
-    {    0 },   /* 0 */
-    {    0 },   /* 1 */
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },   /* 5 */
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },   /* 10 */
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },   /* 15 */
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },   /* 20 */
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 }    /* 25 */
-};
-
-
 
 /*
  * Liquid properties.

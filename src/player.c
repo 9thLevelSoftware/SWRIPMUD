@@ -50,6 +50,24 @@ static std::string score_time(time_t when)
     return result;
 }
 
+static std::string format_player_languages(CHAR_DATA *ch)
+{
+    std::string buf = "&cLanguages: &c";
+    for (int iLang = 0; iLang < LANG_MAX; ++iLang)
+    {
+        if (!VALID_LANG(iLang) || !lang_names[iLang].name)
+            continue;
+        if (knows_language(ch, iLang, ch))
+        {
+            if (ch->speaking == iLang)
+                buf += "&R";
+            buf += lang_names[iLang].name;
+            buf += " &c";
+        }
+    }
+    return buf;
+}
+
 /*
  * New score command by Haus
  */
@@ -57,7 +75,7 @@ void do_score(CHAR_DATA * ch, char *argument)
 {
     std::string buf;
     AFFECT_DATA    *paf;
-    int iLang, drug;
+    int drug;
 
     if ( !ch )
         return;
@@ -73,55 +91,11 @@ void do_score(CHAR_DATA * ch, char *argument)
 
     set_char_color(AT_SCORE, ch);
 
-	if (!str_cmp(argument, "lang"))
-	{
-		buf = ("&cLanguages: &c");
-		int race_lang = (ch->race >= 0 && ch->race < MAX_RACE) ? race_table[ch->race].language : LANG_COMMON;
-		for (iLang = 0; iLang < LANG_MAX; ++iLang)
-		{
-			if (!VALID_LANG(iLang))
-				continue;
-			if (!lang_names[iLang].name)
-				continue;
-			bool knows = knows_language(ch, iLang, ch) ||
-						(IS_NPC(ch) && iLang == race_lang);
-			bool speaking = (ch->speaking == iLang) ||
-							(IS_NPC(ch) && ch->speaking == LANG_UNKNOWN && iLang == race_lang);
-			if (knows)
-			{
-				if (speaking)
-					buf += "&R";
-				buf += lang_names[iLang].name;
-				buf += " ";
-				buf += "&c";
-			}
-		}
-
-// fprintf(stderr,"LANG_BUF: %s\n", buf);
-
-ch_printf(ch, "\n%s\n", buf.c_str());
-		return;
-	}
-	if (!str_cmp(argument, "test"))
-	{
-	    ch_printf(ch, "\n&CScore for %s.\n", ch->pcdata->title);
-		set_char_color(AT_SCORE, ch);
-		if ( get_trust( ch ) != ch->top_level )
-		ch_printf( ch, "&cYou are trusted at level &C%d.\n", get_trust( ch ) );
-
-		send_to_char("&C----------------------------------------------------------------------------\n", ch);
-
-		ch_printf(ch,   "&cRace: %-17.10s                &cLog In:  &C%s\n",
-		capitalize(get_race(ch)).c_str(), score_time(ch->pcdata->logon).c_str() );
-
-		ch_printf(ch,   "&cHitroll: &C%-2.2d  &cDamroll: &C%-2.2d   &cArmor: &C%-4d        &cSaved:  &C%s\n",
-			GET_HITROLL(ch), GET_DAMROLL(ch), GET_AC(ch),
-			ch->pcdata->save_time ? score_time(ch->pcdata->save_time).c_str() : "no" );
-
-		ch_printf(ch,   "&cAlign: &C%-5d    &cWimpy: &C%-3d                    &cTime:   &C%s\n",
-			ch->alignment, ch->wimpy  , score_time(current_time).c_str() );
-		return;
-	}
+    if (!str_cmp(argument, "lang"))
+    {
+	ch_printf(ch, "\n%s\n", format_player_languages(ch).c_str());
+	return;
+    }
     ch_printf(ch, "\n&CScore for %s.\n", ch->pcdata->title);
     set_char_color(AT_SCORE, ch);
     if ( get_trust( ch ) != ch->top_level )
@@ -139,7 +113,9 @@ ch_printf(ch, "\n%s\n", buf.c_str());
     ch_printf(ch,   "&cAlign: &C%-5d    &cWimpy: &C%-3d                    &cTime:   &C%s\n",
 		ch->alignment, ch->wimpy  , score_time(current_time).c_str() );
 
-    if ( ch->skill_level[FORCE_ABILITY] > 1
+    if ( ch->perm_frc > 0
+    || ch->main_ability == FORCE_ABILITY
+    || ch->skill_level[FORCE_ABILITY] > 1
     || IS_IMMORTAL(ch) )
       	ch_printf(ch, "&cHit Points: &C%d &cof &C%d     &cMove: &C%d &cof &C%d     &cForce: &C%d &cof &C%d\n",
             ch->hit, ch->max_hit, ch->move, ch->max_move, ch->mana, ch->max_mana );
@@ -147,8 +123,9 @@ ch_printf(ch, "\n%s\n", buf.c_str());
       	ch_printf(ch, "&cHit Points: &C%d &cof &C%d     &cMove: &C%d &cof &C%d\n",
             ch->hit, ch->max_hit, ch->move, ch->max_move);
 
-    ch_printf(ch, "&cStr: &C%2d  &cDex: &C%2d  &cCon: &C%2d  &cInt: &C%2d  &cWis: &C%2d  &cCha: &C%2d  &cLck: &C??  &cFrc: &C??\n",
-	get_curr_str(ch), get_curr_dex(ch),get_curr_con(ch),get_curr_int(ch),get_curr_wis(ch),get_curr_cha(ch));
+    ch_printf(ch, "&cStr: &C%2d  &cDex: &C%2d  &cCon: &C%2d  &cInt: &C%2d  &cWis: &C%2d  &cCha: &C%2d  &cLck: &C%2d  &cFrc: &C%2d\n",
+	get_curr_str(ch), get_curr_dex(ch), get_curr_con(ch), get_curr_int(ch), get_curr_wis(ch), get_curr_cha(ch),
+	get_curr_lck(ch), get_curr_frc(ch));
 
 
     send_to_char("&C----------------------------------------------------------------------------\n", ch);
@@ -157,7 +134,10 @@ ch_printf(ch, "\n%s\n", buf.c_str());
        int ability;
 
        for ( ability = 0 ; ability < MAX_RL_ABILITY ; ability++ )
-          if ( ability != FORCE_ABILITY || ch->skill_level[FORCE_ABILITY] > 1 )
+          if ( ability != FORCE_ABILITY
+          ||   ch->perm_frc > 0
+          ||   ch->main_ability == FORCE_ABILITY
+          ||   ch->skill_level[FORCE_ABILITY] > 1 )
             ch_printf( ch, "&c%-15s   &CLevel: %-3d   Max: %-3d   Exp: %-10ld   Next: %-10d\n",
             ability_name[ability], ch->skill_level[ability], max_level(ch, ability), ch->experience[ability],
             exp_level( ch->skill_level[ability]+1 ) );
@@ -172,18 +152,24 @@ ch_printf(ch, "\n%s\n", buf.c_str());
 
     ch_printf(ch, "&cCREDITS: &C%-10d   &cBANK: &C%-10ld    &cPkills: &C%-5.5d   &cMkills: &C%-5.5d\n",
 	ch->gold, ch->pcdata->bank, ch->pcdata->pkills, ch->pcdata->mkills);
+    ch_printf(ch, "&cGlory: &C%-5d (&c%5d&c)  &cPdeaths: &C%-5.5d  &cMdeaths: &C%-5.5d\n",
+	ch->pcdata->quest_curr, ch->pcdata->quest_accum, ch->pcdata->pdeaths, ch->pcdata->mdeaths);
 
     ch_printf(ch, "&cWeight: &C%5.5d &c(&Cmax %7.7d&c)    Items: &C%5.5d &c(&Cmax %5.5d&c)\n",
 	ch->carry_weight, can_carry_w(ch) , ch->carry_number, can_carry_n(ch));
     ch_printf(ch, "&cTime Played: &C%lld Hours &C%lld Minutes.\n",
 	ch->pcdata->played/3600,(ch->pcdata->played%3600)/60);
-    ch_printf(ch, "&cPager: &C(%c) %3d   &cAutoExit(&C%c&c)  AutoLoot(&C%c&c)  Autosac(&C%c&c)\n",
+    ch_printf(ch, "&cPager: &C(%c) %3d   &cAutoExit(&C%c&c)  AutoLoot(&C%c&c)  Autosac(&C%c&c)  Autocred(&C%c&c)\n",
 	BV_IS_SET(ch->pcdata->flags, PCFLAG_PAGERON) ? 'X' : ' ',
 	ch->pcdata->pagerlen, BV_IS_SET(ch->act, PLR_AUTOEXIT) ? 'X' : ' ',
-	BV_IS_SET(ch->act, PLR_AUTOLOOT) ? 'X' : ' ', BV_IS_SET(ch->act, PLR_AUTOSAC) ? 'X' : ' ');
+	BV_IS_SET(ch->act, PLR_AUTOLOOT) ? 'X' : ' ', BV_IS_SET(ch->act, PLR_AUTOSAC) ? 'X' : ' ',
+	BV_IS_SET(ch->act, PLR_AUTOGOLD) ? 'X' : ' ');
 
     switch (ch->position)
     {
+	default:
+		buf.clear();
+		break;
 	case POS_DEAD:
 		buf = "&CYou are slowly decomposing. ";
 		break;
@@ -213,6 +199,12 @@ ch_printf(ch, "\n%s\n", buf.c_str());
 		break;
         case POS_SITTING:
 		buf = "&CYou are sitting. ";
+		break;
+	case POS_SHOVE:
+		buf = "&CYou are being shoved. ";
+		break;
+	case POS_DRAG:
+		buf = "&CYou are being dragged. ";
 		break;
     }
 
@@ -278,28 +270,7 @@ ch_printf(ch, "\n%s\n", buf.c_str());
 										ch->pcdata->drug_level[drug],
 										ch->pcdata->addiction[drug] );
 		}
-	buf =  "\n&cLanguages: &c";
-	int race_lang = (ch->race >= 0 && ch->race < MAX_RACE) ? race_table[ch->race].language : LANG_COMMON;
-	for (iLang = 0; iLang < LANG_MAX; ++iLang)
-	{
-		if (!VALID_LANG(iLang))
-			continue;
-		if (!lang_names[iLang].name)
-			continue;
-		bool knows = knows_language(ch, iLang, ch) ||
-					(IS_NPC(ch) && iLang == race_lang);
-		bool speaking = (ch->speaking == iLang) ||
-						(IS_NPC(ch) && ch->speaking == LANG_UNKNOWN && iLang == race_lang);
-		if (knows)
-		{
-			if (speaking)
-				buf += "&R";
-			buf += lang_names[iLang].name;
-			buf += " ";
-			buf += "&c";
-		}
-	}
-    ch_printf( ch, "%s\n", buf.c_str() );
+    ch_printf( ch, "\n%s\n", format_player_languages(ch).c_str() );
     ch_printf( ch, "&cWANTED ON: &C%s\n",
              bitset_to_string(ch->pcdata->wanted_flags, planet_flags).c_str() );
 
@@ -516,13 +487,15 @@ void do_oldscore( CHAR_DATA *ch, char *argument )
 	ch->carry_weight, can_carry_w(ch) );
 
     ch_printf( ch,
-	"Str: %d  Int: %d  Wis: %d  Dex: %d  Con: %d  Cha: %d  Lck: ??  Frc: ??\n",
+	"Str: %d  Int: %d  Wis: %d  Dex: %d  Con: %d  Cha: %d  Lck: %d  Frc: %d\n",
 	get_curr_str(ch),
 	get_curr_int(ch),
 	get_curr_wis(ch),
 	get_curr_dex(ch),
 	get_curr_con(ch),
-	get_curr_cha(ch) );
+	get_curr_cha(ch),
+	get_curr_lck(ch),
+	get_curr_frc(ch) );
 
     ch_printf( ch,
 	"You have %d credits.\n" , ch->gold );
@@ -688,7 +661,10 @@ void do_level( CHAR_DATA *ch, char *argument )
        int ability;
     
        for ( ability = 0 ; ability < MAX_RL_ABILITY ; ability++ )
-          if ( ability != FORCE_ABILITY || ch->skill_level[FORCE_ABILITY] > 1 )
+          if ( ability != FORCE_ABILITY
+          ||   ch->perm_frc > 0
+          ||   ch->main_ability == FORCE_ABILITY
+          ||   ch->skill_level[FORCE_ABILITY] > 1 )
             ch_printf( ch, "%-15s   Level: %-3d   Max: %-3d   Exp: %-10ld   Next: %-10d\n",
             ability_name[ability], ch->skill_level[ability], max_level(ch, ability), ch->experience[ability],
             exp_level( ch->skill_level[ability]+1 ) );
@@ -1107,8 +1083,6 @@ void do_prompt( CHAR_DATA *ch, char *argument )
   if (ch->pcdata->prompt)
     STRFREE(ch->pcdata->prompt);
 
-  /* Can add a list of pre-set prompts here if wanted.. perhaps
-     'prompt 1' brings up a different, pre-set prompt */
   if ( !str_cmp(arg, "default") )
     ch->pcdata->prompt = STRALLOC("");
   else

@@ -626,27 +626,6 @@ void do_buy( CHAR_DATA *ch, char *argument )
 	}
 
         AREA_DATA *area = ch->in_room->area;
-        int cargo_supply = 0;
-        if ( obj->item_type == ITEM_CARGO )
-        {
-            const int type = obj->value[0];
-            if ( !area || type < 0 || type >= static_cast<int>(sizeof(area->supply) / sizeof(area->supply[0]))
-                 || obj->value[1] <= 0 )
-            {
-                send_to_char("That cargo is unavailable.\n", ch);
-                return;
-            }
-            const long long after_sale = area->supply[type] - 1LL * obj->value[1] * noi;
-            const long long production = 36LL * (1LL * area->production[type] - area->depletion[type]);
-            if ( after_sale < 0 || after_sale + production < 3LL * area->supply[type] / 4 )
-            {
-                act(AT_TELL, "$n tells you 'Our local supply is running low. Come back later.'",
-                    keeper, NULL, ch, TO_VICT);
-                ch->reply = keeper;
-                return;
-            }
-            cargo_supply = static_cast<int>(after_sale);
-        }
 
 	if ( ch->gold < cost )
 	{
@@ -730,9 +709,6 @@ void do_buy( CHAR_DATA *ch, char *argument )
             send_to_char("The vendor could not save that transaction right now.\n", ch);
             return;
         }
-
-        if ( obj->item_type == ITEM_CARGO )
-            area->supply[obj->value[0]] = cargo_supply;
 
 	if ( noi == 1 )
 	{
@@ -938,18 +914,6 @@ void do_sell( CHAR_DATA *ch, char *argument )
     }
 
     AREA_DATA *area = ch->in_room->area;
-    int cargo_supply = 0;
-    if ( obj->item_type == ITEM_CARGO )
-    {
-        int type = obj->value[0];
-        if ( !area || type < 0 || type >= static_cast<int>(sizeof(area->supply) / sizeof(area->supply[0]))
-             || obj->value[1] <= 0 || area->supply[type] > INT_MAX - obj->value[1] )
-        {
-            send_to_char("The shopkeeper cannot accept that cargo.\n", ch);
-            return;
-        }
-        cargo_supply = area->supply[type] + obj->value[1];
-    }
 
     const bool spice = obj->item_type == ITEM_SPICE;
     const int from_keeper = UMIN(cost, UMAX(0, keeper->gold));
@@ -974,8 +938,6 @@ void do_sell( CHAR_DATA *ch, char *argument )
     keeper->gold -= from_keeper;
     if ( spice )
         boost_economy(area, static_cast<int>(UMIN(INT_MAX, 3LL * cost / 2)));
-    if ( obj->item_type == ITEM_CARGO )
-        area->supply[obj->value[0]] = cargo_supply;
 
     if ( obj->item_type == ITEM_TRASH )
 	extract_obj( obj );

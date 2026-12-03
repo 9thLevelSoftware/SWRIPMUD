@@ -2297,14 +2297,26 @@ RESET_DATA *place_reset( AREA_DATA *tarea, char letter, int extra, int arg1, int
     }
 
     letter = UPPER(letter);
-    if ( !letter || !strchr("DROMGEPTH", letter) )
+    if ( !letter || !strchr("DROMGEPTHB", letter) )
     {
 	bug("place_reset: Bad reset type %c", letter);
 	return NULL;
     }
     pReset = make_area_reset(tarea, letter, extra, arg1, arg2, arg3);
-    if ( letter == 'M' )
-	tarea->last_mob_reset = pReset;
+    switch( letter )
+    {
+	case 'M':  tarea->last_mob_reset = pReset;	break;
+	case 'H':
+	    if ( arg1 > 0 )
+		break;
+	    [[fallthrough]];
+	case 'E':  case 'G':  case 'P':
+	case 'O':  tarea->last_obj_reset = pReset;	break;
+	case 'T':
+	    if ( IS_SET( extra, TRAP_OBJ ) && arg1 == 0 )
+		tarea->last_obj_reset = pReset;
+	    break;
+    }
 
     if ( tarea->first_reset )
     {
@@ -2323,6 +2335,92 @@ RESET_DATA *place_reset( AREA_DATA *tarea, char letter, int extra, int arg1, int
 		else
 		    LINK( pReset, tarea->first_reset, tarea->last_reset, next, prev );
 		return pReset;
+	    case 'B':
+		switch ( arg2 & BIT_RESET_TYPE_MASK )
+		{
+		    case BIT_RESET_DOOR:
+		    case BIT_RESET_ROOM:
+		    {
+			RESET_DATA *insert_before = NULL;
+			for ( tmp = tarea->last_reset; tmp; tmp = tmp->prev )
+			{
+			    const int tmp_type = tmp->arg2 & BIT_RESET_TYPE_MASK;
+			    if ( tmp->command == 'B' && (tmp_type == BIT_RESET_DOOR || tmp_type == BIT_RESET_ROOM) )
+			    {
+				if ( tmp->arg1 <= arg1 )
+				{
+				    insert_before = tmp->next;
+				    break;
+				}
+				insert_before = tmp;
+			    }
+			}
+			if ( insert_before )
+			    INSERT( pReset, insert_before, tarea->first_reset, next, prev );
+			else
+			    LINK( pReset, tarea->first_reset, tarea->last_reset, next, prev );
+			return pReset;
+		    }
+		    case BIT_RESET_MOBILE:
+			tmp = tarea->last_mob_reset;
+			if ( !tmp && arg1 > 0 )
+			{
+			    for ( tmp = tarea->last_reset; tmp; tmp = tmp->prev )
+				if ( tmp->command == 'M' && tmp->arg1 == arg1 )
+				    break;
+			}
+			if ( tmp )
+			{
+			    for ( tmp = tmp->next; tmp; tmp = tmp->next )
+			    {
+				if ( tmp->command != 'E' && tmp->command != 'G'
+				&&   !(tmp->command == 'B' && (tmp->arg2 & BIT_RESET_TYPE_MASK) == BIT_RESET_MOBILE) )
+				    break;
+			    }
+			    if ( tmp )
+				INSERT( pReset, tmp, tarea->first_reset, next, prev );
+			    else
+				LINK( pReset, tarea->first_reset, tarea->last_reset, next, prev );
+			    return pReset;
+			}
+			break;
+		    case BIT_RESET_OBJECT:
+			if ( arg1 == 0 && (tmp = tarea->last_obj_reset) != NULL )
+			{
+			    for ( tmp = tmp->next; tmp; tmp = tmp->next )
+			    {
+				if ( tmp->command != 'P' && tmp->command != 'H' && tmp->command != 'T'
+				&&   !(tmp->command == 'B' && (tmp->arg2 & BIT_RESET_TYPE_MASK) == BIT_RESET_OBJECT) )
+				    break;
+			    }
+			    if ( tmp )
+				INSERT( pReset, tmp, tarea->first_reset, next, prev );
+			    else
+				LINK( pReset, tarea->first_reset, tarea->last_reset, next, prev );
+			    return pReset;
+			}
+			for ( tmp = tarea->last_reset; tmp; tmp = tmp->prev )
+			{
+			    if ( (tmp->command == 'O' || tmp->command == 'G'
+			    ||    tmp->command == 'E' || tmp->command == 'P')
+			    &&   (arg1 == 0 || tmp->arg1 == arg1) )
+			    {
+				for ( tmp = tmp->next; tmp; tmp = tmp->next )
+				{
+				    if ( tmp->command != 'P' && tmp->command != 'H' && tmp->command != 'T'
+				    &&   !(tmp->command == 'B' && (tmp->arg2 & BIT_RESET_TYPE_MASK) == BIT_RESET_OBJECT) )
+					break;
+				}
+				if ( tmp )
+				    INSERT( pReset, tmp, tarea->first_reset, next, prev );
+				else
+				    LINK( pReset, tarea->first_reset, tarea->last_reset, next, prev );
+				return pReset;
+			    }
+			}
+			break;
+		}
+		break;
 	    case 'M':	case 'O':
 		/* find last reset of same type */
 		for ( tmp = tarea->last_reset; tmp; tmp = tmp->prev )
@@ -2346,20 +2444,22 @@ RESET_DATA *place_reset( AREA_DATA *tarea, char letter, int extra, int arg1, int
 			    }
 		    break;
 			}
-		/* skip over E or G for that mob */
+		/* skip over E, G, or B(mobile) for that mob */
 		if ( tmp2 && letter == 'M' )
 		{
 		    for ( ; tmp2; tmp2 = tmp2->next )
-			if ( tmp2->command != 'E' && tmp2->command != 'G' )
+			if ( tmp2->command != 'E' && tmp2->command != 'G'
+			&&   !(tmp2->command == 'B' && (tmp2->arg2 & BIT_RESET_TYPE_MASK) == BIT_RESET_MOBILE) )
 			    break;
 		}
 		else
-		/* skip over P, T or H for that obj */
+		/* skip over P, T, H, or B(object) for that obj */
 		if ( tmp2 && letter == 'O' )
 		{
 		    for ( ; tmp2; tmp2 = tmp2->next )
 			if ( tmp2->command != 'P' && tmp2->command != 'T'
-			&&   tmp2->command != 'H' )
+			&&   tmp2->command != 'H'
+			&&   !(tmp2->command == 'B' && (tmp2->arg2 & BIT_RESET_TYPE_MASK) == BIT_RESET_OBJECT) )
 			    break;
 		}
 		if ( tmp2 )

@@ -2738,11 +2738,14 @@ void do_who( CHAR_DATA *ch, char *argument )
        continue;
    }
 
+	const bool has_title = ( wch->pcdata->title && wch->pcdata->title[0] != '\0' );
 	if ( fShowHomepage
 	&&   wch->pcdata->homepage
 	&&   wch->pcdata->homepage[0] != '\0' )
 	  char_name = str_printf( "<A HREF=\"%s\">%s</A>",
 		show_tilde( wch->pcdata->homepage ), wch->name ? wch->name : "" );
+	else if ( !has_title )
+	  char_name = wch->name ? wch->name : "";
 	else
 	  char_name = "";
 
@@ -2777,7 +2780,10 @@ void do_who( CHAR_DATA *ch, char *argument )
 	case MAX_LEVEL -  4: race = "Builder";	break;
 	}
 
-        if ( wch->pcdata->title && wch->name && !nifty_is_name(wch->name, wch->pcdata->title) && ch->top_level > wch->top_level )
+        const bool is_disguised = !IS_IMMORTAL(wch)
+            && ( wch->pcdata->learned[gsn_disguise] > 0 || wch->pcdata->learned[gsn_cloak] > 0 );
+        if ( has_title && wch->name && !nifty_is_name(wch->name, wch->pcdata->title)
+             && ( !is_disguised || ch->top_level > wch->top_level ) )
           extra_title = str_printf( " [%s]", wch->name );
         else
           extra_title = "";
@@ -4568,12 +4574,6 @@ void do_showstatistic_web( CHAR_DATA *ch, char *argument )
 	fprintf( whoout, "&cStr: &C%d  &cWis: &C%d  &cInt: &C%d  &cDex: &C%d  &cCon: &C%d  &cCha: &C%d\n", 
 	         raceCh->perm_str, raceCh->perm_wis, raceCh->perm_int, 
 	         raceCh->perm_dex, raceCh->perm_con, raceCh->perm_cha );
-/*
-        fprintf( whoout, "Resistant  : %s\n",
-	flag_string(race_table[raceCh->race].resist, ris_flags) );
-    	fprintf( whoout, "Susceptible: %s\n",
-	flag_string(race_table[raceCh->race].suscept, ris_flags) );
-*/    	
     	for( iC = 0; iC < MAX_ABILITY; iC++ )
     	{
     	  if( iC == FORCE_ABILITY )

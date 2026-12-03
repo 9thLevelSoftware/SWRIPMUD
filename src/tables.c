@@ -20,8 +20,10 @@
 
 #include <time.h>
 #include <cstdlib>
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include "mud.h"
 
 
@@ -52,8 +54,7 @@ const flag_name  skill_tname [] =
 	{ SKILL_WEAPON, "Weapon" },
 	{ SKILL_TONGUE, "Tongue" },
 	{ SKILL_HERB, "Herb" },
-	{ SKILL_MAX, "Max"},
-	
+
     { (size_t)-1, nullptr } // terminator	
 };
 
@@ -1331,7 +1332,12 @@ void fwrite_skill( FILE *fpout, SKILLTYPE *skill )
 	SMAUG_AFF *aff;
 
 	fprintf( fpout, "Name         %s~\n",	skill->name	);
-	fprintf( fpout, "Type         %s\n",	get_flag_name(skill_tname, skill->type, SKILL_MAX));
+	const int skill_type = ( skill->type >= SKILL_UNKNOWN && skill->type < SKILL_MAX )
+		? static_cast<int>(skill->type) : static_cast<int>(SKILL_UNKNOWN);
+	if ( skill_type != skill->type )
+		bug( "%s: out-of-range skill type %d for %s", __func__, skill->type,
+		     skill->name ? skill->name : "(null)" );
+	fprintf( fpout, "Type         %s\n",	get_flag_name(skill_tname, skill_type, SKILL_MAX));
 	fprintf( fpout, "Flags        %d\n",	skill->flags	);
 	if ( skill->target )
 	  fprintf( fpout, "Target       %d\n",	skill->target	);
@@ -1409,30 +1415,56 @@ void fwrite_skill( FILE *fpout, SKILLTYPE *skill )
 	fprintf( fpout, "End\n\n" );
 }
 
+template <typename Write>
+static bool write_table_file( const char *filename, const char *label, Write write )
+{
+    std::string temporary = std::string( filename ) + ".tmp.XXXXXX";
+    const int fd = mkstemp( temporary.data() );
+    if ( fd < 0 )
+    {
+	bug( "Cannot open %s for writing", label );
+	perror( filename );
+	return false;
+    }
+
+    FILE *fpout = fdopen( fd, "w" );
+    if ( !fpout )
+    {
+	bug( "Cannot open %s stream for writing", label );
+	perror( filename );
+	close( fd );
+	unlink( temporary.c_str() );
+	return false;
+    }
+
+    write( fpout );
+    const bool written = !ferror( fpout ) && fflush( fpout ) == 0 && fsync( fd ) == 0;
+    const bool closed = fclose( fpout ) == 0;
+    if ( written && closed && rename( temporary.c_str(), filename ) == 0 )
+	return true;
+
+    bug( "Cannot write %s atomically", label );
+    perror( filename );
+    unlink( temporary.c_str() );
+    return false;
+}
+
 /*
  * Save the skill table to disk
  */
 void save_skill_table(GameContext *game)
 {
-    int x;
-    FILE *fpout;
-
-    if ( (fpout=fopen( SKILL_FILE, "w" )) == NULL )
-    {
-	bug( "Cannot open skills.dat for writting" );
-	perror( SKILL_FILE );
-	return;
-    }
-
-    for ( x = 0; x < top_sn; x++ )
-    {
-	if ( !skill_table[x]->name || skill_table[x]->name[0] == '\0' )
-	   break;
-	fprintf( fpout, "#SKILL\n" );
-	fwrite_skill( fpout, skill_table[x] );
-    }
-    fprintf( fpout, "#END\n" );
-    FCLOSE( fpout );
+    (void)game;
+    write_table_file( SKILL_FILE, "skills.dat", [&]( FILE *fpout ) {
+	for ( int x = 0; x < top_sn; x++ )
+	{
+	    if ( !skill_table[x]->name || skill_table[x]->name[0] == '\0' )
+		break;
+	    fprintf( fpout, "#SKILL\n" );
+	    fwrite_skill( fpout, skill_table[x] );
+	}
+	fprintf( fpout, "#END\n" );
+    } );
 }
 
 /*
@@ -1440,49 +1472,40 @@ void save_skill_table(GameContext *game)
  */
 void save_socials(GameContext *game)
 {
-    FILE *fpout;
-    SOCIALTYPE *social;
-    int x;
-
-    if ( (fpout=fopen( SOCIAL_FILE, "w" )) == NULL )
-    {
-	bug( "Cannot open socials.dat for writting" );
-	perror( SOCIAL_FILE );
-	return;
-    }
-
-    for ( x = 0; x < 27; x++ )
-    {
-	for ( social = social_index[x]; social; social = social->next )
+    (void)game;
+    write_table_file( SOCIAL_FILE, "socials.dat", [&]( FILE *fpout ) {
+	for ( int x = 0; x < 27; x++ )
 	{
-	    if ( !social->name || social->name[0] == '\0' )
+	    for ( SOCIALTYPE *social = social_index[x]; social; social = social->next )
 	    {
-		bug( "Save_socials: blank social in hash bucket %d", x );
-		continue;
+		if ( !social->name || social->name[0] == '\0' )
+		{
+		    bug( "Save_socials: blank social in hash bucket %d", x );
+		    continue;
+		}
+		fprintf( fpout, "#SOCIAL\n" );
+		fprintf( fpout, "Name        %s~\n",	social->name );
+		if ( social->char_no_arg )
+		    fprintf( fpout, "CharNoArg   %s~\n",	social->char_no_arg );
+		else
+		    bug( "Save_socials: NULL char_no_arg in hash bucket %d", x );
+		if ( social->others_no_arg )
+		    fprintf( fpout, "OthersNoArg %s~\n",	social->others_no_arg );
+		if ( social->char_found )
+		    fprintf( fpout, "CharFound   %s~\n",	social->char_found );
+		if ( social->others_found )
+		    fprintf( fpout, "OthersFound %s~\n",	social->others_found );
+		if ( social->vict_found )
+		    fprintf( fpout, "VictFound   %s~\n",	social->vict_found );
+		if ( social->char_auto )
+		    fprintf( fpout, "CharAuto    %s~\n",	social->char_auto );
+		if ( social->others_auto )
+		    fprintf( fpout, "OthersAuto  %s~\n",	social->others_auto );
+		fprintf( fpout, "End\n\n" );
 	    }
-	    fprintf( fpout, "#SOCIAL\n" );
-	    fprintf( fpout, "Name        %s~\n",	social->name );
-	    if ( social->char_no_arg )
-		fprintf( fpout, "CharNoArg   %s~\n",	social->char_no_arg );
-	    else
-	        bug( "Save_socials: NULL char_no_arg in hash bucket %d", x );
-	    if ( social->others_no_arg )
-		fprintf( fpout, "OthersNoArg %s~\n",	social->others_no_arg );
-	    if ( social->char_found )
-		fprintf( fpout, "CharFound   %s~\n",	social->char_found );
-	    if ( social->others_found )
-		fprintf( fpout, "OthersFound %s~\n",	social->others_found );
-	    if ( social->vict_found )
-		fprintf( fpout, "VictFound   %s~\n",	social->vict_found );
-	    if ( social->char_auto )
-		fprintf( fpout, "CharAuto    %s~\n",	social->char_auto );
-	    if ( social->others_auto )
-		fprintf( fpout, "OthersAuto  %s~\n",	social->others_auto );
-	    fprintf( fpout, "End\n\n" );
 	}
-    }
-    fprintf( fpout, "#END\n" );
-    FCLOSE( fpout );
+	fprintf( fpout, "#END\n" );
+    } );
 }
 
 int get_skill( const std::string& skilltype )
@@ -1501,38 +1524,29 @@ int get_skill( const std::string& skilltype )
  */
 void save_commands(GameContext *game)
 {
-    FILE *fpout;
-    CMDTYPE *command;
-    int x;
-
-    if ( (fpout=fopen( COMMAND_FILE, "w" )) == NULL )
-    {
-	bug( "Cannot open commands.dat for writing" );
-	perror( COMMAND_FILE );
-	return;
-    }
-
-    for ( x = 0; x < 126; x++ )
-    {
-	for ( command = command_hash[x]; command; command = command->next )
+    (void)game;
+    write_table_file( COMMAND_FILE, "commands.dat", [&]( FILE *fpout ) {
+	for ( size_t x = 0; x < COMMAND_HASH_BUCKETS; x++ )
 	{
-	    if ( !command->name || command->name[0] == '\0' )
+	    for ( CMDTYPE *command = command_hash[x]; command; command = command->next )
 	    {
-		bug( "Save_commands: blank command in hash bucket %d", x );
-		continue;
+		if ( !command->name || command->name[0] == '\0' )
+		{
+		    bug( "Save_commands: blank command in hash bucket %zu", x );
+		    continue;
+		}
+		fprintf( fpout, "#COMMAND\n" );
+		fprintf( fpout, "Name        %s~\n", command->name		);
+		fprintf( fpout, "Code        %s\n",	 skill_name(command->do_fun) );
+		fprintf( fpout, "Position    %d\n",	 command->position	);
+		fprintf( fpout, "Level       %d\n",	 command->level		);
+		fprintf( fpout, "Log         %d\n",	 command->log		);
+		fwrite_bitset( fpout, "CommandGroupEx",  command->commandgroup  );
+		fprintf( fpout, "End\n\n" );
 	    }
-	    fprintf( fpout, "#COMMAND\n" );
-	    fprintf( fpout, "Name        %s~\n", command->name		);
-	    fprintf( fpout, "Code        %s\n",	 skill_name(command->do_fun) );
-	    fprintf( fpout, "Position    %d\n",	 command->position	);
-	    fprintf( fpout, "Level       %d\n",	 command->level		);
-	    fprintf( fpout, "Log         %d\n",	 command->log		);
-        fwrite_bitset( fpout, "CommandGroupEx",  command->commandgroup  );
-	    fprintf( fpout, "End\n\n" );
 	}
-    }
-    fprintf( fpout, "#END\n" );
-    FCLOSE( fpout );
+	fprintf( fpout, "#END\n" );
+    } );
 }
 
 SKILLTYPE *fread_skill( FILE *fp )

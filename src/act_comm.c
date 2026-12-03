@@ -177,6 +177,16 @@ static const CHANNEL_INFO channel_table[] =
       "&W[&RICNN&W]",
       NULL,
       "$t" },
+
+    { CHANNEL_MUSIC,    F,  F,  CGROUP_NONE,         F,   F,    F,   F,   F,   T,   T,   F,   "music",        AT_GOSSIP,
+      NULL,
+      "You %s in %s, '%s'\n",
+      "$n %ss in $l, '$t'" },
+
+    { CHANNEL_QUEST,    F,  F,  CGROUP_NONE,         F,   F,    F,   F,   T,   F,   F,   T,   "quest",        AT_GOSSIP,
+      "&z&Y(&WQuest&Y)&W",
+      NULL,
+      "$n&Y: $t" },
 };
 
 static const CHANNEL_INFO *get_channel_info(int channel)

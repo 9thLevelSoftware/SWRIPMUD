@@ -2717,6 +2717,15 @@ CommandGroupEx -1
 End
 
 #COMMAND
+Name        newzones~
+Code        do_newzones
+Position    0
+Level       102
+Log         0
+CommandGroupEx 3 8 -1
+End
+
+#COMMAND
 Name        nohelps~
 Code        do_nohelps
 Position    0
@@ -4532,6 +4541,15 @@ Position    0
 Level       105
 Log         1
 CommandGroupEx 2 -1
+End
+
+#COMMAND
+Name        vnums~
+Code        do_vnums
+Position    0
+Level       102
+Log         0
+CommandGroupEx 3 8 -1
 End
 
 #COMMAND

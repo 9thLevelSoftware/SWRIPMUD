@@ -100,8 +100,6 @@ extern char lastplayercmd[MAX_INPUT_LENGTH*2];
  * Can be recursively called from 'at', 'order', 'force'.
  */
 
-char multicommand[MAX_INPUT_LENGTH]; 
-
 std::string parse_target( CHAR_DATA *ch, const std::string &oldstring )
 {
     std::string result;
@@ -266,13 +264,11 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
         }
         else
         {
-            int x;
-
             /*
             * yes... we lose out on the hashing speediness here...
             * but the only REPEATCMDS are wizcommands (currently)
             */
-            for ( x = 0; x < 126; x++ )
+            for ( size_t x = 0; x < COMMAND_HASH_BUCKETS; x++ )
             {
                 for ( cmd = command_hash[x]; cmd; cmd = cmd->next )
                 if ( cmd->do_fun == fun )
@@ -458,7 +454,10 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
 
     if ( ch->substate == SUB_CRAFT_MENU )
     {
-        if (craft_interpret( ch, argument ))
+        const std::string craft_line = command.empty()
+            ? arg
+            : ( arg.empty() ? command : ( command + " " + arg ) );
+        if ( craft_interpret( ch, craft_line ) )
             return;
     }
 
@@ -472,6 +471,10 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
      */
     if ( !found && !command.empty() )
     {
+        if ( ch->desc && ch->desc->olc
+        &&   olc_try_inline_interpret( ch, command, arg, OlcInterpretStage::LATE ) )
+            return;
+
         const bool skill_found = check_skill( ch, command, arg );
         if ( !skill_found && check_alias( ch, command, arg ) )
             return;
@@ -499,7 +502,7 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
         }
     }
 
-    if (olc_try_inline_interpret(ch, command, arg, OlcInterpretStage::LATE)) // Needs to be after the above as room inline editing allows for movement - DV 4-5-26
+    if ( found && olc_try_inline_interpret(ch, command, arg, OlcInterpretStage::LATE) ) // Needs to be after the above as room inline editing allows for movement - DV 4-5-26
         return;
 
     if (!found )  // Need to move this return below the olc edit checking, otherwise if an olc 
@@ -749,27 +752,6 @@ bool is_number(const std::string& arg)
 /*
  * Given a string like 14.foo, return 14 and 'foo'
  */
-int number_argument_old( char *argument, char *arg )
-{
-    char *pdot;
-    int number;
-
-    for ( pdot = argument; *pdot != '\0'; pdot++ )
-    {
-	if ( *pdot == '.' )
-	{
-	    *pdot = '\0';
-	    number = atoi( argument );
-	    *pdot = '.';
-	    snprintf( arg, MAX_INPUT_LENGTH, "%s", pdot+1 );
-	    return number;
-	}
-    }
-
-    snprintf( arg, MAX_INPUT_LENGTH, "%s", argument );
-    return 1;
-}
-
 int number_argument(const std::string& argument, std::string& arg)
 {
     std::string::size_type dot = argument.find('.');

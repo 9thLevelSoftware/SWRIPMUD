@@ -1476,17 +1476,30 @@ void do_dig( CHAR_DATA *ch, char *argument )
 	      switch( ch->in_room->sector_type )
 	      {
 		  case SECT_CITY:
+		  case SECT_WORLDCITY:
+		  case SECT_INDUSTRIAL:
 		  case SECT_INSIDE:
 		    send_to_char( "The floor is too hard to dig through.\n", ch );
 		    return;
 		  case SECT_WATER_SWIM:
 		  case SECT_WATER_NOSWIM:
+		  case SECT_OCEAN:
 		  case SECT_UNDERWATER:
+		  case SECT_LAVA:
 		    send_to_char( "You cannot dig here.\n", ch );
 		    return;
 		  case SECT_AIR:
 		    send_to_char( "What?  In the air?!\n", ch );
 		    return;
+		  case SECT_SPACE:
+		    send_to_char( "What?  In space?!\n", ch );
+		    return;
+		  case SECT_WASTELAND:
+		  case SECT_FROZEN:
+		  case SECT_SWAMP:
+		  case SECT_JUNGLE:
+		  default:
+		    break;
 	      }
 	  }
 	  add_timer( ch, TIMER_DO_FUN, UMIN(skill_table[gsn_dig]->beats / 10, 3), 	
@@ -3968,16 +3981,25 @@ void do_scan( CHAR_DATA *ch, char *argument )
 	       if ( number_percent() < 80 ) dist++; 
 		   break;
       case SECT_INSIDE:
+      case SECT_SPACE:
       case SECT_FIELD:
       case SECT_UNDERGROUND:
 	       dist++; break;
       case SECT_FOREST:
       case SECT_CITY:
+      case SECT_WORLDCITY:
+      case SECT_INDUSTRIAL:
       case SECT_DESERT:
+      case SECT_WASTELAND:
       case SECT_HILLS:
+      case SECT_FROZEN:
 	       dist += 2; break;
       case SECT_WATER_SWIM:
       case SECT_WATER_NOSWIM:
+      case SECT_OCEAN:
+      case SECT_SWAMP:
+      case SECT_JUNGLE:
+      case SECT_LAVA:
 	       dist += 3; break;
       case SECT_MOUNTAIN:
       case SECT_UNDERWATER:

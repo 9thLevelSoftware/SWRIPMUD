@@ -10777,6 +10777,8 @@ ch_ret drive_ship( CHAR_DATA *ch, SHIP_DATA *ship, EXIT_DATA  *pexit , int fall 
 
 	if ( in_room->sector_type == SECT_WATER_NOSWIM
 	||   to_room->sector_type == SECT_WATER_NOSWIM 
+	||   in_room->sector_type == SECT_OCEAN
+	||   to_room->sector_type == SECT_OCEAN
 	||   to_room->sector_type == SECT_WATER_SWIM
 	||   to_room->sector_type == SECT_UNDERWATER
 	||   to_room->sector_type == SECT_OCEANFLOOR )

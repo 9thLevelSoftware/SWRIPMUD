@@ -529,12 +529,6 @@ void do_note( CHAR_DATA *ch, const std::string& arg_passed, bool IS_MAIL )
         first_list = strtoi(argstr);
         if (first_list)
         {
-	    if (IS_MAIL)
-            {
-		send_to_char( "You cannot use a list number (at this time) with mail.\n", ch);
-		return;
- 	    }
-	  
 	    if (first_list < 1)
 	    {
 		send_to_char( "You can't read a message before 1!\n", ch);
@@ -580,12 +574,16 @@ void do_note( CHAR_DATA *ch, const std::string& arg_passed, bool IS_MAIL )
              }
 
             for ( pnote = board->first_note; pnote; pnote = pnote->next )
-		if (is_note_to( ch, pnote ) || get_trust(ch) > ch->game->get_sysdata()->read_all_mail)
-          	    ch_printf( ch, "%2d%c %s: %s\n",
-			++vnum,
-			is_note_to( ch, pnote ) ? '-' : '}',
-			pnote->sender,
-			pnote->subject );
+		if (is_note_to( ch, pnote ) || get_trust(ch) >= ch->game->get_sysdata()->read_all_mail)
+		{
+		    ++vnum;
+		    if ( !first_list || vnum >= first_list )
+          	        ch_printf( ch, "%2d%c %s: %s\n",
+			    vnum,
+			    is_note_to( ch, pnote ) ? '-' : '}',
+			    pnote->sender,
+			    pnote->subject );
+		}
 	    return;
 	}
     }
@@ -660,7 +658,7 @@ void do_note( CHAR_DATA *ch, const std::string& arg_passed, bool IS_MAIL )
 	    vnum = 0;
 	    for ( pnote = board->first_note; pnote; pnote = pnote->next )
 	    {
-		if (is_note_to(ch, pnote) || get_trust(ch) > ch->game->get_sysdata()->read_all_mail)
+		if (is_note_to(ch, pnote) || get_trust(ch) >= ch->game->get_sysdata()->read_all_mail)
 		{
 		    vnum++;
 		    if ( vnum == anum || fAll )
@@ -693,6 +691,12 @@ void do_note( CHAR_DATA *ch, const std::string& arg_passed, bool IS_MAIL )
     /* Voting added by Narn, June '96 */
     if ( !str_cmp( arg, "vote" ) )
     {
+	if ( IS_MAIL )
+	{
+	    send_to_char( "You cannot vote on mail.\n", ch );
+	    return;
+	}
+
 	std::string arg2;
 	argstr = one_argument( argstr, arg2 ); 
 
@@ -1679,8 +1683,11 @@ void do_bstat( CHAR_DATA *ch, char *argument )
 		board->min_remove_level, board->max_posts, 
                 board->num_posts, board->type );
 
-    ch_printf( ch, "Read_group: %-15s Post_group: %-15s \nExtra_readers: %-10s\n",
-		board->read_group, board->post_group, board->extra_readers );
+    ch_printf( ch, "Read_group: %-15s Post_group: %-15s \nExtra_readers: %-10s Extra_removers: %-10s\n",
+		board->read_group ? board->read_group : "",
+		board->post_group ? board->post_group : "",
+		board->extra_readers ? board->extra_readers : "",
+		board->extra_removers ? board->extra_removers : "" );
     return;
 }
 

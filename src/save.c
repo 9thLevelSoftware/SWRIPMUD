@@ -589,11 +589,6 @@ void fread_bitset(FILE *fp, FLAG_SET &bv)
     }
 }
 
-void call_to_stop()
-{
-	;
-}
-
 void fread_bitset_compat(FILE *fp, FLAG_SET &bv)
 {
     bv.reset();
@@ -744,6 +739,8 @@ static void fwrite_char( CHAR_DATA *ch, FILE *fp, const ROOM_INDEX_DATA *saved_r
       fprintf( fp, "Description  %s~\n",	ch->description	);
     fprintf( fp, "Sex          %d\n",	ch->sex			);
     fprintf( fp, "Race         %d\n",	ch->race		);
+    fprintf( fp, "Height       %d\n",	ch->height		);
+    fprintf( fp, "Weight       %d\n",	ch->weight		);
     fprintf( fp, "MainAbility  %d\n",	ch->main_ability	);
     fprintf( fp, "Speaking    %d\n", ch->speaking );
 	fwrite_bitset( fp, "Speaks", ch->speaks);
@@ -887,6 +884,8 @@ static void fwrite_char( CHAR_DATA *ch, FILE *fp, const ROOM_INDEX_DATA *saved_r
 	}
 	if ( ch->pcdata->clan_name && ch->pcdata->clan_name[0] != '\0' )
 	  fprintf( fp, "Clan         %s~\n",	ch->pcdata->clan_name	);
+	if ( ch->pcdata->whoCloak )
+	  fprintf( fp, "WhoCloak     %d\n",	1			);
 	fwrite_bitset(fp, "FlagsEx", ch->pcdata->flags);
         if ( ch->pcdata->release_date > current_time )
             fprintf( fp, "Helled       %lld %s~\n",
@@ -1091,6 +1090,8 @@ void fwrite_obj( CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest,
       fprintf( fp, "Values       %d %d %d %d %d %d\n",
 	obj->value[0], obj->value[1], obj->value[2],
 	obj->value[3], obj->value[4], obj->value[5]     );
+    if ( obj->item_type == ITEM_WEAPON && obj->blaster_setting )
+      fprintf( fp, "BlasterSetting %d\n", obj->blaster_setting );
 	fwrite_bitset(fp, "Objflags", obj->objflags);
     switch ( obj->item_type )
     {
@@ -1246,6 +1247,7 @@ bool load_char_obj_v2( DESCRIPTOR_DATA *d, const std::string& name, bool preload
     ch->saving_spell_staff		= 0;
     ch->pcdata->comments                = NULL;    /* comments */
     ch->pcdata->pagerlen		= 24;
+    ch->pcdata->whoCloak		= false;
     ch->mob_clan                        = STRALLOC( "" );
     ch->was_sentinel                    = NULL;
     ch->plr_home                        = NULL;
@@ -1828,7 +1830,6 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 			if ( !str_cmp( word, "Flags" ) )
 			{
 				int legacy = fread_number(fp);
-				fprintf(stderr,"DEBUG: flags read = %d\r\n", legacy);
 				ch->pcdata->flags.reset();  // ensure clean state
 				ch->pcdata->flags = int_to_bitset(legacy);
 				fMatch = TRUE;
@@ -1879,6 +1880,7 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
             break;
 
 	case 'H':
+	    KEY( "Height",	ch->height,		fread_number( fp ) );
 	    if ( !str_cmp( word, "HomeGeneration" ) )
 	    {
 	        const int generation = fread_pfile_integer<int>( fp );
@@ -1937,7 +1939,6 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 		if ( !str_cmp( word, "Immune" ) )
 		{
 			int legacy = fread_number(fp);
-			fprintf(stderr,"DEBUG: flags read = %d\r\n", legacy);
 			ch->immune.reset();  // ensure clean state
 			ch->immune = int_to_bitset(legacy);
 			fMatch = TRUE;
@@ -2088,7 +2089,6 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 		if ( !str_cmp( word, "Resistant" ) )
 		{
 			int legacy = fread_number(fp);
-			fprintf(stderr,"DEBUG: flags read = %d\r\n", legacy);
 			ch->resistant.reset();  // ensure clean state
 			ch->resistant = int_to_bitset(legacy);
 			fMatch = TRUE;
@@ -2125,7 +2125,6 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 		if ( !str_cmp( word, "Susceptible" ) )
 		{
 			int legacy = fread_number(fp);
-			fprintf(stderr,"DEBUG: flags read = %d\r\n", legacy);
 			ch->susceptible.reset();  // ensure clean state
 			ch->susceptible = int_to_bitset(legacy);
 			fMatch = TRUE;
@@ -2352,6 +2351,13 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 		fMatch = TRUE;
 		break;
 	    }
+	    KEY( "Weight",	ch->weight,		fread_number( fp ) );
+	    if ( !str_cmp( word, "WhoCloak" ) )
+	    {
+		ch->pcdata->whoCloak = fread_number( fp ) != 0;
+		fMatch = TRUE;
+		break;
+	    }
 	    KEY( "Wimpy",	ch->wimpy,		fread_number( fp ) );
 	    KEY( "WizInvis",	ch->pcdata->wizinvis,	fread_number( fp ) );
 		if ( !str_cmp( word, "Wanted" ) )
@@ -2506,6 +2512,15 @@ static void fread_obj_versioned(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_i
 		    STRFREE( obj->action_desc );
 		obj->action_desc = fread_string( fp );
 		fMatch = TRUE;
+	    }
+	    break;
+
+	case 'B':
+	    if ( !str_cmp( word, "BlasterSetting" ) )
+	    {
+		obj->blaster_setting = URANGE( 0, fread_number( fp ), BLASTER_FULL );
+		fMatch = TRUE;
+		break;
 	    }
 	    break;
 
@@ -2799,12 +2814,6 @@ static void fread_obj_versioned(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_i
 	    return;
 	}
     }
-}
-
-void set_alarm( long seconds )
-{
-//    alarm( seconds );
-	return;
 }
 
 /*

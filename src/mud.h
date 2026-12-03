@@ -141,7 +141,6 @@ typedef struct	obj_data		OBJ_DATA;
 typedef struct	obj_index_data		OBJ_INDEX_DATA;
 typedef struct	pc_data			PC_DATA;
 typedef struct	reset_data		RESET_DATA;
-typedef struct	map_index_data		MAP_INDEX_DATA;   /* maps */
 typedef struct	map_data		MAP_DATA;   /* maps */
 typedef struct	room_index_data		ROOM_INDEX_DATA;
 typedef struct	shop_data		SHOP_DATA;
@@ -849,7 +848,6 @@ typedef enum {
 #define PULSE_PER_SECOND	    4
 #define PULSE_MINUTE              ( 60 * PULSE_PER_SECOND)
 #define PULSE_VIOLENCE		  (  3 * PULSE_PER_SECOND)
-#define PULSE_WILD           (  10 * PULSE_PER_SECOND)
 #define PULSE_MOBILE		  (  4 * PULSE_PER_SECOND)
 #define PULSE_TICK		  ( 70 * PULSE_PER_SECOND)
 #define PULSE_AREA		  ( 60 * PULSE_PER_SECOND)
@@ -1088,7 +1086,6 @@ typedef enum
 } client_type_t;
 
 #define MAX_GMCP_CAPS 64
-#define MAX_GMCP_SUBS 64
 #define GMCP_MAX_CACHE 256
 
 typedef struct
@@ -1222,15 +1219,9 @@ struct	descriptor_data
         char name[64];
         int version;
     } gmcp_cap_t;
-    typedef struct
-    {
-        char name[64];
-    } gmcp_sub_t;
 
     gmcp_cap_t gmcp_caps[MAX_GMCP_CAPS];
     int gmcp_cap_count;
-    gmcp_sub_t gmcp_subs[MAX_GMCP_SUBS];
-    int gmcp_sub_count;
     gmcp_cache_t gmcp_cache;
 
     OlcSession* olc = nullptr;
@@ -1279,16 +1270,6 @@ struct	con_app_type
 struct	cha_app_type
 {
     sh_int	charm;
-};
-
-struct  lck_app_type
-{
-    sh_int	luck;
-};
-
-struct  frc_app_type
-{
-    sh_int	force;
 };
 
 /* ability classes */
@@ -3900,13 +3881,6 @@ struct	area_data
     int			illegal_pk;
     int			high_economy;
     int			low_economy;
-
-    /* Area cargo production/depletion and supply for trading
-       -Aran 
-    */
-    int         production[8];
-    int         depletion[8];
-    int         supply[8];
 };
 
 
@@ -5152,8 +5126,6 @@ extern	const	struct	wis_app_type	wis_app		[26];
 extern	const	struct	dex_app_type	dex_app		[26];
 extern	const	struct	con_app_type	con_app		[26];
 extern	const	struct	cha_app_type	cha_app		[26];
-extern  const	struct	lck_app_type	lck_app		[26];
-extern  const	struct	frc_app_type	frc_app		[26];
 
 extern	const	struct	race_type	race_table	[MAX_RACE];
 extern	const	struct	liq_type	liq_table	[LIQ_MAX];
@@ -6043,7 +6015,6 @@ bool is_valid_lang(size_t lang);
 FLAG_SET make_all_languages(void);
 int     closed          args( ( int d ) );
 int readd               args( ( int handle, char *buffer, int length ) );
-bool	write_to_descriptor_depreciated	args( ( int desc, char *txt, int length ) );
 std::string lang_string(CHAR_DATA *ch,  CHAR_DATA *vch);
 void    sound_to_room( ROOM_INDEX_DATA *room , const std::string&argument );
 bool	circle_follow	args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
@@ -6671,7 +6642,6 @@ SK *	get_skilltype	args( ( int sn ) );
 /* object saving defines for fread/write_obj. -- Altrag */
 #define OS_CARRY	0
 #define OS_CORPSE	1
-void call_to_stop(); // Debugging function that does nothing but can be tracked in gbd and called in specific conditions.
 void fread_bitset_compat(FILE *fp, FLAG_SET &bv);
 void    fwrite_bitset(FILE *fp, const char *name, const FLAG_SET &bv);
 void    fread_bitset(FILE *fp, FLAG_SET &bv);
@@ -6681,7 +6651,6 @@ bool save_clone( CHAR_DATA *ch, const ROOM_INDEX_DATA *room );
 bool	load_char_obj( DESCRIPTOR_DATA *d, const std::string& name, bool preload, long *password_offset = nullptr );
 bool 	load_char_obj_v2( DESCRIPTOR_DATA *d, const std::string& name, bool preload, int undead, long *password_offset = nullptr );
 bool    replace_player_password( const CHAR_DATA *ch, long offset, const char *digest );
-void	set_alarm	args( ( long seconds ) );
 void fwrite_obj(CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest, sh_int os_type,
                 const EquipmentSlots *equipment = nullptr);
 void fread_obj(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_int os_type, ObjectNest &nest);
@@ -6938,18 +6907,6 @@ struct  map_data	/* contains per-room data */
   int y;		/* vertical coordinate */
   char entry;		/* code that shows up on map */ 
 };
-
-
-struct  map_index_data
-{
-  MAP_INDEX_DATA  *next;
-  int 		  vnum;  		  /* vnum of the map */
-  int             map_of_vnums[49][81];   /* room vnums aranged as a map */
-};
-
-
-MAP_INDEX_DATA *get_map_index(int vnum);
-void            init_maps();
 
 
 /*

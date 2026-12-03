@@ -3998,6 +3998,8 @@ void do_oset( CHAR_DATA *ch, char *argument )
 	if ( !can_omodify( ch, obj ) )
 	  return;
 	obj->level = value;
+	if ( IS_OBJ_STAT( obj, ITEM_PROTOTYPE ) )
+	  obj->pIndexData->level = value;
 	return;
     }
 
@@ -4674,7 +4676,13 @@ void do_rset( CHAR_DATA *ch, char *argument )
             send_to_char( "Value must be numeric.\n", ch );
             return;
         }
-        location->sector_type = strtoi( arg3 );
+        const int sector = strtoi( arg3 );
+        if ( sector < 0 || sector >= SECT_MAX )
+        {
+            send_to_char( "Sector out of range.\n", ch );
+            return;
+        }
+        location->sector_type = sector;
         return;
     }
 
@@ -5265,16 +5273,18 @@ void do_redit( CHAR_DATA *ch, char *argument )
 	   send_to_char( "Set the sector type.\n", ch );
 	   send_to_char( "Usage: redit sector <value>\n", ch );
            send_to_char( "\nSector Values:\n", ch );
-           send_to_char( "0:dark, 1:city, 2:field, 3:forest, 4:hills, 5:mountain, 6:water_swim\n", ch );
-           send_to_char( "7:water_noswim, 8:underwater, 9:air, 10:desert, 11:unkown, 12:oceanfloor, 13:underground\n", ch );
-                                 
+           send_to_char( "0:inside, 1:city, 2:space, 3:worldcity, 4:field, 5:industrial, 6:forest, 7:hills,\n", ch );
+           send_to_char( "8:mountain, 9:water_swim, 10:water_noswim, 11:ocean, 12:underwater, 13:air,\n", ch );
+           send_to_char( "14:desert, 15:wasteland, 16:unknown, 17:oceanfloor, 18:underground, 19:frozen,\n", ch );
+           send_to_char( "20:swamp, 21:jungle, 22:lava\n", ch );
+
 	   return;
 	}
 	location->sector_type = strtoi( argstr );
 	if ( location->sector_type < 0 || location->sector_type >= SECT_MAX )
 	{
 	  location->sector_type = 1;
-	  send_to_char( "Out of range\n.", ch ); 
+	  send_to_char( "Out of range.\n", ch );
 	}
 	else
 	  send_to_char( "Done.\n", ch );
@@ -7203,7 +7213,7 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 	if ( pMobIndex->perm_str != 13	||   pMobIndex->perm_int   != 13
 	||   pMobIndex->perm_wis != 13	||   pMobIndex->perm_dex   != 13
 	||   pMobIndex->perm_con != 13	||   pMobIndex->perm_cha   != 13
-	||   pMobIndex->perm_lck != 13
+	||   pMobIndex->perm_lck != 13	||   pMobIndex->perm_frc   != 0
 	||   pMobIndex->hitroll  != 0	||   pMobIndex->damroll    != 0
 	||   pMobIndex->race	 != 0
 	||   pMobIndex->attacks	 != 0	||   pMobIndex->defenses   != 0
@@ -7245,14 +7255,15 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 					pMobIndex->sex			);
 	if ( complexmob )
 	{
-	  fprintf( fpout, "%d %d %d %d %d %d %d\n",
+	  fprintf( fpout, "%d %d %d %d %d %d %d %d\n",
 					pMobIndex->perm_str,
 					pMobIndex->perm_int,
 					pMobIndex->perm_wis,
 					pMobIndex->perm_dex,
 					pMobIndex->perm_con,
 					pMobIndex->perm_cha,
-					pMobIndex->perm_lck );
+					pMobIndex->perm_lck,
+					pMobIndex->perm_frc );
 	  fprintf( fpout, "%d %d %d %d %d\n",
 					pMobIndex->saving_poison_death,
 					pMobIndex->saving_wand,
@@ -7361,6 +7372,8 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 	fprintf( fpout, "%d %d %d\n",	pObjIndex->weight,
 					pObjIndex->cost,
 					(int) (pObjIndex->cost / 10)	);
+	if ( pObjIndex->level )
+	  fprintf( fpout, "L %d\n",	pObjIndex->level		);
 	fprintf( fpout, "T ");
 	fwrite_bitset(fpout, NULL, pObjIndex->trig_flags);
 
@@ -8141,7 +8154,6 @@ void do_astat( CHAR_DATA *ch, char *argument )
 {
     AREA_DATA *tarea;
     bool proto, found;
-    int count;
  
 
     found = FALSE; proto = FALSE;
@@ -8192,20 +8204,6 @@ void do_astat( CHAR_DATA *ch, char *argument )
 	   ch_printf( ch, "Area economy: %d credits.\n",
 			tarea->low_economy );
 
-        send_to_char( "Production Values: ", ch );
-	for( count = 0; count < 8; count++ )
-	   ch_printf( ch, "%d ", tarea->production[count] );
-        send_to_char( "\n", ch );
-        send_to_char( "Depletion Values: ", ch );
-	for( count = 0; count < 8; count++ )
-	   ch_printf( ch, "%d ", tarea->depletion[count] );
-        send_to_char( "\n", ch );
-        send_to_char( "Current Supply Values: ", ch );
-	for( count = 0; count < 8; count++ )
-	   ch_printf( ch, "%d ", tarea->supply[count] );
-        send_to_char( "\n", ch );
-	
-	
         if ( tarea->planet )
 	   ch_printf( ch, "Planet: %s.\n",
 			tarea->planet->name );
@@ -8249,7 +8247,7 @@ void do_aset( CHAR_DATA *ch, char *argument )
     std::string arg3;
 	std::string argstr = argument;
     bool found, proto;
-    int vnum, value, type;
+    int vnum, value;
     
     argstr = one_argument( argstr, arg1 );
     argstr = one_argument( argstr, arg2 );
@@ -8494,54 +8492,6 @@ void do_aset( CHAR_DATA *ch, char *argument )
 	tarea->reset_frequency = vnum;
         send_to_char( "Done.\n", ch );
 	return;
-    }
-
-    if ( !str_cmp( arg2, "supply" ) )
-    {
-        if ( !argstr.empty() )
-          argstr = one_argument( argstr, arg3 );
-        type = strtoi(arg3);
-        vnum = strtoi(argstr);
-	if ( type > 0 && type <= 8 )
-	{
-	  tarea->supply[type-1] = vnum;
-          send_to_char( "Done.\n", ch );
-        }
-        else
-          send_to_char( "Syntax: aset <area> supply <type 1-8> <value>.\n", ch );
-        return;
-    }
-
-    if ( !str_cmp( arg2, "depletion" ) )
-    {
-        if ( !argstr.empty() )
-          argstr = one_argument( argstr, arg3 );
-        type = strtoi(arg3);
-        vnum = strtoi(argstr);
-	if ( type > 0 && type <= 8 )
-	{
-	  tarea->depletion[type-1] = vnum;
-          send_to_char( "Done.\n", ch );
-        }
-        else
-          send_to_char( "Syntax: aset <area> depletion <type 1-8> <value>.\n", ch );
-        return;
-    }
-
-    if ( !str_cmp( arg2, "production" ) )
-    {
-        if ( !argstr.empty() )
-		   argstr = one_argument( argstr, arg3 );
-        type = strtoi(arg3);
-        vnum = strtoi(argstr);
-	if ( type > 0 && type <= 8 )
-	{
-	  tarea->production[type-1] = vnum;
-          send_to_char( "Done.\n", ch );
-        }
-        else
-          send_to_char( "Syntax: aset <area> production <type 1-8> <value>.\n", ch );
-        return;
     }
 
     if ( !str_cmp( arg2, "flags" ) )

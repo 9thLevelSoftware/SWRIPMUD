@@ -98,6 +98,87 @@ bool is_droid( CHAR_DATA *ch )
 /*
  * Advancement stuff.
  */
+static int combat_racial_level_offset( int race )
+{
+    switch ( race )
+    {
+    case RACE_SHISTAVANEN:     return 35;
+    case RACE_WOOKIEE:         return 31;
+    case RACE_GAMORREAN:       return 30;
+    case RACE_DEFEL:           return 25;
+    case RACE_TRANDOSHAN:      return 20;
+    case RACE_SULLUSTAN:       return -10;
+    case RACE_HUTT:            return -20;
+    case RACE_MON_CALAMARI:    return -1;
+    case RACE_VERPINE:         return 1;
+    case RACE_ITHORIAN:        return -101;
+    case RACE_FIRRERREO:       return 11;
+    case RACE_BARABEL:         return 35;
+    case RACE_BOTHAN:          return -11;
+    case RACE_TOGARIAN:        return 40;
+    case RACE_DUG:             return 11;
+    case RACE_KUBAZ:           return 16;
+    case RACE_SELONIAN:        return 26;
+    case RACE_GRAN:            return 8;
+    case RACE_YEVETHA:         return 26;
+    case RACE_COYNITE:         return 25;
+    case RACE_GAND:            return 6;
+    case RACE_ASSASSIN_DROID:  return 45;
+    case RACE_GLADIATOR_DROID: return 60;
+    case RACE_ASTROMECH_DROID: return -110;
+    default:                   return 0;
+    }
+}
+
+static bool room_has_sky_weather( const ROOM_INDEX_DATA *room )
+{
+    if ( !room )
+        return false;
+
+    switch ( room->sector_type )
+    {
+    case SECT_SPACE:
+    case SECT_UNDERWATER:
+    case SECT_OCEANFLOOR:
+    case SECT_UNDERGROUND:
+        return false;
+    case SECT_INSIDE:
+    case SECT_CITY:
+    case SECT_WORLDCITY:
+    case SECT_FIELD:
+    case SECT_INDUSTRIAL:
+    case SECT_FOREST:
+    case SECT_HILLS:
+    case SECT_MOUNTAIN:
+    case SECT_WATER_SWIM:
+    case SECT_WATER_NOSWIM:
+    case SECT_OCEAN:
+    case SECT_AIR:
+    case SECT_DESERT:
+    case SECT_WASTELAND:
+    case SECT_DUNNO:
+    case SECT_FROZEN:
+    case SECT_SWAMP:
+    case SECT_JUNGLE:
+    case SECT_LAVA:
+        return true;
+    default:
+        return false;
+    }
+}
+
+static bool sector_is_submerged( int sector )
+{
+    return sector == SECT_UNDERWATER || sector == SECT_OCEANFLOOR;
+}
+
+static bool sector_requires_swimming( int sector )
+{
+    return sector == SECT_WATER_NOSWIM
+        || sector == SECT_WATER_SWIM
+        || sector == SECT_OCEAN;
+}
+
 int max_level( CHAR_DATA *ch, int ability)
 {
     int level = 0;
@@ -114,31 +195,7 @@ int max_level( CHAR_DATA *ch, int ability)
        if ( ch->main_ability == FORCE_ABILITY ) level = 25;
        if ( ch->main_ability == HUNTING_ABILITY ) level = 25;
        if ( ch->main_ability == COMMANDO_ABILITY ) level = 50;
-       if ( ch->race == RACE_SHISTAVANEN) level += 35;
-       if ( ch->race == RACE_WOOKIEE ) level += 31;
-//     if ( ch->race == RACE_NOGHRI ) level += 50;
-       if ( ch->race == RACE_GAMORREAN ) level += 30;
-       if ( ch->race == RACE_DEFEL ) level += 25;
-       if ( ch->race == RACE_TRANDOSHAN ) level += 20;
-       if ( ch->race == RACE_SULLUSTAN ) level -= 10;
-	   if ( ch->race == RACE_HUTT ) level -= 20;
-	   if ( ch->race == RACE_MON_CALAMARI ) level -= 1;
-	   if ( ch->race == RACE_VERPINE ) level += 1;
-	   if ( ch->race == RACE_ITHORIAN ) level -= 101;
-	   if ( ch->race == RACE_FIRRERREO ) level += 11;
-	   if ( ch->race == RACE_BARABEL ) level += 35;
-	   if ( ch->race == RACE_BOTHAN ) level -= 11;
-	   if ( ch->race == RACE_TOGARIAN ) level += 40;
-	   if ( ch->race == RACE_DUG ) level += 11;
-	   if ( ch->race == RACE_KUBAZ ) level += 16;
-	   if ( ch->race == RACE_SELONIAN ) level += 26;
-	   if ( ch->race == RACE_GRAN ) level += 8;
-	   if ( ch->race == RACE_YEVETHA ) level += 26;
-	   if ( ch->race == RACE_COYNITE ) level += 25;
-	   if ( ch->race == RACE_GAND ) level += 6;
-	   if ( ch->race == RACE_ASSASSIN_DROID ) level += 45;
-	   if ( ch->race == RACE_GLADIATOR_DROID ) level += 60;
-	   if ( ch->race == RACE_ASTROMECH_DROID ) level -= 110;
+       level += combat_racial_level_offset( ch->race );
        level += ch->perm_con + ch->perm_dex + ch->perm_str;
     }
     
@@ -314,6 +371,15 @@ int max_level( CHAR_DATA *ch, int ability)
 	   if ( ch->race == RACE_BOTHAN) level += 35;
 	   if ( ch->race == RACE_BARABEL) level -= 20;
 	   level += ch->perm_cha*3;
+    }
+
+    if ( ability == COMMANDO_ABILITY )
+    {
+       if ( ch->main_ability == COMMANDO_ABILITY ) level = 100;
+       else if ( ch->main_ability == COMBAT_ABILITY ) level = 50;
+       else if ( ch->main_ability == HUNTING_ABILITY || ch->main_ability == SMUGGLING_ABILITY ) level = 25;
+       level += combat_racial_level_offset( ch->race );
+       level += ch->perm_con + ch->perm_dex + ch->perm_str;
     }
 
     level = URANGE( 1, level, 150 );
@@ -1024,9 +1090,7 @@ void weather_update( GameContext *game )
 	    &&   td->character->in_room
 	    &&   IS_OUTSIDE(td->character)
 	    &&   IS_AWAKE(td->character)
-	    &&   td->character->in_room->sector_type != SECT_UNDERWATER
-	    &&   td->character->in_room->sector_type != SECT_OCEANFLOOR 
-	    &&   td->character->in_room->sector_type != SECT_UNDERGROUND ) 
+	    &&   room_has_sky_weather(td->character->in_room) ) 
 	    {
 		MOBtrigger = FALSE;
 		act( AT_TEMP, buf, td->character, 0, 0, TO_CHAR );
@@ -1130,7 +1194,8 @@ void weather_update( GameContext *game )
 	    &&   !char_died(td->character)
 	    &&   td->character->in_room
 	    &&   IS_OUTSIDE(td->character)
-	    &&   IS_AWAKE(td->character) )
+	    &&   IS_AWAKE(td->character)
+	    &&   room_has_sky_weather(td->character->in_room) )
 	    {
 		MOBtrigger = FALSE;
 		act( AT_TEMP, buf, td->character, 0, 0, TO_CHAR );
@@ -1762,8 +1827,7 @@ void char_check( GameContext *game )
 		send_to_char( "No longer upon your mount, you fall to the ground...\nOUCH!\n", ch );
 	    }
 
-	    if ( ( ch->in_room && ch->in_room->sector_type == SECT_UNDERWATER )
-	    || ( ch->in_room && ch->in_room->sector_type == SECT_OCEANFLOOR ) )
+	    if ( ch->in_room && sector_is_submerged( ch->in_room->sector_type ) )
 	    {
 		if ( !IS_AFFECTED( ch, AFF_AQUA_BREATH ) )
 		{
@@ -1786,9 +1850,7 @@ void char_check( GameContext *game )
 	    if ( char_died( ch ) )
 		continue; 
 
-	    if ( ch->in_room
-	    && (( ch->in_room->sector_type == SECT_WATER_NOSWIM )
-	    ||  ( ch->in_room->sector_type == SECT_WATER_SWIM ) ) )
+	    if ( ch->in_room && sector_requires_swimming( ch->in_room->sector_type ) )
 	    {
 		if ( !IS_AFFECTED( ch, AFF_FLYING )
 		&& !IS_AFFECTED( ch, AFF_FLOATING ) 

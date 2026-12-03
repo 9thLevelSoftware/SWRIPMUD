@@ -95,8 +95,6 @@ int			nummobsloaded;
 int			numobjsloaded;
 int			physicalobjects;
 
-MAP_INDEX_DATA  *       first_map;	/* maps */
-
 AUCTION_DATA    * 	auction;	/* auctions */
 OBJ_DATA *supermob_obj;
 FILE		*	fpLOG;
@@ -333,9 +331,6 @@ void	load_shops	args( ( AREA_DATA *tarea, FILE *fp ) );
 void 	load_repairs	args( ( AREA_DATA *tarea, FILE *fp ) );
 void	load_specials	args( ( AREA_DATA *tarea, FILE *fp ) );
 void    load_ranges	args( ( AREA_DATA *tarea, FILE *fp ) );
-void    load_production	args( ( AREA_DATA *tarea, FILE *fp ) );
-void    load_depletion	args( ( AREA_DATA *tarea, FILE *fp ) );
-void    load_supply	args( ( AREA_DATA *tarea, FILE *fp ) );
 void	load_buildlist	args( ( GameContext *game ) );
 bool	load_systemdata	args( ( SYSTEM_DATA *sys ) );
 void    load_banlist    args( ( GameContext *game ) );
@@ -798,8 +793,6 @@ ASSIGN_GSN( gsn_yevethan, "yevethan" );
 	                
         MOBtrigger = TRUE;
     }
-
-    /* init_maps ( ); */
 
     return;
 }
@@ -1297,13 +1290,18 @@ void load_mobiles( AREA_DATA *tarea, FILE *fp )
 	}
 	if ( letter == 'C' || letter == 'Z' ) /* Realms complex mob 	-Thoric  */
 	{
-	    pMobIndex->perm_str			= fread_number( fp );
-	    pMobIndex->perm_int			= fread_number( fp );
-	    pMobIndex->perm_wis			= fread_number( fp );
-	    pMobIndex->perm_dex			= fread_number( fp );
-	    pMobIndex->perm_con			= fread_number( fp );
-	    pMobIndex->perm_cha			= fread_number( fp );
-	    pMobIndex->perm_lck			= fread_number( fp );
+	    ln = fread_line( fp );
+	    x1=x2=x3=x4=x5=x6=x7=x8=0;
+	    sscanf( ln, "%d %d %d %d %d %d %d %d",
+		&x1, &x2, &x3, &x4, &x5, &x6, &x7, &x8 );
+	    pMobIndex->perm_str			= x1;
+	    pMobIndex->perm_int			= x2;
+	    pMobIndex->perm_wis			= x3;
+	    pMobIndex->perm_dex			= x4;
+	    pMobIndex->perm_con			= x5;
+	    pMobIndex->perm_cha			= x6;
+	    pMobIndex->perm_lck			= x7;
+	    pMobIndex->perm_frc			= x8;
  	    pMobIndex->saving_poison_death	= fread_number( fp );
 	    pMobIndex->saving_wand		= fread_number( fp );
 	    pMobIndex->saving_para_petri	= fread_number( fp );
@@ -1364,6 +1362,7 @@ void load_mobiles( AREA_DATA *tarea, FILE *fp )
 	    pMobIndex->perm_cha		= 10;
 	    pMobIndex->perm_con		= 10;
 	    pMobIndex->perm_lck		= 10;
+	    pMobIndex->perm_frc		= 0;
 	    pMobIndex->race		= 0;
 	    pMobIndex->xflags		= 0;
 //	    pMobIndex->resistant	= 0;
@@ -1530,7 +1529,6 @@ void load_objects( AREA_DATA *tarea, FILE *fp )
 		&x1, &x2, &x3, &x4 );
 	pObjIndex->item_type		= x1;
 	pObjIndex->layers		= x4;
-//  if (x2 != 0) call_to_stop();
     if (x3 == -9999 ) // Sentinel value - new BitSet wear_flags will have this value set at -9999
     {
         fread_bitset(fp, pObjIndex->wear_flags);
@@ -1595,8 +1593,9 @@ void load_objects( AREA_DATA *tarea, FILE *fp )
         pObjIndex->item_type == ITEM_LEVER || pObjIndex->item_type == ITEM_PULLCHAIN)
         && pObjIndex->value[0] != 0)
         pObjIndex->trig_flags = int_to_bitset(pObjIndex->value[0]); // For old file format, set trigger flags from value[0]
-        
-   for ( ; ; )
+
+    pObjIndex->level = 0;
+    for ( ; ; )
 	{
 	    letter = fread_letter( fp );
 
@@ -1631,6 +1630,11 @@ void load_objects( AREA_DATA *tarea, FILE *fp )
 		LINK( ed, pObjIndex->first_extradesc, pObjIndex->last_extradesc,
 			  next, prev );
 		top_ed++;
+	    }
+
+	    else if ( letter == 'L' )
+	    {
+		pObjIndex->level = fread_number( fp );
 	    }
 
 	    else if ( letter == 'T' )
@@ -2413,124 +2417,16 @@ void load_ranges( AREA_DATA *tarea, FILE *fp )
 
 }              
 
-void load_production( AREA_DATA *tarea, FILE *fp )
+static void skip_legacy_area_section( FILE *fp )
 {
-
-/*  Replaced by new cargo system - DV 3-24-04
-    int x1, x2, x3, x4, x5, x6, x7, x8;
-*/  char *ln;
-
-    if ( !tarea )
-    {
-	bug( "Load_production: no #AREA seen yet." );
-	shutdown_mud( "No #AREA" );
-	exit( 1 );
-    }
-
     for ( ; ; )
     {
-	ln = fread_line( fp );
+	char *ln = fread_line( fp );
 
 	if ( ln[0] == '$' || feof( fp ) || ferror( fp ) )
 	  break;
-/*
-	x1=x2=x3=x4=x5=x6=x7=x8=0;
-	sscanf( ln, "%d %d %d %d %d %d %d %d",
-	      &x1, &x2, &x3, &x4, &x5, &x6, &x7, &x8 );
-
-	tarea->production[0] = x1;
-	tarea->production[1] = x2;
-	tarea->production[2] = x3;
-	tarea->production[3] = x4;
-	tarea->production[4] = x5;
-	tarea->production[5] = x6;
-	tarea->production[6] = x7;
-	tarea->production[7] = x8;
-*/  }
-
-    return;
-
-}           
-void load_depletion( AREA_DATA *tarea, FILE *fp )
-{
-	
-/*  Replaced by new cargo system - DV 3-24-04
-    int x1, x2, x3, x4, x5, x6, x7, x8;
-*/  char *ln;
-
-    if ( !tarea )
-    {
-	bug( "Load_depletion: no #AREA seen yet." );
-	shutdown_mud( "No #AREA" );
-	exit( 1 );
     }
-
-    for ( ; ; )
-    {
-	ln = fread_line( fp );
-
-	if ( ln[0] == '$' || feof( fp ) || ferror( fp ) )
-	  break;
-/*
-	x1=x2=x3=x4=x5=x6=x7=x8=0;
-	x1=x2=x3=x4=x5=x6=x7=x8=0;
-	sscanf( ln, "%d %d %d %d %d %d %d %d",
-	      &x1, &x2, &x3, &x4, &x5, &x6, &x7, &x8 );
-
-	tarea->depletion[0] = x1;
-	tarea->depletion[1] = x2;
-	tarea->depletion[2] = x3;
-	tarea->depletion[3] = x4;
-	tarea->depletion[4] = x5;
-	tarea->depletion[5] = x6;
-	tarea->depletion[6] = x7;
-	tarea->depletion[7] = x8;
-*/  }
-    
-
-    return;
-
-}           
-
-void load_supply( AREA_DATA *tarea, FILE *fp )
-{
-
-/*  Replaced by new cargo system - DV 3-24-04
-    int x1, x2, x3, x4, x5, x6, x7, x8;
-*/  char *ln;
-
-    if ( !tarea )
-    {
-	bug( "Load_supply: no #AREA seen yet." );
-	shutdown_mud( "No #AREA" );
-	exit( 1 );
-    }
-
-    for ( ; ; )
-    {
-	ln = fread_line( fp );
-
-	if ( ln[0] == '$' || feof( fp ) || ferror( fp ) )
-	  break;
-/*
-	x1=x2=x3=x4=x5=x6=x7=x8=0;
-	x1=x2=x3=x4=x5=x6=x7=x8=0;
-	sscanf( ln, "%d %d %d %d %d %d %d %d",
-	      &x1, &x2, &x3, &x4, &x5, &x6, &x7, &x8 );
-
-	tarea->supply[0] = x1;
-	tarea->supply[1] = x2;
-	tarea->supply[2] = x3;
-	tarea->supply[3] = x4;
-	tarea->supply[4] = x5;
-	tarea->supply[5] = x6;
-	tarea->supply[6] = x7;
-	tarea->supply[7] = x8;
-*/  }
-
-    return;
-
-}        
+}
 
 /*
  * Go through all areas, and set up initial economy based on mob
@@ -2754,10 +2650,6 @@ void randomize_exits( ROOM_INDEX_DATA *room, sh_int maxdir )
 void area_update( GameContext *game )
 {
     AREA_DATA *pArea;
-    int count;
-
-    /* Cargo area update - by Aran - DV 3-05-03 */
-    
 
     for ( pArea = first_area; pArea; pArea = pArea->next )
     {
@@ -2766,14 +2658,6 @@ void area_update( GameContext *game )
 
 	CHAR_DATA *pch;
 	int reset_age = pArea->reset_frequency ? pArea->reset_frequency : 15;
-
-      for (count = 0; count < 8; count++) 
-      {
-        pArea->supply[count] += pArea->production[count];
-        pArea->supply[count] -= pArea->depletion[count];
-        if (pArea->supply[count] < 0) 
-          pArea->supply[count] = 0;
-      }
 
 	if ( (reset_age == -1 && pArea->age == -1)
 	||    ++pArea->age < (reset_age-1) )
@@ -2901,6 +2785,7 @@ CHAR_DATA *create_mobile( GameContext *game, MOB_INDEX_DATA *pMobIndex )
     mob->perm_con		= pMobIndex->perm_con;
     mob->perm_cha		= pMobIndex->perm_cha;
     mob->perm_lck 		= pMobIndex->perm_lck;
+    mob->perm_frc 		= pMobIndex->perm_frc;
     mob->hitroll		= pMobIndex->hitroll;
     mob->damroll		= pMobIndex->damroll;
     mob->race			= pMobIndex->race;
@@ -3709,7 +3594,6 @@ int fread_number( FILE *fp )
     if ( c == EOF || !isdigit( static_cast<unsigned char>(c) ) )
     {
         bug( "Fread_number: bad format. (%c)", c == EOF ? '?' : c );
-        call_to_stop();
         if ( fBootDb )
             exit( 1 );
         return 0;
@@ -6709,10 +6593,14 @@ OBJ_INDEX_DATA *make_object( GameContext *game, int vnum, int cvnum, const std::
 	  pObjIndex->item_type		= ITEM_TRASH;
 	  BV_SET_BIT(pObjIndex->objflags,ITEM_PROTOTYPE);
 	  pObjIndex->wear_flags.reset();
+	  pObjIndex->level		= 0;
+	  pObjIndex->layers		= 0;
 	  pObjIndex->value[0]		= 0;
 	  pObjIndex->value[1]		= 0;
 	  pObjIndex->value[2]		= 0;
 	  pObjIndex->value[3]		= 0;
+	  pObjIndex->value[4]		= 0;
+	  pObjIndex->value[5]		= 0;
 	  pObjIndex->weight		= 1;
 	  pObjIndex->cost		= 0;
 	}
@@ -6728,10 +6616,14 @@ OBJ_INDEX_DATA *make_object( GameContext *game, int vnum, int cvnum, const std::
 	  pObjIndex->objflags	    = cObjIndex->objflags; pObjIndex->objflags.set(ITEM_PROTOTYPE);
       pObjIndex->trig_flags	= cObjIndex->trig_flags;
 	  pObjIndex->wear_flags		= cObjIndex->wear_flags;
+	  pObjIndex->level		= cObjIndex->level;
+	  pObjIndex->layers		= cObjIndex->layers;
 	  pObjIndex->value[0]		= cObjIndex->value[0];
 	  pObjIndex->value[1]		= cObjIndex->value[1];
 	  pObjIndex->value[2]		= cObjIndex->value[2];
 	  pObjIndex->value[3]		= cObjIndex->value[3];
+	  pObjIndex->value[4]		= cObjIndex->value[4];
+	  pObjIndex->value[5]		= cObjIndex->value[5];
 	  pObjIndex->weight		= cObjIndex->weight;
 	  pObjIndex->cost		= cObjIndex->cost;
 	  for ( ced = cObjIndex->first_extradesc; ced; ced = ced->next )
@@ -6826,7 +6718,13 @@ MOB_INDEX_DATA *make_mobile( GameContext *game, int vnum, int cvnum, const std::
 	  pMobIndex->perm_cha		= 10;
 	  pMobIndex->perm_con		= 10;
 	  pMobIndex->perm_lck		= 10;
+	  pMobIndex->perm_frc		= 0;
 	  pMobIndex->race		= 0;
+	  pMobIndex->height		= 0;
+	  pMobIndex->weight		= 0;
+	  pMobIndex->speaks.reset();
+	  pMobIndex->speaking		= 0;
+	  pMobIndex->vip_flags.reset();
 	  pMobIndex->xflags		= 0;
 	  pMobIndex->resistant.reset();
 	  pMobIndex->immune.reset();
@@ -6869,7 +6767,13 @@ MOB_INDEX_DATA *make_mobile( GameContext *game, int vnum, int cvnum, const std::
 	  pMobIndex->perm_cha		= cMobIndex->perm_cha;
 	  pMobIndex->perm_con		= cMobIndex->perm_con;
 	  pMobIndex->perm_lck		= cMobIndex->perm_lck;
+	  pMobIndex->perm_frc		= cMobIndex->perm_frc;
 	  pMobIndex->race		= cMobIndex->race;
+	  pMobIndex->height		= cMobIndex->height;
+	  pMobIndex->weight		= cMobIndex->weight;
+	  pMobIndex->speaks		= cMobIndex->speaks;
+	  pMobIndex->speaking		= cMobIndex->speaking;
+	  pMobIndex->vip_flags		= cMobIndex->vip_flags;
 	  pMobIndex->xflags		= cMobIndex->xflags;
 	  pMobIndex->resistant		= cMobIndex->resistant;
 	  pMobIndex->immune		= cMobIndex->immune;
@@ -7045,9 +6949,9 @@ void load_area_file( GameContext *game, AREA_DATA *tarea, const std::string& fil
         else if ( !str_cmp( word, "AUTHOR"   ) ) load_author  (tarea, fpArea);
         else if ( !str_cmp( word, "FLAGS"    ) ) load_flags   (tarea, fpArea);
         else if ( !str_cmp( word, "RANGES"   ) ) load_ranges  (tarea, fpArea);
-        else if ( !str_cmp( word, "PRODUCTION"   ) ) load_production  (tarea, fpArea);
-        else if ( !str_cmp( word, "DEPLETION"   ) ) load_depletion  (tarea, fpArea);
-        else if ( !str_cmp( word, "SUPPLY"   ) ) load_supply  (tarea, fpArea);
+        else if ( !str_cmp( word, "PRODUCTION" )
+               || !str_cmp( word, "DEPLETION"  )
+               || !str_cmp( word, "SUPPLY"     ) ) skip_legacy_area_section(fpArea);
         else if ( !str_cmp( word, "ECONOMY"  ) ) load_economy (tarea, fpArea);
         else if ( !str_cmp( word, "RESETMSG" ) ) load_resetmsg(tarea, fpArea); 
         /* Rennard */

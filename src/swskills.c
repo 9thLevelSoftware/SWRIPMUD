@@ -690,17 +690,32 @@ void do_mine( CHAR_DATA *ch, char *argument )
    switch( ch->in_room->sector_type )
    {
       case SECT_CITY:
+      case SECT_WORLDCITY:
+      case SECT_INDUSTRIAL:
       case SECT_INSIDE:
          send_to_char( "The floor is too hard to dig through.\n", ch );
          return;
       case SECT_WATER_SWIM:
       case SECT_WATER_NOSWIM:
+      case SECT_OCEAN:
       case SECT_UNDERWATER:
          send_to_char( "You cannot bury a mine in the water.\n", ch );
+         return;
+      case SECT_LAVA:
+         send_to_char( "You cannot bury a mine in lava.\n", ch );
          return;
       case SECT_AIR:
          send_to_char( "What?  Bury a mine in the air?!\n", ch );
          return;
+      case SECT_SPACE:
+         send_to_char( "What?  Bury a mine in space?!\n", ch );
+         return;
+      case SECT_WASTELAND:
+      case SECT_FROZEN:
+      case SECT_SWAMP:
+      case SECT_JUNGLE:
+      default:
+         break;
    }
 
    if ( obj->weight > (UMAX(5, (can_carry_w(ch) / 10)))

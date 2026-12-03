@@ -34,7 +34,29 @@ void do_openhatch(CHAR_DATA *ch, const std::string& argument );
 
 const	sh_int	movement_loss	[SECT_MAX]	=
 {
-    1, 2, 2, 3, 4, 6, 4, 1, 6, 10, 6, 5, 7, 4
+    1,  /* 0: SECT_INSIDE */
+    2,  /* 1: SECT_CITY */
+    1,  /* 2: SECT_SPACE */
+    2,  /* 3: SECT_WORLDCITY */
+    2,  /* 4: SECT_FIELD */
+    3,  /* 5: SECT_INDUSTRIAL */
+    3,  /* 6: SECT_FOREST */
+    4,  /* 7: SECT_HILLS */
+    6,  /* 8: SECT_MOUNTAIN */
+    4,  /* 9: SECT_WATER_SWIM */
+    1,  /* 10: SECT_WATER_NOSWIM */
+    2,  /* 11: SECT_OCEAN */
+    6,  /* 12: SECT_UNDERWATER */
+    10, /* 13: SECT_AIR */
+    6,  /* 14: SECT_DESERT */
+    5,  /* 15: SECT_WASTELAND */
+    5,  /* 16: SECT_DUNNO */
+    7,  /* 17: SECT_OCEANFLOOR */
+    4,  /* 18: SECT_UNDERGROUND */
+    6,  /* 19: SECT_FROZEN */
+    6,  /* 20: SECT_SWAMP */
+    5,  /* 21: SECT_JUNGLE */
+    8   /* 22: SECT_LAVA */
 };
 
 char *	const	dir_name	[]		=
@@ -66,53 +88,93 @@ bool	has_key		args( ( CHAR_DATA *ch, int key ) );
 
 const flag_name		sect_names[] =
 {
-    { SECT_INSIDE, 			"In A Room"	},	
-	{ SECT_CITY, 			"A City Street" },
-    { SECT_FIELD, 			"In A Field"	},	
-	{ SECT_FOREST, 			"In A Forest"	},
-    { SECT_HILLS, 			"Hill"		},	
-	{ SECT_MOUNTAIN, 		"On A Mountain" },
-    { SECT_WATER_SWIM, 		"In The Water"},	
-	{ SECT_WATER_NOSWIM,	"In Rough Water"},
-    { SECT_UNDERWATER, 		"Underwater" 	},	
-	{ SECT_AIR, 			"In The Air"  },
-    { SECT_DESERT, 			"In A Desert"	},	
-	{ SECT_DUNNO, 			"Somewhere"	},
-    { SECT_OCEANFLOOR, 		"Ocean floor" },	
-	{ SECT_UNDERGROUND, 	"Underground"	},
-	{ SECT_MAX,				"Sect_Max"},
-    { (size_t)-1, nullptr } // terminator		
-
+    { SECT_INSIDE, 			"In A Room"	},
+    { SECT_CITY, 			"A City Street" },
+    { SECT_SPACE, 			"In Space"	},
+    { SECT_WORLDCITY, 			"A World-City"	},
+    { SECT_FIELD, 			"In A Field"	},
+    { SECT_INDUSTRIAL, 			"An Industrial District" },
+    { SECT_FOREST, 			"In A Forest"	},
+    { SECT_HILLS, 			"Hill"		},
+    { SECT_MOUNTAIN, 		"On A Mountain" },
+    { SECT_WATER_SWIM, 		"In The Water"},
+    { SECT_WATER_NOSWIM,	"In Rough Water"},
+    { SECT_OCEAN, 			"In The Ocean"	},
+    { SECT_UNDERWATER, 		"Underwater" 	},
+    { SECT_AIR, 			"In The Air"  },
+    { SECT_DESERT, 			"In A Desert"	},
+    { SECT_WASTELAND, 			"In A Wasteland" },
+    { SECT_DUNNO, 			"Somewhere"	},
+    { SECT_OCEANFLOOR, 		"Ocean floor" },
+    { SECT_UNDERGROUND, 	"Underground"	},
+    { SECT_FROZEN, 			"In Frozen Wastes" },
+    { SECT_SWAMP, 			"In A Swamp"	},
+    { SECT_JUNGLE, 			"In A Jungle"	},
+    { SECT_LAVA, 			"Near Lava"	},
+    { SECT_MAX,				"Sect_Max"},
+    { (size_t)-1, nullptr } // terminator
 };
 
 const flag_name		sect_types[] =
 {
-    { SECT_INSIDE, 			"inside"		},	
-	{ SECT_CITY, 			"cities"      },
-    { SECT_FIELD, 			"fields"		},	
-	{ SECT_FOREST, 			"forests"		},
-    { SECT_HILLS, 			"hills"		},	
-	{ SECT_MOUNTAIN, 		"mountains"	},
-    { SECT_WATER_SWIM, 		"waters"		},	
-	{ SECT_WATER_NOSWIM, 	"waters"		},
-    { SECT_UNDERWATER, 		"underwaters" },	
-	{ SECT_AIR, 			"air"			},
-    { SECT_DESERT, 			"deserts"		},	
-	{ SECT_DUNNO, 			"unknown"		},
-    { SECT_OCEANFLOOR, 		"ocean floor" },	
-	{ SECT_UNDERGROUND, 	"underground"	},
-	{ SECT_MAX,				"sect_max"},	
-	{ (size_t)-1, nullptr } // terminator	
+    { SECT_INSIDE, 			"inside"		},
+    { SECT_CITY, 			"cities"      },
+    { SECT_SPACE, 			"space"		},
+    { SECT_WORLDCITY, 			"worldcity"	},
+    { SECT_FIELD, 			"fields"		},
+    { SECT_INDUSTRIAL, 			"industrial"	},
+    { SECT_FOREST, 			"forests"		},
+    { SECT_HILLS, 			"hills"		},
+    { SECT_MOUNTAIN, 		"mountains"	},
+    { SECT_WATER_SWIM, 		"waters"		},
+    { SECT_WATER_NOSWIM, 	"waters"		},
+    { SECT_OCEAN, 			"ocean"		},
+    { SECT_UNDERWATER, 		"underwaters" },
+    { SECT_AIR, 			"air"			},
+    { SECT_DESERT, 			"deserts"		},
+    { SECT_WASTELAND, 			"wasteland"	},
+    { SECT_DUNNO, 			"unknown"		},
+    { SECT_OCEANFLOOR, 		"ocean floor" },
+    { SECT_UNDERGROUND, 	"underground"	},
+    { SECT_FROZEN, 			"frozen"	},
+    { SECT_SWAMP, 			"swamp"		},
+    { SECT_JUNGLE, 			"jungle"	},
+    { SECT_LAVA, 			"lava"		},
+    { SECT_MAX,				"sect_max"},
+    { (size_t)-1, nullptr } // terminator
 };
 
 
 const	int		sent_total[SECT_MAX]		=
 {
-    4, 26, 4, 4, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1
+    4,  /* 0: SECT_INSIDE */
+    26, /* 1: SECT_CITY */
+    2,  /* 2: SECT_SPACE */
+    3,  /* 3: SECT_WORLDCITY */
+    4,  /* 4: SECT_FIELD */
+    3,  /* 5: SECT_INDUSTRIAL */
+    4,  /* 6: SECT_FOREST */
+    1,  /* 7: SECT_HILLS */
+    1,  /* 8: SECT_MOUNTAIN */
+    1,  /* 9: SECT_WATER_SWIM */
+    1,  /* 10: SECT_WATER_NOSWIM */
+    2,  /* 11: SECT_OCEAN */
+    1,  /* 12: SECT_UNDERWATER */
+    2,  /* 13: SECT_AIR */
+    2,  /* 14: SECT_DESERT */
+    2,  /* 15: SECT_WASTELAND */
+    1,  /* 16: SECT_DUNNO */
+    1,  /* 17: SECT_OCEANFLOOR */
+    1,  /* 18: SECT_UNDERGROUND */
+    2,  /* 19: SECT_FROZEN */
+    2,  /* 20: SECT_SWAMP */
+    2,  /* 21: SECT_JUNGLE */
+    2   /* 22: SECT_LAVA */
 };
 
 char *	const		room_sents[SECT_MAX][26]	=
 {
+    /* 0: SECT_INSIDE */
     {
 	"The smooth walls are made of durasteel.",
 	"You see an occasional rotent moving around.",
@@ -120,6 +182,7 @@ char *	const		room_sents[SECT_MAX][26]	=
 	"The place has the strong smell of sanitizer and metal."
     },
 
+    /* 1: SECT_CITY */
     {
 	"You notice the occasional stray looking for food.",
 	"Tall buildings loom on either side of you stretching to the sky.",
@@ -149,6 +212,20 @@ char *	const		room_sents[SECT_MAX][26]	=
         "You hear a scream far of in the distance."
     },
 
+    /* 2: SECT_SPACE */
+    {
+	"Stars gleam coldly across the vast expanse of deep space.",
+	"The silence of the void stretches endlessly in every direction."
+    },
+
+    /* 3: SECT_WORLDCITY */
+    {
+	"Towering durasteel spires rise endlessly above layered skyways.",
+	"Streams of airspeeders weave between illuminated megastructures.",
+	"The distant hum of planetary transit echoes across the cityscape."
+    },
+
+    /* 4: SECT_FIELD */
     {
 	"You notice sparce patches of brush and shrubs.",
 	"There is a small cluster of trees far off in the distance.",
@@ -156,6 +233,14 @@ char *	const		room_sents[SECT_MAX][26]	=
 	"Throughout the plains a wide variety of weeds and wildflowers are scattered."
     },
 
+    /* 5: SECT_INDUSTRIAL */
+    {
+	"Heavy machinery clanks rhythmically inside nearby processing plants.",
+	"The acrid scent of ozone, coolant, and exhaust hangs in the air.",
+	"Conduit pipes and venting stacks line the scarred permacrete."
+    },
+
+    /* 6: SECT_FOREST */
     {
 	"Tall, dark green trees prevent you from seeing very far.",
 	"Many huge trees that look several hundred years old are here.",
@@ -163,47 +248,92 @@ char *	const		room_sents[SECT_MAX][26]	=
 	"To your left is a patch of bright white, slender trees, slender and tall."
     },
 
+    /* 7: SECT_HILLS */
     {
 	"The rolling hills are lightly speckled with violet wildflowers."
     },
 
+    /* 8: SECT_MOUNTAIN */
     {
 	"The rocky mountain pass offers many hiding places."
     },
 
+    /* 9: SECT_WATER_SWIM */
     {
 	"The water is smooth as glass."
     },
 
+    /* 10: SECT_WATER_NOSWIM */
     {
 	"Rough waves splash about angrily."
     },
 
+    /* 11: SECT_OCEAN */
+    {
+	"Deep ocean swells roll endlessly toward the distant horizon.",
+	"Salt spray rises as dark currents surge beneath the surface."
+    },
+
+    /* 12: SECT_UNDERWATER */
     {
 	"A small school of fish swims by."
     },
 
+    /* 13: SECT_AIR */
     {
 	"The land is far far below.",
 	"A misty haze of clouds drifts by."
     },
 
+    /* 14: SECT_DESERT */
     {
 	"Around you is sand as far as the eye can see.",
 	"You think you see the shimmering that might represent water in the distance"
     },
 
+    /* 15: SECT_WASTELAND */
+    {
+	"Cracked, barren earth stretches beneath a bleak and dusty sky.",
+	"Twisted wreckage and wind-scoured rock litter the desolate ground."
+    },
+
+    /* 16: SECT_DUNNO */
     {
 	"You notice nothing unusual."
     },
 
+    /* 17: SECT_OCEANFLOOR */
     { 
         "There are many rocks and coral which litter the ocean floor."
     },
 
+    /* 18: SECT_UNDERGROUND */
     {
-
 	"You stand in a lengthy tunnel of rock."
+    },
+
+    /* 19: SECT_FROZEN */
+    {
+	"Jagged ice formations glisten under a biting, frigid wind.",
+	"Drifting snow crunches underfoot across the frozen expanse."
+    },
+
+    /* 20: SECT_SWAMP */
+    {
+	"Murky, stagnant water pools around gnarled, moss-draped roots.",
+	"Thick mist clings to the humid mire as unseen creatures stir."
+    },
+
+    /* 21: SECT_JUNGLE */
+    {
+	"Dense tropical foliage and hanging vines choke the humid canopy.",
+	"Strange calls echo through the shadowy depths of the jungle."
+    },
+
+    /* 22: SECT_LAVA */
+    {
+	"Waves of blistering heat radiate from glowing channels of molten rock.",
+	"Sulfurous fumes and drifting embers rise from the volcanic crust."
     }
 
 };
@@ -803,7 +933,9 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 	}
 
 	if ( in_room->sector_type == SECT_WATER_NOSWIM
-	||   to_room->sector_type == SECT_WATER_NOSWIM )
+	||   to_room->sector_type == SECT_WATER_NOSWIM
+	||   in_room->sector_type == SECT_OCEAN
+	||   to_room->sector_type == SECT_OCEAN )
 	{
 	    OBJ_DATA *obj;
 	    bool found;
@@ -941,7 +1073,7 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 
 	  if ( !IS_AFFECTED(ch->mount, AFF_FLYING)
 	  &&   !IS_AFFECTED(ch->mount, AFF_FLOATING) )
-	    move = movement_loss[UMIN(SECT_MAX-1, in_room->sector_type)];
+	    move = movement_loss[URANGE(0, in_room->sector_type, SECT_MAX-1)];
 	  else
 	    move = 1;
 	  if ( ch->mount->move < move )
@@ -957,7 +1089,7 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 	  if ( !IS_AFFECTED(ch, AFF_FLYING)
 	  &&   !IS_AFFECTED(ch, AFF_FLOATING)
 	  &&   !IS_AFFECTED(ch, AFF_ENDURANCE) )	// Johnson ( Michael Shattuck ) 4/28 - Added 5-15-04 - DV
-	    move = hpmove*encumbrance( ch, movement_loss[UMIN(SECT_MAX-1, in_room->sector_type)] );
+	    move = hpmove*encumbrance( ch, movement_loss[URANGE(0, in_room->sector_type, SECT_MAX-1)] );
 	  else
 	    move = 1;
 	  if ( ch->move < move )
@@ -1179,8 +1311,8 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
         return global_retcode;
     if ( !ch->in_room )
         return retcode;
-	if (!IS_NPC(ch))
-		gmcp_evt_room_change(ch);
+    if ( !IS_NPC(ch) )
+        gmcp_evt_room_change(ch);
 
 
     if ( !fall && ch->in_room == to_room )

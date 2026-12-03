@@ -1666,6 +1666,14 @@ void wear_obj( CHAR_DATA *ch, OBJ_DATA *obj, bool fReplace, int wear_bit )
     }
    }
    
+    if ( bit == -1
+    &&  ( obj->item_type != ITEM_LIGHT || !CAN_WEAR(obj, ITEM_TAKE) ) )
+    {
+	if ( fReplace )
+	  send_to_char( "You can't wear, wield, or hold that.\n", ch );
+	return;
+    }
+
     /* currently cannot have a light in non-light position */
     if ( obj->item_type == ITEM_LIGHT )
     {
@@ -1686,13 +1694,6 @@ void wear_obj( CHAR_DATA *ch, OBJ_DATA *obj, bool fReplace, int wear_bit )
         if ( char_died(ch) || obj_extracted(obj) || obj->carried_by != ch || obj->wear_loc != WEAR_NONE )
             return;
         finish_wear( ch, obj, WEAR_LIGHT );
-	return;
-    }
-
-    if ( bit == -1 )
-    {
-	if ( fReplace )
-	  send_to_char( "You can't wear, wield, or hold that.\n", ch );
 	return;
     }
 
@@ -2283,6 +2284,12 @@ void wear_obj( CHAR_DATA *ch, OBJ_DATA *obj, bool fReplace, int wear_bit )
 				|| obj->item_type == ITEM_DRINK_CON 
 				|| obj->item_type == ITEM_SALVE
 				|| obj->item_type == ITEM_KEY
+				|| obj->item_type == ITEM_WAND
+				|| obj->item_type == ITEM_STAFF
+				|| obj->item_type == ITEM_SCROLL
+				|| obj->item_type == ITEM_AMMO
+				|| obj->item_type == ITEM_BATTERY
+				|| obj->item_type == ITEM_BOLT
 				|| !oprog_use_trigger( ch, obj, NULL, NULL, NULL ) )
             {
 	      act( AT_ACTION, "$n holds $p in $s hands.",   ch, obj, NULL, TO_ROOM );
@@ -2519,17 +2526,30 @@ void do_bury( CHAR_DATA *ch, char *argument )
     switch( ch->in_room->sector_type )
     {
 	case SECT_CITY:
+	case SECT_WORLDCITY:
+	case SECT_INDUSTRIAL:
 	case SECT_INSIDE:
 	    send_to_char( "The floor is too hard to dig through.\n", ch );
 	    return;
 	case SECT_WATER_SWIM:
 	case SECT_WATER_NOSWIM:
+	case SECT_OCEAN:
 	case SECT_UNDERWATER:
+	case SECT_LAVA:
 	    send_to_char( "You cannot bury something here.\n", ch );
 	    return;
 	case SECT_AIR:
 	    send_to_char( "What?  In the air?!\n", ch );
 	    return;
+	case SECT_SPACE:
+	    send_to_char( "What?  In space?!\n", ch );
+	    return;
+	case SECT_WASTELAND:
+	case SECT_FROZEN:
+	case SECT_SWAMP:
+	case SECT_JUNGLE:
+	default:
+	    break;
     }
 
     if ( obj->weight > (UMAX(5, (can_carry_w(ch) / 10)))
