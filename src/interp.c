@@ -547,8 +547,6 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
 		ch->in_room ? ch->in_room->vnum : 0,
 		(int) (time_used.tv_sec),(int) (time_used.tv_usec) );
     }
-
-    tail_chain( ch->game );
 }
 
 void interpret( CHAR_DATA *ch, char *argument )

@@ -253,7 +253,6 @@ static void nanny_get_new_class( DESCRIPTOR_DATA *d, const std::string& argument
 static void nanny_roll_stats( DESCRIPTOR_DATA *d );
 static void nanny_stats_ok( DESCRIPTOR_DATA *d, const std::string& argument );
 static void nanny_get_want_ripansi( DESCRIPTOR_DATA *d, const std::string& argument );
-static void nanny_get_msp( DESCRIPTOR_DATA *d, const std::string& argument );
 static void nanny_press_enter( DESCRIPTOR_DATA *d, const std::string& argument );
 static void nanny_read_motd( DESCRIPTOR_DATA *d, const std::string& argument );
 
@@ -3413,10 +3412,6 @@ void nanny( DESCRIPTOR_DATA *d, const std::string& argumentin )
             nanny_get_want_ripansi( d, argument );
             return;
 
-        case CON_GET_MSP:
-            nanny_get_msp( d, argument );
-            return;
-
         case CON_PRESS_ENTER:
             nanny_press_enter( d, argument );
             return;
@@ -4045,7 +4040,9 @@ static void nanny_stats_ok( DESCRIPTOR_DATA *d, const std::string& argument )
 
 static void nanny_get_want_ripansi( DESCRIPTOR_DATA *d, const std::string& argument )
 {
+    std::string buf;
     CHAR_DATA *ch;
+    int ability;
 
     ch = d->character;
 
@@ -4065,35 +4062,6 @@ static void nanny_get_want_ripansi( DESCRIPTOR_DATA *d, const std::string& argum
             return;
     }
 
-    d->connected = CON_GET_MSP;
-//    output_to_descriptor( d, "Does your mud client have the Mud Sound Protocol? " );
-    nanny_get_msp( d, "n" ); /* default to no MSP, because who uses it? DV 4-8-26*/
-}
-
-static void nanny_get_msp( DESCRIPTOR_DATA *d, const std::string& argument )
-{
-    std::string buf;
-    CHAR_DATA *ch;
-    int ability;
-
-    ch = d->character;
-
-    switch ( argument[0] )
-    {
-        case 'y':
-        case 'Y':
-            BV_SET_BIT( ch->act, PLR_SOUND );
-            break;
-
-        case 'n':
-        case 'N':
-            break;
-
-        default:
-            output_to_descriptor( d, "Invalid selection.\nYES or NO? " );
-            return;
-    }
-
     buf = str_printf( "%s@%s new %s.", ch->name, d->host,
         race_table[ch->race].race_name );
     log_string_plus( buf.c_str(), LOG_COMM, d->game->get_sysdata()->log_level );
@@ -4107,7 +4075,6 @@ static void nanny_get_msp( DESCRIPTOR_DATA *d, const std::string& argument )
     ch->top_level = 0;
     ch->position = POS_STANDING;
     d->connected = CON_PRESS_ENTER;
-    return;
 }
 
 static void nanny_press_enter( DESCRIPTOR_DATA *d, const std::string& argument )
@@ -4229,8 +4196,6 @@ static void nanny_initialize_new_character_stats( CHAR_DATA *ch )
 
     ch->resistant = race_table[ch->race].resist;
     ch->susceptible = race_table[ch->race].suscept;
-
-    name_stamp_stats( ch );
 
     for ( ability = 0; ability < MAX_ABILITY; ability++ )
     {
@@ -6234,31 +6199,14 @@ bool pager_output( DESCRIPTOR_DATA *d )
 
 void whocount(struct tm tmdata)
 {
-  char datebuf[32];
-  char timebuf[32];
-  char countbuf[64];
-  int imm_count = 0;
-  int count = 0;
   DESCRIPTOR_DATA *d;
 
+  (void)tmdata;
   player_count = 0;
-  count = 0;
-  SPRINTF(datebuf,"%d/%d/%d",
-	      tmdata.tm_mon+1, tmdata.tm_mday, 1900+tmdata.tm_year);
-  SPRINTF(timebuf,"%d:%d",tmdata.tm_hour, tmdata.tm_min);
   for ( d = last_descriptor; d; d = d->prev ) {
-    count++;
-    if (d->character) {
-      if (d->character->top_level > 100)
-        imm_count++;
-      else
-        player_count++;
+    if (d->character && d->character->top_level <= 100) {
+      player_count++;
     }
-  }
-  snprintf(countbuf, sizeof(countbuf),"%d %d %d",player_count,imm_count,count);
-  if (fork() == 0) { 
-    execl("../bin/scripts/whocount.pl","../bin/scripts/whocount.pl",datebuf,timebuf,countbuf,(char *)NULL);
-    _exit(0);
   }
 }
 
@@ -6268,7 +6216,6 @@ void cron()
   struct tm thisTM;
   static time_t lastCheck = 0;
   time_t thisCheck;
-  int status;
   if (lastCheck == 0) {
     lastCheck = time(NULL);
     return;
@@ -6288,6 +6235,7 @@ void cron()
 #ifndef _WIN32    
     //clean up dead children every 5 minutes
     if (thisTM.tm_min % 5 == 0) {
+      int status;
       while(waitpid(-1,&status,WNOHANG) > 0);
     }
 #endif  
@@ -6298,17 +6246,6 @@ void cron()
     
     //Do this stuff every hour
     whocount(thisTM);
-
-  }
-  //Check the day, range 0-31
-  //Enters once during the day
-  if (thisTM.tm_mday != lastTM.tm_mday) {
-  
-    //Do this stuff every day
-    if (fork() == 0) {
-      execl("../bin/scripts/daily.sh","../bin/scripts/daily.sh",(char *)NULL);
-      _exit(0);
-    }
 
   }
   lastCheck = thisCheck;

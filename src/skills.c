@@ -381,7 +381,6 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
     end_timer(&time_used);
     update_userec(&time_used, &skill_table[sn]->userec);
 
-    tail_chain( ch->game);
     return TRUE;
 }
 

@@ -1819,8 +1819,8 @@ void do_ide( CHAR_DATA *ch, char *argument )
     if ( !ch )
         return;
     send_to_char("If you want to send an idea, type 'idea <message>'.\n", ch);
-    send_to_char("If you want to identify an object and have the identify spell,\n", ch);
-    send_to_char("Type 'cast identify <object>'.\n", ch);
+    send_to_char("If you want to identify an object and have the 'know essence' Force power,\n", ch);
+    send_to_char("Type: feel 'know essence' <object>\n", ch);
     return;
 }
 
@@ -1853,17 +1853,6 @@ void do_typo( CHAR_DATA *ch, char *argument )
     send_to_char( "Ok.  Thanks.\n", ch );
     return;
 }
-
-
-
-/*  Moved to space2.c for rental ships
-void do_rent( CHAR_DATA *ch, char *argument )
-{
-    set_char_color( AT_WHITE, ch );
-    send_to_char( "There is no rent here.  Just save and quit.\n", ch );
-    return;
-}
-*/ 
 
 
 void do_qui( CHAR_DATA *ch, char *argument )
@@ -2019,18 +2008,6 @@ static void send_file_to_descriptor( DESCRIPTOR_DATA *d, const std::string& file
     output_to_descriptor( d, buff );
 }
 
-void send_rip_screen( CHAR_DATA *ch )
-{
-    if ( ch && ch->desc )
-        send_file_to_descriptor( ch->desc, RIPSCREEN_FILE );
-}
-
-void send_rip_title( CHAR_DATA *ch )
-{
-    if ( ch && ch->desc )
-        send_file_to_descriptor( ch->desc, RIPTITLE_FILE );
-}
-
 void send_ansi_title( CHAR_DATA *ch )
 {
     if ( ch && ch->desc )
@@ -2041,33 +2018,6 @@ void send_ascii_title( CHAR_DATA *ch )
 {
     if ( ch && ch->desc )
         send_file_to_descriptor( ch->desc, ASCTITLE_FILE );
-}
-
-
-void do_rip( CHAR_DATA *ch, char *argument )
-{
-    std::string arg;
-
-    if ( !ch )
-        return;
-
-    one_argument( argument ? argument : "", arg );
-
-    if ( arg.empty() )
-    {
-        send_to_char( "Rip ON or OFF?\n", ch );
-        return;
-    }
-        if ( (!str_cmp(arg,"on")) || (!str_cmp(arg,"ON")) ) {
-        send_rip_screen(ch);
-        BV_SET_BIT(ch->act,PLR_ANSI);
-        return;
-    }
-
-    if ( (!str_cmp(arg,"off")) || (!str_cmp(arg,"OFF")) ) {
-        send_to_char( "!|*\nRIP now off...\n", ch );
-        return;
-    }
 }
 
 void do_ansi( CHAR_DATA *ch, char *argument )
@@ -2924,17 +2874,6 @@ bool can_learn_lang(CHAR_DATA *ch, int language)
     return true;
 }
 
-/*
-int const lang_array[] = { LANG_COMMON, LANG_WOOKIEE, LANG_TWI_LEK, LANG_RODIAN,
-						   LANG_HUTT, LANG_MON_CALAMARI, LANG_SHISTAVANEN, LANG_EWOK,
-						   LANG_ITHORIAN, LANG_GOTAL, LANG_DEVARONIAN,
-						   LANG_DROID, LANG_SPIRITUAL, LANG_MAGICAL,
-						   LANG_GAMORREAN, LANG_GOD, LANG_ANCIENT, LANG_JAWA,
-						   LANG_CLAN, LANG_ADARIAN, LANG_VERPINE, LANG_DEFEL,
-						   LANG_TRANDOSHAN, LANG_CHADRA_FAN, LANG_QUARREN, 
-						   LANG_SULLUSTAN, LANG_FALLEEN, LANG_BINARY, 
-						   LANG_YEVETHAN, LANG_GAND, LANG_DUROS, LANG_COYNITE, LANG_UNKNOWN };
-*/
 /* Note: does not count racial language.  This is intentional (for now). */
 int countlangs(const FLAG_SET &languages)
 {
@@ -3014,12 +2953,8 @@ const struct flag_name channel_names[] =
     { CHANNEL_BUILD,      "build" },
     { CHANNEL_105,        "105" },
     { CHANNEL_AVTALK,     "avtalk" },
-    { CHANNEL_PRAY,       "pray" },
-    { CHANNEL_COUNCIL,    "council" },
-    { CHANNEL_GUILD,      "guild" },
     { CHANNEL_COMM,       "comm" },
     { CHANNEL_TELLS,      "tells" },
-    { CHANNEL_ORDER,      "order" },
     { CHANNEL_NEWBIE,     "newbie" },
     { CHANNEL_VULGAR,     "vulgar" },
     { CHANNEL_OOC,        "ooc" },

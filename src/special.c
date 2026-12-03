@@ -1346,16 +1346,3 @@ bool spec_auth( CHAR_DATA *ch )
     return FALSE;
 
 }
-
-/*
-bool spec_random_pop( CHAR_DATA *ch )
-{
-    if ( !ch || !ch->in_room )
-        return FALSE;
-
-
-  int ran_array[MAX_RAN_POP] = { 309, 205, 10510, 28209, 29087, 26000, 1030, 5555,
-  		      3026, 6230, 7340, 11215, 21050, 540, 28100, 28612,
-  		    };
-}
-*/  

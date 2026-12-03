@@ -9535,13 +9535,6 @@ This command will return that player or mob to the room from which
 you last transferred it from.
 ~
 
-0 RIP~
-Syntax: rip <on/off>
-
-The rip command will either enable or disable rip graphics.  Rip graphics 
-will only work provided you are using a rip compatible terminal program.
-~
-
 101 RIS RESISTANT IMMUNE SUSCEPTIBLE~
 Players and mobiles may have resistance, suceptibility or immunity to
 certain types of attack:

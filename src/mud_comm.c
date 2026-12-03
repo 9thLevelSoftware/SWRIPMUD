@@ -2010,8 +2010,6 @@ ch_ret simple_damage( CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt )
     if ( !npcvict && BV_IS_SET( victim->act, PLR_FLEE ) )
 	do_flee( victim, "" );
 
-    if ( !char_died( ch ) )
-        tail_chain( ch->game );
     return rNONE;
 }
 

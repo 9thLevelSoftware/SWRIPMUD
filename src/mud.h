@@ -1037,15 +1037,15 @@ struct	wizent
  */
 typedef enum
 {
-  CON_PLAYING,		CON_GET_NAME,		CON_GET_OLD_PASSWORD,
+  CON_PLAYING = 0,	CON_GET_NAME,		CON_GET_OLD_PASSWORD,
   CON_CONFIRM_NEW_NAME,	CON_GET_NEW_PASSWORD,	CON_CONFIRM_NEW_PASSWORD,
   CON_GET_NEW_SEX,	CON_READ_MOTD,
-  CON_GET_NEW_RACE,	CON_GET_EMULATION,	CON_EDITING,
-  CON_GET_WANT_RIPANSI,	CON_TITLE,		CON_PRESS_ENTER,
-  CON_WAIT_1,		CON_WAIT_2,		CON_WAIT_3,
-  CON_ACCEPTED,         CON_GET_PKILL,		CON_READ_IMOTD,
-  CON_GET_NEW_EMAIL,    CON_GET_MSP,            CON_GET_NEW_CLASS,
-  CON_ROLL_STATS,	CON_STATS_OK
+  CON_GET_NEW_RACE,	/* 9: CON_GET_EMULATION retired */
+  CON_EDITING = 10,	CON_GET_WANT_RIPANSI,
+  /* 12: CON_TITLE retired */
+  CON_PRESS_ENTER = 13,
+  /* 14-21: CON_WAIT_1..3, CON_ACCEPTED, CON_GET_PKILL, CON_READ_IMOTD, CON_GET_NEW_EMAIL, CON_GET_MSP retired */
+  CON_GET_NEW_CLASS = 22,	CON_ROLL_STATS,		CON_STATS_OK
 } connection_types;
 
 /*
@@ -3408,7 +3408,6 @@ struct	mob_index_data
     FLAG_SET	act;
     FLAG_SET    affected_by;
     sh_int		alignment;
-    sh_int		mobthac0;		/* Unused */
     sh_int		ac;
     sh_int		hitnodice;
     sh_int		hitsizedice;
@@ -3577,7 +3576,6 @@ struct	char_data
     sh_int		alignment;
     sh_int		barenumdie;
     sh_int		baresizedie;
-    sh_int		mobthac0;
     sh_int		hitroll;
     sh_int		damroll;
     sh_int		hitplus;
@@ -3695,11 +3693,9 @@ struct	pc_data
     char *		helled_by;
     char *		bio;		/* Personal Bio */
     char *		authed_by;	/* what crazy imm authed this name ;) */
-    SKILLTYPE *		special_skills[5]; /* personalized skills/spells */
     char *		prompt;		/* User config prompts */
     char *		subprompt;	/* Substate prompt */
     sh_int		pagerlen;	/* For pager (NOT menus) */
-    bool		openedtourney;
     sh_int              addiction[10];
     sh_int              drug_level[10];
     FLAG_SET            wanted_flags;
@@ -3781,7 +3777,6 @@ struct	obj_index_data
     FLAG_SET    objflags; 
     int			serial; 
     sh_int		layers; 
-    int			rent;			/* Unused */
 };
 
 
@@ -5211,7 +5206,6 @@ extern  const	struct	frc_app_type	frc_app		[26];
 
 extern	const	struct	race_type	race_table	[MAX_RACE];
 extern	const	struct	liq_type	liq_table	[LIQ_MAX];
-extern	char *	const			    attack_table	[13];
 extern	const char *  const	        	ability_name	[MAX_ABILITY];
 
 
@@ -5302,8 +5296,6 @@ extern		HELP_DATA	  *	first_help;
 extern		HELP_DATA	  *	last_help;
 extern		SHOP_DATA	  *	first_shop;
 extern		SHOP_DATA	  *	last_shop;
-extern 		SPACE_DATA	  *	first_spaceobject;
-extern 		SPACE_DATA	  *	last_spaceobject;
 extern		BAN_DATA	  *	first_ban;
 extern		BAN_DATA	  *	last_ban;
 extern		CHAR_DATA	  *	first_char;
@@ -5770,7 +5762,6 @@ DECLARE_DO_FUN( do_retran       );
 DECLARE_DO_FUN(	do_return	);
 DECLARE_DO_FUN(	do_revert	);
 DECLARE_DO_FUN(	do_rgrub 	);
-DECLARE_DO_FUN( do_rip		);
 DECLARE_DO_FUN( do_rlist	);
 DECLARE_DO_FUN( do_rreset	);
 DECLARE_DO_FUN(	do_rset		);
@@ -6080,7 +6071,6 @@ char *	crypt		args( ( const char *key, const char *salt ) );
 #define SYSTEM_DIR	"../system/"	/* Main system files		*/
 #define PROG_DIR	"../mudprogs/"	/* MUDProg files		*/
 #define CORPSE_DIR	"../corpses/"	/* Corpses			*/
-#define SHIP_DIR	"../space/"	/* Player files			*/
 #define BACKUPSHIP_DIR	"../space/backup/"    /* Backup Player files		*/
 #define HELP_FILE       "../system/help.txt" // Attempted help file calls
 #define NULL_FILE	"/dev/null"	/* To reserve one stream	*/
@@ -6101,8 +6091,6 @@ char *	crypt		args( ( const char *key, const char *salt ) );
 #define BOARD_FILE	"boards.txt"		/* For bulletin boards	 */
 #define SHUTDOWN_FILE	"shutdown.txt"		/* For 'shutdown'	 */
 
-#define RIPSCREEN_FILE	SYSTEM_DIR "mudrip.rip"
-#define RIPTITLE_FILE	SYSTEM_DIR "mudtitle.rip"
 #define ANSITITLE_FILE	SYSTEM_DIR "mudtitle.ans"
 #define ASCTITLE_FILE	SYSTEM_DIR "mudtitle.asc"
 #define BOOTLOG_FILE	SYSTEM_DIR "boot.txt"	  /* Boot up error file	 */
@@ -6137,8 +6125,6 @@ char *	crypt		args( ( const char *key, const char *salt ) );
 #define RD	RESET_DATA
 #define ED	EXIT_DATA
 #define	ST	SOCIALTYPE
-#define	CO	COUNCIL_DATA
-#define DE	DEITY_DATA
 #define SK	SKILLTYPE
 #define SH      SHIP_DATA
 
@@ -6163,8 +6149,6 @@ void	add_follower	args( ( CHAR_DATA *ch, CHAR_DATA *master ) );
 void	stop_follower	args( ( CHAR_DATA *ch ) );
 void	die_follower	args( ( CHAR_DATA *ch ) );
 bool	is_same_group	args( ( CHAR_DATA *ach, CHAR_DATA *bch ) );
-void	send_rip_screen args( ( CHAR_DATA *ch ) );
-void	send_rip_title	args( ( CHAR_DATA *ch ) );
 void	send_ansi_title args( ( CHAR_DATA *ch ) );
 void	send_ascii_title args( ( CHAR_DATA *ch ) );
 void	to_channel	args( ( const std::string& argument, int channel,
@@ -6471,7 +6455,6 @@ void	fix_area_exits	args( ( AREA_DATA *tarea ) );
 void	load_area_file	args( ( GameContext *game, AREA_DATA *tarea, const std::string& filename ) );
 void	randomize_exits	args( ( ROOM_INDEX_DATA *room, sh_int maxdir ) );
 void	make_wizlist	args( ( GameContext *game ) );
-void	tail_chain	args( ( GameContext *game ) );
 bool    delete_room     args( ( ROOM_INDEX_DATA *room ) );
 bool    delete_obj      args( ( OBJ_INDEX_DATA *obj ) );
 bool    delete_mob      args( ( MOB_INDEX_DATA *mob ) );
@@ -6605,6 +6588,7 @@ void	release_supermob	args( ( GameContext *game ) );
 
 /* player.c */
 void set_title(CHAR_DATA *ch, const std::string& title);
+char *  get_race 	args( (CHAR_DATA *ch) );
 
 /* skills.c */
 bool	check_skill		args( ( CHAR_DATA *ch, const std::string& command, const std::string& argument ) );
@@ -6702,7 +6686,6 @@ ch_ret	check_room_for_traps args( ( CHAR_DATA *ch, int flag ) );
 bool	is_trapped	args( ( OBJ_DATA *obj ) );
 OD *	get_trap	args( ( OBJ_DATA *obj ) );
 ch_ret	spring_trap     args( ( CHAR_DATA *ch, OBJ_DATA *obj ) );
-void	name_stamp_stats args( ( CHAR_DATA *ch ) );
 void	fix_char	args( ( CHAR_DATA *ch ) );
 void	showaffect	args( ( CHAR_DATA *ch, AFFECT_DATA *paf ) );
 void	set_cur_obj	args( ( OBJ_DATA *obj ) );
@@ -6787,8 +6770,6 @@ ch_ret	obj_cast_spell	args( ( int sn, int level, CHAR_DATA *ch, CHAR_DATA *victi
 int	dice_parse	args( (CHAR_DATA *ch, int level, char *exp) );
 SK *	get_skilltype	args( ( int sn ) );
 
-/* request.c */
-
 /* save.c */
 /* object saving defines for fread/write_obj. -- Altrag */
 #define OS_CARRY	0
@@ -6804,7 +6785,6 @@ bool	load_char_obj( DESCRIPTOR_DATA *d, const std::string& name, bool preload, l
 bool 	load_char_obj_v2( DESCRIPTOR_DATA *d, const std::string& name, bool preload, int undead, long *password_offset = nullptr );
 bool    replace_player_password( const CHAR_DATA *ch, long offset, const char *digest );
 void	set_alarm	args( ( long seconds ) );
-void	requip_char	args( ( CHAR_DATA *ch ) );
 void fwrite_obj(CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest, sh_int os_type,
                 const EquipmentSlots *equipment = nullptr);
 void fread_obj(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_int os_type, ObjectNest &nest);
@@ -6847,9 +6827,6 @@ void	gain_exp	args( ( CHAR_DATA *ch, int gain , int ability) );
 void	gain_condition	args( ( CHAR_DATA *ch, int iCond, int value ) );
 void	update_handler	args( ( GameContext *game ) );
 void	reboot_check	args( ( GameContext *game, time_t reset ) );
-#if 0
-void    reboot_check    args( ( char *arg ) );
-#endif
 void    auction_update  args( ( GameContext *game ) );
 void	remove_portal	args( ( OBJ_DATA *portal ) );
 int max_level( CHAR_DATA *ch, int ability);
@@ -6871,9 +6848,6 @@ bool in_hash_table  args( ( const char *str ) );
 /* krearena.c */
 void remove_from_arena(CHAR_DATA *ch);
 
-
-/* newscore.c */
-char *  get_race 	args( (CHAR_DATA *ch) );
 
 /* badname functions */
 bool	check_bad_name		args( ( const std::string& name ) );
@@ -6927,7 +6901,6 @@ void olc_invalidate_target(void *target, const char *reason = nullptr);
 void invalidate_mprog_editors(MPROG_DATA *mprg);
 
 #undef	SK
-#undef	CO
 #undef	ST
 #undef	CD
 #undef	MID
@@ -7101,7 +7074,6 @@ bool oprog_use_trigger( CHAR_DATA *ch, OBJ_DATA *obj,
 char *oprog_type_to_name( int type );
 void oprog_greet_trigger( CHAR_DATA *ch );
 void oprog_speech_trigger( const std::string& txt, CHAR_DATA *ch );
-void oprog_random_trigger( OBJ_DATA *obj );
 void oprog_random_trigger( OBJ_DATA *obj );
 void oprog_remove_trigger( CHAR_DATA *ch, OBJ_DATA *obj );
 void oprog_sac_trigger( CHAR_DATA *ch, OBJ_DATA *obj );

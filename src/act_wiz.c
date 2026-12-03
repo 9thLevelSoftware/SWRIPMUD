@@ -1367,8 +1367,8 @@ void do_ostat( CHAR_DATA *ch, char *argument )
 	1,           get_obj_number( obj ),
 	obj->weight, get_obj_weight( obj ), obj->pIndexData->layers );
 
-    ch_printf( ch, "Cost: %d.  Rent: %d.  Timer: %d.  Level: %d.\n",
-	obj->cost, obj->pIndexData->rent, obj->timer, obj->level );
+    ch_printf( ch, "Cost: %d.  Timer: %d.  Level: %d.\n",
+	obj->cost, obj->timer, obj->level );
 
     ch_printf( ch,
 	"In room: %d.  In object: %s.  Carried by: %s.  Wear_loc: %d.\n",
@@ -1875,102 +1875,6 @@ void do_bodybag( CHAR_DATA *ch, char *argument )
 	ch_printf(ch," You couldn't find any %s\n",buf2.c_str());
     return;
 }
-
-#if 0
-/* New owhere by Altrag, 03/14/96 */
-void do_owhere( CHAR_DATA *ch, char *argument )
-{
-    std::string buf;
-    std::string arg;
-    std::string arg1;
-    std::string argstr = argument;
-    OBJ_DATA *obj;
-    bool found;
-    int icnt = 0;
-
-    argstr = one_argument( argstr, arg );
-    if ( arg.empty() )
-    {
-	send_to_char( "Owhere what?\n", ch );
-	return;
-    }
-    argstr = one_argument(argstr, arg1);
-    
-    set_pager_color( AT_PLAIN, ch );
-    if ( !arg1.empty() && !str_prefix(arg1, "nesthunt") )
-    {
-      if ( !(obj = get_obj_world(ch, arg)) )
-      {
-        send_to_char( "Nesthunt for what object?\n", ch );
-        return;
-      }
-      for ( ; obj->in_obj; obj = obj->in_obj )
-      {
-	pager_printf(ch, "[%5d] %-28s in object [%5d] %s\n",
-                obj->pIndexData->vnum, obj_short(obj),
-                obj->in_obj->pIndexData->vnum, obj->in_obj->short_descr);
-	++icnt;
-      }
-      buf = str_printf("[%5d] %-28s in ", obj->pIndexData->vnum,
-		obj_short(obj));
-      if ( obj->carried_by )
-        buf = str_printf("%s invent [%5d] %s\n", buf.c_str(),
-                (IS_NPC(obj->carried_by) ? obj->carried_by->pIndexData->vnum
-                : 0), safe_pers(obj->carried_by, ch));
-      else if ( obj->in_room )
-        buf = str_printf("%sroom   [%5d] %s\n", buf.c_str(),
-                obj->in_room->vnum, obj->in_room->name);
-      else if ( obj->in_obj )
-      {
-        bug("do_owhere: obj->in_obj after NULL!");
-        buf += "object??\n";
-      }
-      else
-      {
-        bug("do_owhere: object doesnt have location!");
-        buf += "nowhere??\n";
-      }
-      send_to_pager(buf, ch);
-      ++icnt;
-      pager_printf(ch, "Nested %d levels deep.\n", icnt);
-      return;
-    }
-
-    found = FALSE;
-    for ( obj = first_object; obj; obj = obj->next )
-    {
-        if ( !nifty_is_name( arg, obj->name ) )
-            continue;
-        found = TRUE;
-        
-        buf = str_printf("(%3d) [%5d] %-28s in ", ++icnt, obj->pIndexData->vnum,
-                obj_short(obj));
-        if ( obj->carried_by )
-          buf = str_printf("%s invent [%5d] %s\n", buf.c_str(),
-                  (IS_NPC(obj->carried_by) ? obj->carried_by->pIndexData->vnum
-                  : 0), safe_pers(obj->carried_by, ch));
-        else if ( obj->in_room )
-          buf = str_printf("%sroom   [%5d] %s\n", buf.c_str(),
-                  obj->in_room->vnum, obj->in_room->name);
-        else if ( obj->in_obj )
-          buf = str_printf("%sobject [%5d] %s\n", buf.c_str(),
-                  obj->in_obj->pIndexData->vnum, obj_short(obj->in_obj));
-        else
-        {
-          bug("do_owhere: object doesnt have location!");
-          buf += "nowhere??\n";
-        }
-        send_to_pager(buf, ch);
-    }
-
-    if ( !found )
-      act( AT_PLAIN, "You didn't find any $T.", ch, NULL, arg, TO_CHAR );
-    else
-      pager_printf(ch, "%d matches.\n", icnt);
-
-    return;
-}
-#endif
 
 void trunc1(char *s, int len)
 {

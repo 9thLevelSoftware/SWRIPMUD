@@ -614,7 +614,6 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
     ch_ret retcode;
     sh_int door, distance;
     bool drunk = FALSE;
-    bool brief = FALSE;
     int hpmove;
 
     if ( !ch || !ch->in_room )
@@ -996,8 +995,6 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 	  }
     }
 
-    /* check for traps on exit - later */
-
     if ( !IS_AFFECTED(ch, AFF_SNEAK)
     && ( IS_NPC(ch) || !BV_IS_SET(ch->act, PLR_WIZINVIS) ) )
     {
@@ -1185,8 +1182,6 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
         return retcode;
 	if (!IS_NPC(ch))
 		gmcp_evt_room_change(ch);
-    if ( brief ) 
-      BV_SET_BIT( ch->act, PLR_BRIEF );
 
 
     if ( !fall && ch->in_room == to_room )

@@ -1313,23 +1313,6 @@ void char_update( GameContext *game )
 	if( char_died(ch) )
 	    continue;
 
-/*
-        if(!IS_NPC(ch))
-           if ( (ch->pcdata->bank * 1.00002) > 1 )
-            ch->pcdata->bank *= 1.00002;
-           else
-             ch->pcdata->bank += 1;
-
-        if (!IS_NPC(ch) && ch->pcdata->salary_date > current_time)
-        {
-          ch->pcdata->bank += ch->pcdata->salary;
-          ch->pcdata->clan->funds -= ch->pcdata->salary;
-          tms = localtime(&current_time);
-          tms->tm_mday += 1;
-          ch->pcdata->salary_date = mktime(tms);
-        }
-*/          
-
        /*
          * If player has force let them know.
          */
@@ -2054,32 +2037,6 @@ void aggr_update( GameContext *game )
     CHAR_DATA *wch_next;
     struct act_prog_data *apdtmp;
 
-#ifdef UNDEFD
-  /*
-   *  GRUNT!  To do
-   *
-   */
-        if ( IS_NPC( wch ) && wch->mpactnum > 0
-	    && wch->in_room->area->nplayer > 0 )
-        {
-            MPROG_ACT_LIST * tmp_act, *tmp2_act;
-	    for ( tmp_act = wch->mpact; tmp_act;
-		 tmp_act = tmp_act->next )
-	    {
-                 oprog_wordlist_check( tmp_act->buf,wch, tmp_act->ch,
-				      tmp_act->obj, tmp_act->vo, ACT_PROG );
-                 STR_DISPOSE( tmp_act->buf );
-            }
-	    for ( tmp_act = wch->mpact; tmp_act; tmp_act = tmp2_act )
-	    {
-                 tmp2_act = tmp_act->next;
-                 DISPOSE( tmp_act );
-            }
-            wch->mpactnum = 0;
-            wch->mpact    = NULL;
-        }
-#endif
-
     /* check mobprog act queue */
     int mob_act_iters = 1024;
     while ( mob_act_iters > 0 && (apdtmp = mob_act_list) != NULL )
@@ -2417,7 +2374,6 @@ void update_handler( GameContext *game )
     {
 	pulse_point     = number_range( (int) ( PULSE_TICK * 0.75 ), (int) (PULSE_TICK * 1.25) );
 
-        /*auth_update     ( );*/			/* Gorog */
 	weather_update	(game );
 	char_update	( game);
 	obj_update	( game);
@@ -2428,10 +2384,6 @@ void update_handler( GameContext *game )
     {
 	pulse_second	= PULSE_PER_SECOND;
 	char_check( game);
- 	/*reboot_check( game, "" ); Disabled to check if its lagging a lot - Scryn*/
- 	/* Much faster version enabled by Altrag..
- 	   although I dunno how it could lag too much, it was just a bunch
- 	   of comparisons.. */
  	reboot_check(game, 0);
     }
 
@@ -2471,7 +2423,6 @@ void update_handler( GameContext *game )
           etime.tv_sec, etime.tv_usec );
       timechar = NULL;
     }
-    tail_chain(game );
     return;
 }
 
@@ -2627,194 +2578,6 @@ void reboot_check( GameContext *game, time_t reset )
   }
   return;
 }
-  
-#if 0
-void reboot_check( GameContext *game, char *arg )
-{
-    std::string buf;
-    extern bool mud_down;
-    /*struct tm *timestruct;
-    int timecheck;*/
-    CHAR_DATA *vch;
-
-    /*Bools to show which pre-boot echoes we've done. */
-    static bool thirty  = FALSE;
-    static bool fifteen = FALSE;
-    static bool ten     = FALSE;
-    static bool five    = FALSE;
-    static bool four    = FALSE;
-    static bool three   = FALSE;
-    static bool two     = FALSE;
-    static bool one     = FALSE;
-
-    /* This function can be called by do_setboot when the reboot time
-       is being manually set to reset all the bools. */
-    if ( !str_cmp( arg, "reset" ) )
-    {
-      thirty  = FALSE;
-      fifteen = FALSE;
-      ten     = FALSE;
-      five    = FALSE;
-      four    = FALSE;
-      three   = FALSE;
-      two     = FALSE;
-      one     = FALSE;
-      return;
-    }
-
-    /* If the mud has been up less than 18 hours and the boot time 
-       wasn't set manually, forget it. */ 
-/* Usage monitor */
-
-if ((current_time % 1800) == 0)
-{
-  buf = str_printf( "%s: %d players", ctime(&current_time), num_descriptors);
-  append_to_file(USAGE_FILE, buf);
-}
-
-/* Change by Scryn - if mud has not been up 18 hours at boot time - still 
- * allow for warnings even if not up 18 hours 
- */
-    if ( new_boot_time_t - boot_time < 60*60*18 
-         && set_boot_time->manual == 0 )
-    {
-      return;
-    }
-/*
-    timestruct = localtime( &current_time);
-
-    if ( timestruct->tm_hour == set_boot_time->hour        
-         && timestruct->tm_min  == set_boot_time->min )*/
-    if ( new_boot_time_t <= current_time )
-    {
-       /* Return auction item to seller */
-       if (auction->item != NULL)
-       {
-        buf = str_printf("Sale of %s has been stopped by mud.", auction->item->short_descr);
-        talk_auction (buf);
-        obj_to_char (auction->item, auction->seller);
-        auction->item = NULL;
-        if (auction->buyer != NULL && auction->seller != auction->buyer) /* return money to the buyer */
-        {
-            auction->buyer->gold += auction->bet;
-            send_to_char ("Your money has been returned.\n",auction->buyer);
-        }
-       }      
-
-       echo_to_all( AT_YELLOW, "You are forced from these realms by a strong magical presence", ECHOTAR_ALL );
-       echo_to_all( AT_YELLOW, "as life here is reconstructed.", ECHOTAR_ALL );
-
-       /* Save all characters before booting. */
-       for ( vch = first_char; vch; vch = vch->next )
-       {
-         if ( !IS_NPC( vch ) )
-           save_char_obj( vch );
-       }
-       mud_down = TRUE;
-    }
-
-  /* How many minutes to the scheduled boot? */
-/*  timecheck = ( set_boot_time->hour * 60 + set_boot_time->min )
-              - ( timestruct->tm_hour * 60 + timestruct->tm_min );
-
-  if ( timecheck > 30  || timecheck < 0 ) return;
-
-  if ( timecheck <= 1 ) */
-  if ( new_boot_time_t - current_time <= 60 )
-  {
-    if ( one == FALSE )
-    {
-	echo_to_all( AT_YELLOW, "You feel the ground shake as the end comes near!", ECHOTAR_ALL );
-	one = TRUE;
-	game->get_sysdata()->DENY_NEW_PLAYERS = TRUE;
-    }
-    return;   
-  }
-
-/*  if ( timecheck == 2 )*/
-  if ( new_boot_time_t - current_time <= 120 )
-  {
-    if ( two == FALSE )
-    {
-	echo_to_all( AT_YELLOW, "Lightning crackles in the sky above!", ECHOTAR_ALL );
-	two = TRUE;
-	game->get_sysdata()->DENY_NEW_PLAYERS = TRUE;
-    }
-    return;   
-  }
-
-/*  if ( timecheck == 3 )*/ 
-  if (new_boot_time_t - current_time <= 180 )
-  {
-    if ( three == FALSE )
-    {
-	echo_to_all( AT_YELLOW, "Crashes of thunder sound across the land!", ECHOTAR_ALL );
-	three = TRUE;
-	game->get_sysdata()->DENY_NEW_PLAYERS = TRUE;
-    }
-    return;   
-  }
-
-/*  if ( timecheck == 4 )*/
-  if( new_boot_time_t - current_time <= 240 )
-  {
-    if ( four == FALSE )
-    {
-	echo_to_all( AT_YELLOW, "The sky has suddenly turned midnight black.", ECHOTAR_ALL );
-	four = TRUE;
-	game->get_sysdata()->DENY_NEW_PLAYERS = TRUE;
-    }
-    return;   
-  }
-
-/*  if ( timecheck == 5 )*/
-  if( new_boot_time_t - current_time <= 300 )
-  {
-    if ( five == FALSE )
-    {
-	echo_to_all( AT_YELLOW, "You notice the life forms around you slowly dwindling away.", ECHOTAR_ALL );
-	five = TRUE;
-	game->get_sysdata()->DENY_NEW_PLAYERS = TRUE;
-    }
-    return;   
-  }
-
-/*  if ( timecheck == 10 )*/
-  if( new_boot_time_t - current_time <= 600 )
-  {
-    if ( ten == FALSE )
-    {
-	echo_to_all( AT_YELLOW, "The seas across the realm have turned frigid.", ECHOTAR_ALL );
-	ten = TRUE;
-    }
-    return;   
-  }
-
-/*  if ( timecheck == 15 )*/
-  if( new_boot_time_t - current_time <= 900 )
-  {
-    if ( fifteen == FALSE )
-    {
-	echo_to_all( AT_YELLOW, "The aura of magic which once surrounded the realms seems slightly unstable.", ECHOTAR_ALL );
-	fifteen = TRUE;
-    }
-    return;   
-  }
-
-/*  if ( timecheck == 30 )*/
-  if( new_boot_time_t - current_time <= 1800 )
-  { 
-    if ( thirty == FALSE )
-    {
-	echo_to_all( AT_YELLOW, "You sense a change in the magical forces surrounding you.", ECHOTAR_ALL );
-	thirty = TRUE;
-    }
-    return;   
-  }
-
-  return;
-}
-#endif
 
 /* the auction update*/
 

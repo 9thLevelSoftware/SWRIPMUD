@@ -45,6 +45,7 @@
  */
 
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -52,6 +53,80 @@
 #include "mud.h"
 
 void note_attach(CHAR_DATA *ch);
+bool check_parse_name( const std::string& name );
+
+static void release_comment_target( CHAR_DATA *victim, DESCRIPTOR_DATA *offline_desc )
+{
+    if ( !offline_desc )
+        return;
+
+    if ( victim )
+    {
+        if ( victim->pcdata && victim->pcdata->pet )
+        {
+            CHAR_DATA *pet = victim->pcdata->pet;
+            victim->pcdata->pet = NULL;
+            pet->master = NULL;
+            pet->leader = NULL;
+            extract_char( pet, TRUE );
+        }
+        victim->desc = NULL;
+        free_char( victim );
+    }
+    offline_desc->character = NULL;
+    DISPOSE_ARRAY( offline_desc->outbuf );
+    DISPOSE( offline_desc );
+}
+
+static CHAR_DATA *find_comment_target( CHAR_DATA *ch, const std::string& name, DESCRIPTOR_DATA **offline_desc )
+{
+    CHAR_DATA *victim;
+    DESCRIPTOR_DATA *d;
+    struct stat fst;
+    std::string fname;
+
+    *offline_desc = NULL;
+
+    if ( name.empty() )
+        return NULL;
+
+    for ( victim = first_char; victim; victim = victim->next )
+    {
+        if ( !IS_NPC( victim ) && victim->name && !str_cmp( victim->name, name ) )
+            return victim;
+    }
+
+    victim = get_char_world( ch, name );
+    if ( victim )
+        return victim;
+
+    std::string cap_name = name;
+    cap_name[0] = UPPER( static_cast<unsigned char>( cap_name[0] ) );
+    if ( !check_parse_name( cap_name ) )
+        return NULL;
+
+    fname = str_printf( "%s%c/%s", PLAYER_DIR, tolower( static_cast<unsigned char>( cap_name[0] ) ),
+                        capitalize( cap_name ).c_str() );
+    if ( stat( fname.c_str(), &fst ) == -1 )
+        return NULL;
+
+    CREATE( d, DESCRIPTOR_DATA, 1 );
+    d->game = ch->game;
+    d->next = NULL;
+    d->prev = NULL;
+    d->connected = CON_GET_NAME;
+    d->outsize = 2000;
+    CREATE_ARRAY( d->outbuf, char, d->outsize );
+
+    if ( !load_char_obj( d, cap_name, FALSE ) || !d->character )
+    {
+        release_comment_target( d->character, d );
+        return NULL;
+    }
+
+    *offline_desc = d;
+    return d->character;
+}
 
 void comment_remove( CHAR_DATA *ch, CHAR_DATA *victim, NOTE_DATA *pnote )
 {
@@ -127,6 +202,7 @@ void do_comment( CHAR_DATA *ch, char *argument )
 	std::string argstr = argument ? argument : "";
     NOTE_DATA  *pnote;
     CHAR_DATA  *victim;
+    DESCRIPTOR_DATA *offline_desc = NULL;
     int vnum;
     int anum;
 
@@ -167,7 +243,11 @@ void do_comment( CHAR_DATA *ch, char *argument )
 	     return;
 	  }
           if ( !argstr.empty() || ch->dest_buf != ch->pcdata->pnote || !ch->editor )
+          {
+              bug( "do_comment: SUB_WRITING_NOTE mismatch." );
+              stop_editing( ch );
               return;
+          }
 	  if ( ch->pcdata->pnote->text )
 	     STRFREE( ch->pcdata->pnote->text );
 	  ch->pcdata->pnote->text = copy_buffer( ch );
@@ -182,28 +262,31 @@ void do_comment( CHAR_DATA *ch, char *argument )
 
     if ( !str_cmp( arg, "list" ) )
     {
-        victim = get_char_world(ch, argstr);
+        victim = find_comment_target( ch, argstr, &offline_desc );
 	if (!victim)
 	{
-	   send_to_char("They're not logged on!\n", ch);   /* maybe fix this? */
+	   send_to_char("No such player.\n", ch);
 	   return;
 	}
 
         if ( IS_NPC(victim) || !victim->pcdata )
         {
 	    send_to_char("No comments about mobs\n", ch);
+	    release_comment_target( victim, offline_desc );
 	    return;
         }
 
 	if ( get_trust(victim) >= get_trust( ch ) )
 	{
 	  send_to_char( "You're not of the right caliber to do this...\n", ch );
+	  release_comment_target( victim, offline_desc );
 	  return;
 	}
 
 	if ( !victim->pcdata->comments )
 	{
 	  send_to_char( "There are no relevant comments.\n", ch );
+	  release_comment_target( victim, offline_desc );
 	  return;
 	}
 
@@ -220,6 +303,7 @@ void do_comment( CHAR_DATA *ch, char *argument )
 	}
 
 	/* act( AT_ACTION, "$n glances over the notes.", ch, NULL, NULL, TO_ROOM ); */
+	release_comment_target( victim, offline_desc );
 	return;
     }
 
@@ -228,28 +312,31 @@ void do_comment( CHAR_DATA *ch, char *argument )
 	bool fAll;
 
         argstr = one_argument( argstr, arg1 );
-        victim = get_char_world(ch, arg1);
+        victim = find_comment_target( ch, arg1, &offline_desc );
 	if (!victim)
 	{
-	   send_to_char("They're not logged on!\n", ch);   /* maybe fix this? */
+	   send_to_char("No such player.\n", ch);
 	   return;
 	}
 
         if ( IS_NPC(victim) || !victim->pcdata )
         {
 	    send_to_char("No comments about mobs\n", ch);
+	    release_comment_target( victim, offline_desc );
 	    return;
         }
 
 	if ( get_trust(victim) >= get_trust( ch ) )
 	{
 	  send_to_char( "You're not of the right caliber to do this...\n", ch );
+	  release_comment_target( victim, offline_desc );
 	  return;
 	}
 
 	if ( !victim->pcdata->comments )
 	{
 	  send_to_char( "There are no relevant comments.\n", ch );
+	  release_comment_target( victim, offline_desc );
 	  return;
 	}
 
@@ -269,6 +356,7 @@ void do_comment( CHAR_DATA *ch, char *argument )
 	else
 	{
 	    send_to_char( "Note read which number?\n", ch );
+	    release_comment_target( victim, offline_desc );
 	    return;
 	}
 
@@ -287,12 +375,16 @@ void do_comment( CHAR_DATA *ch, char *argument )
 		    );
                 send_to_char( pnote->text ? pnote->text : "", ch );
                 if ( !fAll )
+                {
+                    release_comment_target( victim, offline_desc );
                     return;
+                }
 	    }
 	}
 
 	if ( !fAll )
 	    send_to_char( "No such comment.\n", ch );
+	release_comment_target( victim, offline_desc );
 	return;
     }
 
@@ -368,22 +460,24 @@ void do_comment( CHAR_DATA *ch, char *argument )
 	}
 
         argstr = one_argument(argstr, arg1);
-        victim = get_char_world(ch, arg1);
+        victim = find_comment_target( ch, arg1, &offline_desc );
 	if (!victim)
 	{
-	   send_to_char("They're not logged on!\n", ch);   /* maybe fix this? */
+	   send_to_char("No such player.\n", ch);
 	   return;
 	}
 
         if ( IS_NPC(victim) || !victim->pcdata )
         {
 	    send_to_char("No comments about mobs\n", ch);
+	    release_comment_target( victim, offline_desc );
 	    return;
         }
 
 	if (  get_trust(victim) > get_trust( ch ) )
 	{
 	  send_to_char( "You're not of the right caliber to do this...\n", ch );
+	  release_comment_target( victim, offline_desc );
 	  return;
 	}
 
@@ -408,47 +502,29 @@ void do_comment( CHAR_DATA *ch, char *argument )
         pnote->prev = NULL;
         victim->pcdata->comments = pnote;
 
-        save_char_obj(victim);
+        if ( !save_char_obj( victim ) )
+            send_to_char( "Warning: unable to save target player file.\n", ch );
+        else
+            send_to_char( "Ok.\n", ch );
 
-
-#ifdef NOTDEFD
-	FCLOSE( fpReserve );
-	SPRINTF( notefile, "%s/%s", BOARD_DIR, board->note_file );
-	if ( ( fp = fopen( notefile, "a" ) ) == NULL )
-	{
-	    perror( notefile );
-	}
-	else
-	{
-	    fprintf( fp, "Sender  %s~\nDate    %s~\nTo      %s~\nSubject %s~\nText\n%s~\n\n",
-		pnote->sender,
-		pnote->date,
-		pnote->to_list,
-		pnote->subject,
-		pnote->text
-		);
-	    FCLOSE( fp );
-	}
-	fpReserve = fopen( NULL_FILE, "r" );
-#endif
-
-	send_to_char( "Ok.\n", ch );
+	release_comment_target( victim, offline_desc );
 	return;
     }
 
     if ( !str_cmp( arg, "remove" ) )
     {
         argstr = one_argument(argstr, arg1);
-        victim = get_char_world(ch, arg1);
+        victim = find_comment_target( ch, arg1, &offline_desc );
 	if (!victim)
 	{
-	   send_to_char("They're not logged on!\n", ch);   /* maybe fix this? */
+	   send_to_char("No such player.\n", ch);
 	   return;
 	}
 
         if ( IS_NPC(victim) || !victim->pcdata )
         {
 	    send_to_char("No comments about mobs\n", ch);
+	    release_comment_target( victim, offline_desc );
 	    return;
         }
 
@@ -456,6 +532,7 @@ void do_comment( CHAR_DATA *ch, char *argument )
            || get_trust( ch ) < LEVEL_GREATER )
 	{
 	  send_to_char( "You're not of the right caliber to do this...\n", ch );
+	  release_comment_target( victim, offline_desc );
 	  return;
 	}
 
@@ -463,6 +540,7 @@ void do_comment( CHAR_DATA *ch, char *argument )
 	if ( !is_number( argstr ) )
 	{
 	    send_to_char( "Comment remove which number?\n", ch );
+	    release_comment_target( victim, offline_desc );
 	    return;
 	}
 
@@ -476,11 +554,13 @@ void do_comment( CHAR_DATA *ch, char *argument )
 		comment_remove( ch, victim, pnote );
 		send_to_char( "Ok.\n", ch );
 		/* act( AT_ACTION, "$n removes a note.", ch, NULL, NULL, TO_ROOM ); */
+		release_comment_target( victim, offline_desc );
 		return;
 	    }
 	}
 
 	send_to_char( "No such comment.\n", ch );
+	release_comment_target( victim, offline_desc );
 	return;
     }
 

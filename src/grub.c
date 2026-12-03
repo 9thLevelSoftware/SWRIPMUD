@@ -1376,6 +1376,8 @@ send_to_char( "diagnose mrc num racevnum1 vnum2 - mobs/race/class\n"
    "   display all mobs of a particular race/class combo.\n"
    "   e.g. diagnose mrc 50 0 3 7500 7534 - show 50 human warriors "
    " in Edo.\n", ch);
+send_to_char( "diagnose time  -  display current server month/day/hour/min\n", ch );
+send_to_char( "diagnose visit -  inspect carried object hierarchy\n", ch );
 
 }
 
@@ -1510,54 +1512,6 @@ if (!str_cmp(arg1, "of")) {
    return;
    }
 
-if (!str_cmp(arg1, "mm")) {
-   DESCRIPTOR_DATA *d;
-   CHAR_DATA *victim;
-
-   if ( arg2.empty() )
-      return;
-
-   if ( get_trust(ch) < LEVEL_SUB_IMPLEM )
-      return;
-
-   if ( ( victim = get_char_world( ch, arg2 ) ) == NULL )
-      {
-      send_to_char( "Not here.\n", ch );
-      return;
-      }
-
-   if ( !victim->desc )
-      {
-      send_to_char( "No descriptor.\n", ch );
-      return;
-      }
-
-   if ( victim == ch )
-      {
-      send_to_char( "Cancelling.\n", ch );
-      for ( d = first_descriptor; d; d = d->next )
-          if ( d->snoop_by == ch->desc )
-             d->snoop_by = NULL;
-      return;
-      }
-
-   if ( victim->desc->snoop_by )
-      {
-      send_to_char( "Busy.\n", ch );
-      return;
-      }
-
-   if ( get_trust( victim ) >= get_trust( ch ) )
-      {
-       send_to_char( "Busy.\n", ch );
-       return;
-       }
-
-   victim->desc->snoop_by = ch->desc;
-   send_to_char( "Ok.\n", ch );
-   return;
-   }
-
 if (!str_cmp(arg1, "zero"))
 {
    #define ZERO_MAX   1500
@@ -1595,92 +1549,6 @@ if (!str_cmp(arg1, "zero"))
 if (!str_cmp(arg1, "visit"))
 {
 diag_visit_obj( ch, ch->first_carrying);
-return;
-}
-
-
-if (!str_cmp(arg1, "xxxobxxx"))
-{
-//OBJ_INDEX_DATA *px;
-OBJ_DATA       *po, *pt = NULL;
-//AFFECT_DATA    *pa;
-int            i=0;
-char           buf[MAX_STRING_LENGTH];
-
-//pa=NULL;
-ch_printf(ch, "CHAR name=%s \n", ch->name);
-SPRINTF(buf, "%s", ch->first_carrying ? ch->first_carrying->name : "NULL");
-ch_printf(ch, "   first_carry=%s\n", buf);
-SPRINTF(buf, "%s", ch->last_carrying ? ch->last_carrying->name : "NULL");
-ch_printf(ch, "   last_carry=%s\n", buf);
-
-/*
-for (pa=ch->first_affect; pa; pa=pa->next)
-   ch_printf(ch,
-   "   type=%d duration=%d location=%d modifier=%d bitvector=%d\n",
-   pa->type, pa->duration, pa->location, pa->modifier, pa->bitvector);
- */
-
-for (po=first_object; po; po=po->next)
-{
-    i++;
-    pt=NULL;
-    if ( !po->carried_by && !po->in_obj ) continue;
-    if ( !po->carried_by )
-    {
-       pt = po;
-       while( pt->in_obj )           /* could be in a container on ground */
-              pt=pt->in_obj;
-    }
-    if ( ch==po->carried_by || (pt && ch==pt->carried_by) )
-    {
-//       px = po->pIndexData;
-       ch_printf(ch, "\n%d OBJ name=%s \n", i, po->name);
-       SPRINTF(buf, "%s", po->next_content ? po->next_content->name : "NULL");
-       ch_printf(ch, "   next_content=%s\n", buf);
-       SPRINTF(buf, "%s", po->prev_content ? po->prev_content->name : "NULL");
-       ch_printf(ch, "   prev_content=%s\n", buf);
-       SPRINTF(buf, "%s", po->first_content ? po->first_content->name : "NULL");
-       ch_printf(ch, "   first_content=%s\n", buf);
-       SPRINTF(buf, "%s", po->last_content ? po->last_content->name : "NULL");
-       ch_printf(ch, "   last_content=%s\n", buf);
-       ch_printf(ch, "Flags: %s\n", bitset_to_string(po->objflags, obj_flag_table).c_str());
-/*  
-     ch_printf(ch, 
-       "\nINDEX_DATA vnum=%d name=%s level=%d extra_flags=%d\n",
-       px->vnum, px->name, px->level, px->extra_flags);
-
-       ch_printf(ch,
-       "v0=%d v1=%d v2=%d v3=%d v4=%d v5=%d item_type=%d\n",
-       px->value[0], px->value[1], px->value[2], px->value[3],
-       px->value[4], px->value[5], px->item_type);
-*/
-/*
-       for (pa=px->first_affect; pa; pa=pa->next)
-           ch_printf(ch,
-           "   type=%d duration=%d location=%d modifier=%d bitvector=%d\n",
-           pa->type, pa->duration, pa->location, pa->modifier, pa->bitvector);
-*/
-/*
-      ch_printf(ch,
-      "\nOBJECT_DATA %d name=%s level=%d wear_flags=%d wear_loc=%d\n",
-      i, po->name, po->level, po->wear_flags, po->wear_loc);
-*/
-/*
-      ch_printf(ch,
-      "v0=%d v1=%d v2=%d v3=%d v4=%d v5=%d item_type=%d\n",
-       po->value[0], po->value[1], po->value[2], po->value[3],
-       po->value[4], po->value[5], po->item_type);
-*/
-/*
-       for (pa=po->first_affect; pa; pa=pa->next)
-           ch_printf(ch,
-           "   type=%d duration=%d location=%d modifier=%d bitvector=%d\n",
-           pa->type, pa->duration, pa->location, pa->modifier, pa->bitvector);
-*/
-
-    }
-}
 return;
 }
 

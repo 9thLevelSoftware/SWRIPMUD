@@ -3750,11 +3750,6 @@ void do_channels( CHAR_DATA *ch, char *argument )
 		? " +IMMTALK"
 		: " -immtalk",
 		ch );
-
-	    send_to_char( BV_IS_SET(ch->channels, CHANNEL_PRAY)
-		? " +PRAY"
-		: " -pray",
-		ch );
 	}
 
 	send_to_char( BV_IS_SET(ch->channels, CHANNEL_MUSIC)
@@ -3795,6 +3790,11 @@ void do_channels( CHAR_DATA *ch, char *argument )
 		: " -newbie",
 		ch );
 
+        send_to_char( BV_IS_SET(ch->channels, CHANNEL_NEWBIEASST)
+        ? " +NEWBIEASST"
+        : " -newbieasst",
+        ch );
+
 	if ( get_trust(ch) >= ch->game->get_sysdata()->log_level )
 	{
 	    send_to_char( BV_IS_SET(ch->channels, CHANNEL_LOG)
@@ -3810,10 +3810,6 @@ void do_channels( CHAR_DATA *ch, char *argument )
         send_to_char( BV_IS_SET(ch->channels, CHANNEL_COMM)
         ? " +COMM"
         : " -comm",
-        ch );
-        send_to_char( BV_IS_SET(ch->channels, CHANNEL_NEWBIEASST)
-        ? " +NEWBIEASST"
-        : " -newbieasst",
         ch );
 	}
 	send_to_char( ".\n", ch );
@@ -3855,13 +3851,11 @@ void do_channels( CHAR_DATA *ch, char *argument )
         else if ( !str_cmp(chan, "chat"     ) ) bit = CHANNEL_CHAT;
         else if ( !str_cmp(chan, "ooc"      ) ) bit = CHANNEL_OOC;
         else if ( !str_cmp(chan, "clan"     ) ) bit = CHANNEL_CLAN;
-        else if ( !str_cmp(chan, "guild"    ) ) bit = CHANNEL_GUILD;
         else if ( !str_cmp(chan, "quest"    ) ) bit = CHANNEL_QUEST;
         else if ( !str_cmp(chan, "tells"    ) ) bit = CHANNEL_TELLS;
         else if ( !str_cmp(chan, "immtalk"  ) ) bit = CHANNEL_IMMTALK;
         else if ( !str_cmp(chan, "log"      ) ) bit = CHANNEL_LOG;
         else if ( !str_cmp(chan, "build"    ) ) bit = CHANNEL_BUILD;
-        else if ( !str_cmp(chan, "pray"     ) ) bit = CHANNEL_PRAY;
         else if ( !str_cmp(chan, "avatar"   ) ) bit = CHANNEL_AVTALK;
         else if ( !str_cmp(chan, "monitor"  ) ) bit = CHANNEL_MONITOR;
         else if ( !str_cmp(chan, "newbie"   ) ) bit = CHANNEL_NEWBIE;
@@ -3870,7 +3864,6 @@ void do_channels( CHAR_DATA *ch, char *argument )
         else if ( !str_cmp(chan, "shout"    ) ) bit = CHANNEL_SHOUT;
         else if ( !str_cmp(chan, "yell"     ) ) bit = CHANNEL_YELL;
         else if ( !str_cmp(chan, "comm"     ) ) bit = CHANNEL_COMM;
-        else if ( !str_cmp(chan, "order"    ) ) bit = CHANNEL_ORDER;
         else if ( !str_cmp(chan, "vulgar"   ) ) bit = CHANNEL_VULGAR;
         else if ( !str_cmp(chan, "arena"    ) ) bit = CHANNEL_ARENA;
         else if ( !str_cmp(chan, "newbieasst") ) bit = CHANNEL_NEWBIEASST;
@@ -3881,54 +3874,45 @@ void do_channels( CHAR_DATA *ch, char *argument )
             return;
         }
 
-	if (( fClear ) && ( ClearAll ))
+	if ( ClearAll )
 	{
-        BV_SET_BIT (ch->channels, CHANNEL_AUCTION);
-        BV_SET_BIT (ch->channels, CHANNEL_CHAT);
-        BV_SET_BIT (ch->channels, CHANNEL_QUEST);
-        /*BV_SET_BIT (ch->channels, CHANNEL_IMMTALK); */
-        BV_SET_BIT (ch->channels, CHANNEL_PRAY);
-        BV_SET_BIT (ch->channels, CHANNEL_MUSIC);
-        BV_SET_BIT (ch->channels, CHANNEL_ASK);
-        BV_SET_BIT (ch->channels, CHANNEL_SHOUT);
-        BV_SET_BIT (ch->channels, CHANNEL_YELL);
-        BV_SET_BIT (ch->channels, CHANNEL_ARENA);
-        BV_SET_BIT (ch->channels, CHANNEL_NEWBIEASST);
+        auto toggle_chan = [&]( int chan_bit ) {
+            if ( fClear )
+                BV_SET_BIT( ch->channels, chan_bit );
+            else
+                BV_REMOVE_BIT( ch->channels, chan_bit );
+        };
 
-        /*     if (ch->pcdata->clan)
-            BV_SET_BIT (ch->channels, CHANNEL_CLAN);
-
-
-        if (ch->pcdata->guild)
-            BV_SET_BIT (ch->channels, CHANNEL_GUILD);
-        */
-        if (ch->top_level >= LEVEL_IMMORTAL)
-            BV_SET_BIT (ch->channels, CHANNEL_AVTALK);
-
-        if (ch->top_level >= ch->game->get_sysdata()->log_level )
-        BV_SET_BIT (ch->channels, CHANNEL_COMM);
-
-    } 
-    else if ((!fClear) && (ClearAll))
-    {
-        BV_REMOVE_BIT (ch->channels, CHANNEL_AUCTION);
-        BV_REMOVE_BIT (ch->channels, CHANNEL_CHAT);
-        BV_REMOVE_BIT (ch->channels, CHANNEL_QUEST);
-    /*     BV_REMOVE_BIT (ch->channels, CHANNEL_IMMTALK); */
-        BV_REMOVE_BIT (ch->channels, CHANNEL_PRAY);
-        BV_REMOVE_BIT (ch->channels, CHANNEL_MUSIC);
-        BV_REMOVE_BIT (ch->channels, CHANNEL_ASK);
-        BV_REMOVE_BIT (ch->channels, CHANNEL_SHOUT);
-        BV_REMOVE_BIT (ch->channels, CHANNEL_YELL);
-        BV_REMOVE_BIT (ch->channels, CHANNEL_ARENA);
-        
-        if (ch->top_level >= LEVEL_IMMORTAL)
-            BV_REMOVE_BIT (ch->channels, CHANNEL_AVTALK);
-
-        if (ch->top_level >= ch->game->get_sysdata()->log_level)
-        BV_REMOVE_BIT (ch->channels, CHANNEL_COMM);
-
-        } 
+        if ( get_trust( ch ) > 2 && !NOT_AUTHED( ch ) )
+            toggle_chan( CHANNEL_AUCTION );
+        toggle_chan( CHANNEL_CHAT );
+        toggle_chan( CHANNEL_OOC );
+        if ( !IS_NPC( ch ) && ch->pcdata->clan )
+            toggle_chan( CHANNEL_CLAN );
+        toggle_chan( CHANNEL_QUEST );
+        toggle_chan( CHANNEL_TELLS );
+        toggle_chan( CHANNEL_VULGAR );
+        if ( IS_HERO( ch ) )
+            toggle_chan( CHANNEL_AVTALK );
+        if ( IS_IMMORTAL( ch ) )
+        {
+            toggle_chan( CHANNEL_IMMTALK );
+            toggle_chan( CHANNEL_MONITOR );
+        }
+        toggle_chan( CHANNEL_MUSIC );
+        toggle_chan( CHANNEL_ASK );
+        toggle_chan( CHANNEL_SHOUT );
+        toggle_chan( CHANNEL_YELL );
+        toggle_chan( CHANNEL_ARENA );
+        toggle_chan( CHANNEL_NEWBIE );
+        toggle_chan( CHANNEL_NEWBIEASST );
+        if ( get_trust( ch ) >= ch->game->get_sysdata()->log_level )
+        {
+            toggle_chan( CHANNEL_LOG );
+            toggle_chan( CHANNEL_BUILD );
+            toggle_chan( CHANNEL_COMM );
+        }
+        }
         else if (fClear)
         {
             BV_SET_BIT (ch->channels, bit);
@@ -4065,6 +4049,11 @@ void do_config( CHAR_DATA *ch, char *argument )
         send_to_char(  BV_IS_SET( ch->act, PLR_DONTAUTOFUEL )
             ? "[+dontautofuel ] You will not refuel automatically on launch.\n"
             : "[-dontautofuel] You refuel automatically on launch.\n"
+            , ch );
+
+        send_to_char(  BV_IS_SET(ch->act, PLR_NICE)
+            ? "[+NICE     ] You do not attack other players.\n"
+            : "[-nice     ] You may attack other players.\n"
             , ch );
 
         if ( IS_IMMORTAL( ch ) )

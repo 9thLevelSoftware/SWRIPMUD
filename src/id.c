@@ -211,7 +211,7 @@ void  read_auth( struct descriptor_data *d )
 {
     char     *s, *t;
     int      len;                    /* length read */
-    char     ruser[20], system[8];   /* remote userid */
+    char     ruser[20];              /* remote userid */
     u_short  remp = 0, locp = 0;     /* remote port, local port */
     int      avail;
     bool     has_eol;
@@ -220,7 +220,7 @@ void  read_auth( struct descriptor_data *d )
     if ( !d || d->auth_fd < 0 )
       return;
 
-   *system = *ruser = '\0';
+   *ruser = '\0';
 
    /*
     * Buffer the authd reply across nonblocking reads until a line terminator
@@ -263,17 +263,7 @@ void  read_auth( struct descriptor_data *d )
 	    s = strrchr( d->abuf, ':' );
 	    if ( s )
 	    {
-		*s++ = '\0';
-		char *colon2 = strrchr( d->abuf, ':' );
-		if ( colon2 )
-		{
-		    for ( t = colon2 + 1; *t; t++ )
-		      if ( !isspace( static_cast<unsigned char>( *t ) ) )
-			break;
-		    snprintf( system, sizeof( system ), "%s", t );
-		    smash_tilde( system );
-		    (void)system;
-		}
+		s++;
 
 		for ( t = ruser; *s && ( t < ruser + sizeof( ruser ) - 1 ); s++ )
 		  if ( !isspace( static_cast<unsigned char>( *s ) ) && *s != ':' )
@@ -336,26 +326,3 @@ static bool nonblock( int s )
 
   return true;
 }
-
-/*
-int workaround( struct descriptor_data *d )
-{
-   BAN_DATA *tmp;
-   char *nicnamehost;
-   char buf[MAX_STRING_LENGTH];
-   
-   SPRINTF( buf, "%s!%s@%s", d->name, d->user, d->host );
-   nicknamehost = str_dup( buf );
-   for ( tmp = ncsa_list; tmp; tmp = tmp->next )
-   {
-     if ( !match( tmp->user, nicknamehost ) )
-     {
-       FREE( nicknamehost );
-       write_to_buffer( d, "NCSA telnet patch loaded.\n" );
-       return 1;
-     }
-   }
-   FREE(nicknamehost);
-   return 0;
-}
-*/

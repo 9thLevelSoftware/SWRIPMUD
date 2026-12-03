@@ -65,8 +65,6 @@ static void fread_obj_versioned(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_i
                                int file_version, ObjectNest &nest, EquipmentSlots *equipment = nullptr);
 void	write_corpses	args( ( CHAR_DATA *ch, const std::string& name ) );
 CHAR_DATA *  fread_mobile( GameContext *game, FILE *fp, int file_version = SAVEVERSION );
-void write_char_mobile( CHAR_DATA *ch , char *argument );
-void read_char_mobile( GameContext *game, char *argument );
 void fwrite_mobile( FILE *fp, CHAR_DATA *mob );
 
 
@@ -3408,53 +3406,3 @@ if ( !(dp = opendir(VENDOR_DIR)) )
    char_to_room( mob, pRoomIndex );
    return mob;
  }
- 
- 
- /*
-  * This will write in the saved mobile for a char --Shaddai
-  */
- void write_char_mobile( CHAR_DATA *ch , char *argument )
- {
-   FILE *fp;
-   CHAR_DATA *mob;
- 
-   if ( IS_NPC( ch ) || !ch->pcdata->pet )
- 	return;
- 
-   FCLOSE( fpReserve );
-   if ( (fp = fopen( argument, "w")) == NULL )
-   {
- 	bug( "Write_char_mobile: couldn't open %s for writing!", 
- 		argument );
- 	fpReserve = fopen( NULL_FILE, "r" );
- 	return;
-   }
-   mob = ch->pcdata->pet;
-   BV_REMOVE_BIT( mob->affected_by, AFF_CHARM );
-   fwrite_mobile( fp, mob );
-   FCLOSE( fp );
-   fpReserve = fopen( NULL_FILE, "r" );
-   return;
- }
- 
- /*
-  * This will read in the saved mobile for a char --Shaddai
-  */
- void read_char_mobile( GameContext *game, char *argument )
- {
-   FILE *fp;
-//   CHAR_DATA *mob;
- 
-   FCLOSE( fpReserve );
-   if ( (fp = fopen( argument, "r")) == NULL )
-   {
- 	bug( "Read_char_mobile: couldn't open %s for reading!", 
- 		argument );
- 	fpReserve = fopen( NULL_FILE, "r" );
- 	return;
-   }
-   /*mob = */fread_mobile( game, fp );
-  FCLOSE( fp );
-  fpReserve = fopen( NULL_FILE, "r" );
-
-}

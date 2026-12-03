@@ -3674,7 +3674,7 @@ void do_oset( CHAR_DATA *ch, char *argument )
 	    send_to_char( "Syntax: oset <object> <field>  <value>\n",	ch );
 	send_to_char( "\n",						ch );
 	send_to_char( "Field being one of:\n",			ch );
-	send_to_char( "  flags wear level weight cost rent timer\n",	ch );
+	send_to_char( "  flags wear level weight cost timer\n",	ch );
 	send_to_char( "  name short long desc ed rmed actiondesc\n",	ch );
 	send_to_char( "  type value0 value1 value2 value3 value4 value5\n",	ch );
 	send_to_char( "  affect rmaffect layers\n",				ch );
@@ -4002,17 +4002,6 @@ void do_oset( CHAR_DATA *ch, char *argument )
 	obj->cost = value;
 	if ( IS_OBJ_STAT( obj, ITEM_PROTOTYPE ) )
 	  obj->pIndexData->cost = value;
-	return;
-    }
-
-    if ( !str_cmp( arg2, "rent" ) )
-    {
-	if ( !can_omodify( ch, obj ) )
-	  return;
-	if ( IS_OBJ_STAT( obj, ITEM_PROTOTYPE ) )
-	  obj->pIndexData->rent = value;
-	else
-	  send_to_char( "Item must have prototype flag to set this value.\n", ch );
 	return;
     }
 
@@ -7226,7 +7215,7 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 	fwrite_bitset(fpout,NULL, act_flags);
 	fwrite_bitset(fpout,NULL, pMobIndex->affected_by);	
 	fprintf( fpout, "%d %d %d ",	pMobIndex->level,
-					pMobIndex->mobthac0,
+					0,
 					pMobIndex->ac			);
 	fprintf( fpout, "%dd%d+%d ",	pMobIndex->hitnodice,
 					pMobIndex->hitsizedice,
@@ -7355,8 +7344,7 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 
 	fprintf( fpout, "%d %d %d\n",	pObjIndex->weight,
 					pObjIndex->cost,
-					pObjIndex->rent ? pObjIndex->rent :
-				 (int) (pObjIndex->cost / 10)		);
+					(int) (pObjIndex->cost / 10)	);
 	fprintf( fpout, "T ");
 	fwrite_bitset(fpout, NULL, pObjIndex->trig_flags);
 

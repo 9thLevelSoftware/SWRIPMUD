@@ -5487,7 +5487,6 @@ CHAR_DATA* olc_mobile_clone(const CHAR_DATA* src)
     dst->alignment   = src->alignment;
     dst->barenumdie  = src->barenumdie;
     dst->baresizedie = src->baresizedie;
-    dst->mobthac0    = src->mobthac0;
     dst->hitroll     = src->hitroll;
     dst->damroll     = src->damroll;
     dst->hitplus     = src->hitplus;
@@ -5673,7 +5672,6 @@ void olc_mobile_apply_instance_changes(CHAR_DATA* dst, const CHAR_DATA* src)
     dst->alignment   = src->alignment;
     dst->barenumdie  = src->barenumdie;
     dst->baresizedie = src->baresizedie;
-    dst->mobthac0    = src->mobthac0;
     dst->hitplus     = src->hitplus;
     dst->damplus     = src->damplus;
     dst->position    = src->position;

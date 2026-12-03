@@ -205,18 +205,6 @@ void uphold_supermob( int *curr_serial, int serial, ROOM_INDEX_DATA **supermob_r
       *supermob_room = supermob->in_room;
 }
 
-#ifdef DUNNO_STRSTR
-char * strstr(s1,s2) const char *s1; const char *s2;
-{
-  char *cp;
-  int i,j=strlen(s1)-strlen(s2),k=strlen(s2);
-  if(j<0)
-    return NULL;
-  for(i=0; i<=j && strncmp(s1++,s2, k)!=0; i++);
-  return (i>j) ? NULL : (s1-1);
-}
-#endif
-
 #define RID ROOM_INDEX_DATA
 
 void init_supermob(GameContext *game)
@@ -226,20 +214,6 @@ void init_supermob(GameContext *game)
    supermob = create_mobile(game, get_mob_index( MOB_VNUM_SUPERMOB ));
    office = get_room_index ( ROOM_VNUM_POLY );
    char_to_room( supermob, office );
-
-#ifdef NOTDEFD
-   CREATE( supermob, CHAR_DATA, 1 );
-   supermob->game = game;
-   clear_char( supermob );
-
-   BV_SET_BIT(supermob->act,ACT_IS_NPC);
-   supermob->name 		= STRALLOC("supermob");
-   supermob->short_descr 	= STRALLOC(".");
-   supermob->long_descr 	= STRALLOC(".");
-
-   CREATE( supermob_index, MOB_INDEX_DATA, 1 )
-   supermob_index->game = game;
-#endif
 }
 
 
@@ -2489,23 +2463,6 @@ bool oprog_percent_check( CHAR_DATA *mob, CHAR_DATA *actor, OBJ_DATA *obj,
 
 /*
  * Triggers follow
- */
-
-
-/*
- *  Hold on this
- *
-void oprog_act_trigger( CHAR_DATA *ch, OBJ_DATA *obj )
-{
-   set_supermob( obj );
-   if ( obj->pIndexData->progtypes & ACT_PROG ) 
-     oprog_percent_check( supermob, ch, obj, NULL, ACT_PROG );
-
- release_supermob(ch->game);
- return;
-}
- *
- *
  */
 
 void oprog_greet_trigger( CHAR_DATA *ch )

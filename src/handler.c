@@ -2896,17 +2896,6 @@ const std::string affect_loc_name( int location )
 
 
 /*
- * Return ascii name of an affect bit vector.
- */
-const std::string affect_bit_name_obs( int vector )
-{
-    // Obsolete, use bitset_to_string.c_str()
-    return "";
-}
-
-
-
-/*
  * Return ascii name of extra flags vector.
  */
 const std::string extra_bit_name( FLAG_SET extra_flags )
@@ -3245,7 +3234,6 @@ void clean_obj( OBJ_INDEX_DATA *obj )
 	obj->item_type		= 0;
 	obj->level		= 0;
 	obj->layers		= 0;
-	obj->rent		= 0;
 	obj->objflags.reset();
 	obj->wear_flags.reset();
 	obj->trig_flags.reset();
@@ -3332,7 +3320,7 @@ void clean_mob( MOB_INDEX_DATA *mob )
 	mob->resistant.reset();    mob->immune.reset();
 	mob->susceptible.reset();  mob->speaks.reset();
 	mob->vip_flags.reset();
-	mob->alignment	 = 0;	   mob->mobthac0	= 0;
+	mob->alignment	 = 0;
 	mob->ac		 = 0;	   mob->hitnodice	= 0;
 	mob->hitsizedice = 0;	   mob->hitplus		= 0;
 	mob->damnodice	 = 0;	   mob->damsizedice	= 0;
@@ -3376,11 +3364,6 @@ void clean_resets( AREA_DATA *tarea )
     }
     tarea->first_reset	= NULL;
     tarea->last_reset	= NULL;
-}
-
-/* no more silliness */
-void name_stamp_stats( CHAR_DATA *ch )
-{
 }
 
 /*

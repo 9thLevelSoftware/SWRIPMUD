@@ -502,8 +502,6 @@ void boot_db( GameContext *game )
     log_string("Making wizlist");
     make_wizlist(game);
 
-    log_string("Initializing request pipe");
-
     fBootDb		= TRUE;
 
     nummobsloaded	= 0;
@@ -1283,7 +1281,7 @@ void load_mobiles( AREA_DATA *tarea, FILE *fp )
     BV_SET_BIT(pMobIndex->act, ACT_IS_NPC);
     pMobIndex->level		= fread_number( fp );
 
-	pMobIndex->mobthac0		= fread_number( fp );
+	(void) fread_number( fp ); /* unused legacy mobthac0 */
 	pMobIndex->ac			= fread_number( fp );
 	pMobIndex->hitnodice		= fread_number( fp );
 	/* 'd'		*/		  fread_letter( fp );
@@ -1583,7 +1581,7 @@ void load_objects( AREA_DATA *tarea, FILE *fp )
 	pObjIndex->weight		= fread_number( fp );
 	pObjIndex->weight = UMAX( 1, pObjIndex->weight );
 	pObjIndex->cost			= fread_number( fp );
-	pObjIndex->rent		  	= fread_number( fp ); /* unused */
+	(void) fread_number( fp ); /* unused legacy rent */
 
     if (pObjIndex->item_type == ITEM_WEAPON)
     {
@@ -2915,7 +2913,6 @@ CHAR_DATA *create_mobile( GameContext *game, MOB_INDEX_DATA *pMobIndex )
     mob->defposition		= pMobIndex->defposition;
     mob->barenumdie		= pMobIndex->damnodice;
     mob->baresizedie		= pMobIndex->damsizedice;
-    mob->mobthac0		= pMobIndex->mobthac0;
     mob->hitplus		= pMobIndex->hitplus;
     mob->damplus		= pMobIndex->damplus;
 
@@ -6820,7 +6817,6 @@ MOB_INDEX_DATA *make_mobile( GameContext *game, int vnum, int cvnum, const std::
 	  pMobIndex->progtypes		= 0;
 	  pMobIndex->alignment		= 0;
 	  pMobIndex->level		= 1;
-	  pMobIndex->mobthac0		= 0;
 	  pMobIndex->ac			= 0;
 	  pMobIndex->hitnodice		= 0;
 	  pMobIndex->hitsizedice	= 0;
@@ -6864,7 +6860,6 @@ MOB_INDEX_DATA *make_mobile( GameContext *game, int vnum, int cvnum, const std::
 	  pMobIndex->progtypes		= 0;
 	  pMobIndex->alignment		= cMobIndex->alignment;
 	  pMobIndex->level		= cMobIndex->level;
-	  pMobIndex->mobthac0		= cMobIndex->mobthac0;
 	  pMobIndex->ac			= cMobIndex->ac;
 	  pMobIndex->hitnodice		= cMobIndex->hitnodice;
 	  pMobIndex->hitsizedice	= cMobIndex->hitsizedice;
@@ -7063,7 +7058,6 @@ void load_area_file( GameContext *game, AREA_DATA *tarea, const std::string& fil
         else if ( !str_cmp( word, "PRODUCTION"   ) ) load_production  (tarea, fpArea);
         else if ( !str_cmp( word, "DEPLETION"   ) ) load_depletion  (tarea, fpArea);
         else if ( !str_cmp( word, "SUPPLY"   ) ) load_supply  (tarea, fpArea);
-        else if ( !str_cmp( word, "RANGES"   ) ) load_ranges  (tarea, fpArea);
         else if ( !str_cmp( word, "ECONOMY"  ) ) load_economy (tarea, fpArea);
         else if ( !str_cmp( word, "RESETMSG" ) ) load_resetmsg(tarea, fpArea); 
         /* Rennard */
@@ -8031,24 +8025,5 @@ void do_check_vnums( CHAR_DATA *ch, char *argument )
 		pArea->low_m_vnum, pArea->hi_m_vnum );
     }
 */
-    return;
-}
-
-/*
- * This function is here to aid in debugging.
- * If the last expression in a function is another function call,
- *   gcc likes to generate a JMP instead of a CALL.
- * This is called "tail chaining."
- * It hoses the debugger call stack for that call.
- * So I make this the last call in certain critical functions,
- *   where I really need the call stack to be right for debugging!
- *
- * If you don't understand this, then LEAVE IT ALONE.
- * Don't remove any calls to tail_chain anywhere.
- *
- * -- Furey
- */
-void tail_chain( GameContext *game )
-{
     return;
 }

@@ -3419,15 +3419,6 @@ CommandGroupEx -1
 End
 
 #COMMAND
-Name        rip~
-Code        do_rip
-Position    0
-Level       0
-Log         0
-CommandGroupEx -1
-End
-
-#COMMAND
 Name        rlist~
 Code        do_rlist
 Position    0
