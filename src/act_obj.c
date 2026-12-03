@@ -3033,10 +3033,74 @@ void do_auction (CHAR_DATA *ch, char *argument)
 
 	    switch ( obj->item_type )
 	    {
-		
 		case ITEM_ARMOR:
 		  ch_printf( ch, "Current armor class is %d. ( based on current condition )\n", obj->value[0] );
-	          ch_printf( ch, "Maximum armor class is %d. ( based on top condition )\n", obj->value[1] );
+		  ch_printf( ch, "Maximum armor class is %d. ( based on top condition )\n", obj->value[1] );
+		  break;
+
+		case ITEM_WEAPON:
+		{
+		  const char *weapon_type = "None";
+		  for ( int w = WEAPON_FIRST + 1; w < WEAPON_MAX; w++ )
+		  {
+		      if ( BV_IS_SET( obj->objflags, w ) )
+		      {
+			  const char *wname = flag_bit_name( w, obj_flag_table );
+			  if ( wname && *wname )
+			      weapon_type = wname;
+			  break;
+		      }
+		  }
+		  ch_printf( ch, "Weapon type: %s.  Damage is %d to %d (average %d).\n",
+		      weapon_type, obj->value[1], obj->value[2],
+		      ( obj->value[1] + obj->value[2] ) / 2 );
+		  if ( BV_IS_SET( obj->objflags, WEAPON_BLASTER )
+		       || BV_IS_SET( obj->objflags, WEAPON_LIGHTSABER )
+		       || BV_IS_SET( obj->objflags, WEAPON_VIBRO_BLADE )
+		       || BV_IS_SET( obj->objflags, WEAPON_FORCE_PIKE )
+		       || BV_IS_SET( obj->objflags, WEAPON_VIBRO_AXE )
+		       || BV_IS_SET( obj->objflags, WEAPON_BOWCASTER ) )
+		  {
+		      ch_printf( ch, "It has %d out of %d charges remaining.\n",
+			  obj->value[4], obj->value[5] );
+		  }
+		  break;
+		}
+
+		case ITEM_DEVICE:
+		{
+		  SKILLTYPE *sktmp = ( obj->value[3] >= 0 ) ? get_skilltype( obj->value[3] ) : NULL;
+		  ch_printf( ch, "Has %d(%d) charges of level %d%s%s%s.\n",
+		      obj->value[1], obj->value[2], obj->value[0],
+		      sktmp ? " '" : "",
+		      sktmp ? sktmp->name : "",
+		      sktmp ? "'" : "" );
+		  break;
+		}
+
+		case ITEM_CONTAINER:
+		  ch_printf( ch, "Capacity: %d.\n", obj->value[0] );
+		  break;
+
+		case ITEM_FIGHTERCOMP:
+		case ITEM_MIDCOMP:
+		case ITEM_CAPITALCOMP:
+		{
+		  const char *ship_class = ( obj->item_type == ITEM_FIGHTERCOMP ) ? "Fighter"
+		      : ( obj->item_type == ITEM_MIDCOMP ) ? "Midsize" : "Capital";
+		  ch_printf( ch, "Ship class: %s.  Module: %s, Mod: %d, Size: %d, Cond: %d%%.\n",
+		      ship_class, show_mod_type2( obj->value[1] ),
+		      obj->value[3], obj->value[2], obj->value[0] );
+		  break;
+		}
+
+		case ITEM_AMMO:
+		case ITEM_MEDPAC:
+		  ch_printf( ch, "It has %d charges.\n", obj->value[0] );
+		  break;
+
+		case ITEM_BATTERY:
+		  ch_printf( ch, "It has %d units of charge.\n", obj->value[0] );
 		  break;
 	    }
          
@@ -3281,6 +3345,23 @@ void do_auction (CHAR_DATA *ch, char *argument)
     case ITEM_FABRIC:
     case ITEM_ARMOR:
     case ITEM_CONTAINER:
+    case ITEM_WEAPON:
+    case ITEM_DEVICE:
+    case ITEM_TOOLKIT:
+    case ITEM_MEDPAC:
+    case ITEM_COMLINK:
+    case ITEM_AMMO:
+    case ITEM_BATTERY:
+    case ITEM_SCOPE:
+    case ITEM_DISGUISE:
+    case ITEM_FIGHTERCOMP:
+    case ITEM_MIDCOMP:
+    case ITEM_CAPITALCOMP:
+    case ITEM_FURNITURE:
+    case ITEM_SPICE:
+    case ITEM_SALVE:
+    case ITEM_DRINK_CON:
+    case ITEM_FOOD:
 	separate_obj(obj);
 	obj_from_char (obj);
 	if ( BV_IS_SET( ch->game->get_sysdata()->save_flags, SV_AUCTION ) )

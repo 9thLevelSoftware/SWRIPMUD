@@ -34,8 +34,8 @@ static ch_ret cast_remove_invisibility( int sn, CHAR_DATA *ch, CHAR_DATA *victim
 /*
  * Local functions.
  */
-ch_ret	spell_affect	args( ( int sn, int level, CHAR_DATA *ch, void *vo ) );
-ch_ret	spell_affectchar args( ( int sn, int level, CHAR_DATA *ch, void *vo ) );
+static ch_ret	spell_affect	args( ( int sn, int level, CHAR_DATA *ch, void *vo ) );
+static ch_ret	spell_affectchar args( ( int sn, int level, CHAR_DATA *ch, void *vo ) );
 
 /*
  * Is immune to a damage type
@@ -1538,7 +1538,7 @@ ch_ret spell_blindness( int sn, int level, CHAR_DATA *ch, void *vo )
     }
     if ( SPELL_FLAG(skill, SF_PKSENSITIVE)
     &&  !IS_NPC(ch) && !IS_NPC(victim) )
-	tmp = level;
+	tmp = level / 2;
     else
 	tmp = level;
 
@@ -1806,13 +1806,19 @@ ch_ret spell_dispel_magic( int sn, int level, CHAR_DATA *ch, void *vo )
     int affected_by;
     SKILLTYPE *skill = get_skilltype(sn);
 
+    if ( !victim )
+    {
+	failed_casting( skill, ch, victim, NULL );
+	return rSPELL_FAILED;
+    }
+
     if ( BV_IS_SET( victim->immune, RIS_MAGIC ) )
     {
 	immune_casting( skill, ch, victim, NULL );
 	return rSPELL_FAILED;
     }
 
-    if ( !victim->affected_by.any()  && ch == victim )
+    if ( !victim->affected_by.any() && ch == victim )
     {
 	set_char_color( AT_MAGIC, ch );
 	send_to_char( "You pass your hands around your body...\n", ch );
@@ -1821,8 +1827,15 @@ ch_ret spell_dispel_magic( int sn, int level, CHAR_DATA *ch, void *vo )
 	victim->affected_by = race_table[victim->race].affected;
 	return rNONE;
     }
-    else
-    if ( victim->affected_by == race_table[victim->race].affected
+
+    if ( ch != victim && !IS_NPC(victim) && (is_safe( ch, victim ) || NOT_AUTHED(victim)) )
+    {
+	failed_casting( skill, ch, victim, NULL );
+	return rSPELL_FAILED;
+    }
+
+    if ( (victim->affected_by == race_table[victim->race].affected
+    &&   (IS_NPC(victim) || !victim->first_affect))
     ||   level < victim->top_level
     ||   saves_spell_staff( level, victim ) )
     {
@@ -1830,23 +1843,46 @@ ch_ret spell_dispel_magic( int sn, int level, CHAR_DATA *ch, void *vo )
 	return rSPELL_FAILED;
     }
 
-    if ( !IS_NPC(victim) )
+    if ( !IS_NPC(victim) && victim->first_affect )
     {
-	send_to_char( "You can't do that... yet.\n", ch );
-	return rSPELL_FAILED;
+	int count = 0;
+	for ( AFFECT_DATA *af = victim->first_affect; af; af = af->next )
+	    count++;
+
+	if ( count > 0 )
+	{
+	    int pick = number_range( 0, count - 1 );
+	    AFFECT_DATA *af = victim->first_affect;
+	    while ( pick-- > 0 && af )
+		af = af->next;
+	    if ( af )
+	    {
+		affect_remove( victim, af );
+		victim->affected_by |= race_table[victim->race].affected;
+		successful_casting( skill, ch, victim, NULL );
+		return rNONE;
+	    }
+	}
     }
 
-    affected_by = victim->affected_by.random_set_bit();
-
-    if (affected_by == -1)
+    FLAG_SET candidates = victim->affected_by;
+    for ( size_t bit = 0; bit < candidates.bit_capacity(); ++bit )
     {
-        failed_casting(skill, ch, victim, NULL);
-        return rNONE;
+	if ( race_table[victim->race].affected.test( bit ) )
+	    candidates.clear( bit );
     }
 
-    victim->affected_by.clear(affected_by);
+    affected_by = candidates.random_set_bit();
 
-    successful_casting(skill, ch, victim, NULL);
+    if ( affected_by == -1 )
+    {
+        failed_casting( skill, ch, victim, NULL );
+        return rSPELL_FAILED;
+    }
+
+    victim->affected_by.clear( affected_by );
+
+    successful_casting( skill, ch, victim, NULL );
 
     return rNONE;
 }
@@ -2555,7 +2591,7 @@ ch_ret spell_sleep( int sn, int level, CHAR_DATA *ch, void *vo )
 
     if ( SPELL_FLAG(skill, SF_PKSENSITIVE)
     &&  !IS_NPC(ch) && !IS_NPC(victim) )
-	tmp = level;
+	tmp = level / 2;
     else
 	tmp = level;
 
@@ -3125,7 +3161,7 @@ bool check_save( int sn, int level, CHAR_DATA *ch, CHAR_DATA *victim )
 /*
  * Generic offensive spell damage attack			-Thoric
  */
-ch_ret spell_attack( int sn, int level, CHAR_DATA *ch, void *vo )
+static ch_ret spell_attack( int sn, int level, CHAR_DATA *ch, void *vo )
 {
     CHAR_DATA *victim = (CHAR_DATA *) vo;
     SKILLTYPE *skill = get_skilltype(sn);
@@ -3162,7 +3198,7 @@ ch_ret spell_attack( int sn, int level, CHAR_DATA *ch, void *vo )
 /*
  * Generic area attack						-Thoric
  */
-ch_ret spell_area_attack( int sn, int level, CHAR_DATA *ch, void *vo )
+static ch_ret spell_area_attack( int sn, int level, CHAR_DATA *ch, void *vo )
 {
     CHAR_DATA *vch, *vch_next;
     SKILLTYPE *skill = get_skilltype(sn);
@@ -3239,7 +3275,7 @@ ch_ret spell_area_attack( int sn, int level, CHAR_DATA *ch, void *vo )
 }
 
 
-ch_ret spell_affectchar( int sn, int level, CHAR_DATA *ch, void *vo )
+static ch_ret spell_affectchar( int sn, int level, CHAR_DATA *ch, void *vo )
 {
     AFFECT_DATA af;
     SMAUG_AFF *saf;
@@ -3385,8 +3421,12 @@ ch_ret spell_affectchar( int sn, int level, CHAR_DATA *ch, void *vo )
 
 /*
  * Generic spell affect						-Thoric
+ *
+ * Note: SPELL_POWER(skill) (e.g. SP_MINOR / Flags 512 on buffs like 'create fire'
+ * and 'illuminate') is intentionally not scaled here; duration and modifier come
+ * from each SMAUG_AFF's dice_parse expressions.
  */
-ch_ret spell_affect( int sn, int level, CHAR_DATA *ch, void *vo )
+static ch_ret spell_affect( int sn, int level, CHAR_DATA *ch, void *vo )
 {
     SMAUG_AFF *saf;
     SKILLTYPE *skill = get_skilltype(sn);
@@ -3564,7 +3604,7 @@ ch_ret spell_affect( int sn, int level, CHAR_DATA *ch, void *vo )
 /*
  * Generic inventory object spell				-Thoric
  */
-ch_ret spell_obj_inv( int sn, int level, CHAR_DATA *ch, void *vo )
+static ch_ret spell_obj_inv( int sn, int level, CHAR_DATA *ch, void *vo )
 {
     OBJ_DATA *obj = (OBJ_DATA *) vo;
     SKILLTYPE *skill = get_skilltype(sn);
@@ -3572,12 +3612,16 @@ ch_ret spell_obj_inv( int sn, int level, CHAR_DATA *ch, void *vo )
     if ( !obj )
     {
 	failed_casting( skill, ch, NULL, NULL );
-	return rNONE;
+	return rSPELL_FAILED;
     }
 
     switch( SPELL_ACTION(skill) )
     {
 	default:
+	  bug( "spell_obj_inv: unsupported action %d for sn %d", SPELL_ACTION(skill), sn );
+	  failed_casting( skill, ch, NULL, obj );
+	  return rSPELL_FAILED;
+
 	case SA_NONE:
 	  return rNONE;
 
@@ -3621,7 +3665,9 @@ ch_ret spell_obj_inv( int sn, int level, CHAR_DATA *ch, void *vo )
 	  }
 	  if ( SPELL_DAMAGE(skill) == SD_FIRE )	/* burn object */
 	  {
-	     /* return rNONE; */
+	     bug( "spell_obj_inv: unsupported SA_CREATE+SD_FIRE for sn %d", sn );
+	     failed_casting( skill, ch, NULL, obj );
+	     return rSPELL_FAILED;
 	  }
 	  if ( SPELL_DAMAGE(skill) == SD_POISON	/* poison object */
 	  ||   SPELL_CLASS(skill)  == SC_DEATH )
@@ -3630,7 +3676,7 @@ ch_ret spell_obj_inv( int sn, int level, CHAR_DATA *ch, void *vo )
 	     {
 		default:
 		  failed_casting( skill, ch, NULL, obj );
-		  break;
+		  return rSPELL_FAILED;
 		case ITEM_FOOD:
 		case ITEM_DRINK_CON:
 		  separate_obj(obj);
@@ -3647,7 +3693,7 @@ ch_ret spell_obj_inv( int sn, int level, CHAR_DATA *ch, void *vo )
 	     {
 		default:
 		  failed_casting( skill, ch, NULL, obj );
-		  break;
+		  return rSPELL_FAILED;
 		case ITEM_FOOD:
 		case ITEM_DRINK_CON:
 		  separate_obj(obj);
@@ -3705,9 +3751,6 @@ ch_ret spell_obj_inv( int sn, int level, CHAR_DATA *ch, void *vo )
 	  successful_casting( skill, ch, NULL, obj );
 	  return rNONE;
 
-	case SA_DESTROY:
-	case SA_RESIST:
-	case SA_SUSCEPT:
 	case SA_DIVINATE:
 	  if ( SPELL_DAMAGE(skill) == SD_POISON ) /* detect poison */
 	  {
@@ -3723,7 +3766,10 @@ ch_ret spell_obj_inv( int sn, int level, CHAR_DATA *ch, void *vo )
 		send_to_char( "It doesn't look poisoned.\n", ch );
 	     return rNONE;
 	  }
-	  return rNONE;
+	  bug( "spell_obj_inv: unsupported SA_DIVINATE damage %d for sn %d", SPELL_DAMAGE(skill), sn );
+	  failed_casting( skill, ch, NULL, obj );
+	  return rSPELL_FAILED;
+
 	case SA_OBSCURE:			/* make obj invis */
 	  if ( IS_OBJ_STAT(obj, ITEM_INVIS) 
 	  ||   chance(ch, skill->dice ? dice_parse(ch, level, skill->dice) : 20))
@@ -3735,8 +3781,13 @@ ch_ret spell_obj_inv( int sn, int level, CHAR_DATA *ch, void *vo )
           BV_SET_BIT(obj->objflags, ITEM_INVIS);
 	  return rNONE;
 
+	case SA_DESTROY:
+	case SA_RESIST:
+	case SA_SUSCEPT:
 	case SA_CHANGE:
-	  return rNONE;
+	  bug( "spell_obj_inv: unsupported action %d for sn %d", SPELL_ACTION(skill), sn );
+	  failed_casting( skill, ch, NULL, obj );
+	  return rSPELL_FAILED;
     }
     return rNONE;
 }
@@ -3744,7 +3795,7 @@ ch_ret spell_obj_inv( int sn, int level, CHAR_DATA *ch, void *vo )
 /*
  * Generic object creating spell				-Thoric
  */
-ch_ret spell_create_obj( int sn, int level, CHAR_DATA *ch, void *vo )
+static ch_ret spell_create_obj( int sn, int level, CHAR_DATA *ch, void *vo )
 {
     SKILLTYPE *skill = get_skilltype(sn);
     int lvl;
@@ -3800,7 +3851,7 @@ ch_ret spell_create_obj( int sn, int level, CHAR_DATA *ch, void *vo )
 /*
  * Generic mob creating spell					-Thoric
  */
-ch_ret spell_create_mob( int sn, int level, CHAR_DATA *ch, void *vo )
+static ch_ret spell_create_mob( int sn, int level, CHAR_DATA *ch, void *vo )
 {
     SKILLTYPE *skill = get_skilltype(sn);
     int lvl;
@@ -3819,19 +3870,21 @@ ch_ret spell_create_mob( int sn, int level, CHAR_DATA *ch, void *vo )
 	case SP_MAJOR:	 lvl = level;	break;
     }
 
-    /*
-     * Add predetermined mobiles here
-     */
-    if ( vnum == 0 )
-    {
-	return rNONE;
-    }
-
     if (!ch || !ch->in_room || !ch->game)
     {
         if ( ch )
             send_to_char("You must be in a game to create something like that.\n", ch);
         return rSPELL_FAILED;
+    }
+
+    /*
+     * Add predetermined mobiles here
+     */
+    if ( vnum <= 0 )
+    {
+	bug( "spell_create_mob: missing vnum for sn %d", sn );
+	failed_casting( skill, ch, NULL, NULL );
+	return rSPELL_FAILED;
     }
 
     if ( (mi=get_mob_index(vnum)) == NULL

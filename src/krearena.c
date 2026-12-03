@@ -412,13 +412,11 @@ void start_game(GameContext *game)
   for (g = gladiators; g; g=g->next) {
     if (g->ch == NULL)
       continue;
-    if (1==1)  {  //yea, I know this is true all the time.  Bite me.     
-      if (g->ch->in_room && BV_IS_SET(g->ch->in_room->room_flags, ROOM_ARENA)) {
-        send_to_char("\nThe floor falls out from below, dropping you in the arena.\n", g->ch);
-        char_from_room(g->ch);
-        char_to_room(g->ch, get_room_index( ARENA_START));
-        do_look(g->ch,"auto");
-      }
+    if (g->ch->in_room && BV_IS_SET(g->ch->in_room->room_flags, ROOM_ARENA)) {
+      send_to_char("\nThe floor falls out from below, dropping you in the arena.\n", g->ch);
+      char_from_room(g->ch);
+      char_to_room(g->ch, get_room_index( ARENA_START));
+      do_look(g->ch,"auto");
     }
   }
   do_game(game);
@@ -537,9 +535,9 @@ void show_jack_pot(GameContext *game)
   std::string buf3;    
   (void)game;
   buf1 = "\nLets get ready to RUMBLE!!!!!!!!\n";
-  buf2 = str_printf("%.40sThe jack pot for this arena is %.60d credits\n",
+  buf2 = str_printf("%sThe jack pot for this arena is %d credits\n",
   buf1.c_str(), arena_pot);
-  buf3 = str_printf("%.120s%.60d credits have been bet on this arena.\n",buf2.c_str(), bet_pot);
+  buf3 = str_printf("%s%d credits have been bet on this arena.\n",buf2.c_str(), bet_pot);
   to_channel(buf3,CHANNEL_ARENA,"&RArena&W",5);
                     
 }
@@ -953,7 +951,11 @@ void do_accept(CHAR_DATA *ch, char *argument)
     dch = ch->challenged;
 
     if (!dch || char_died(dch) || dch == ch || !(dch->in_room) || !(dch->name) || (dch->name[0] == '\0') || !(ch->name) || (ch->name[0] == '\0'))
+    {
+      ch->challenged = NULL;
+      send_to_char("Your challenger is no longer available.\n", ch);
       return;
+    }
       
     if ( dch->in_room == ch->in_room )
     {

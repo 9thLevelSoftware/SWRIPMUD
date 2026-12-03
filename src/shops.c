@@ -1392,11 +1392,17 @@ void do_shops( CHAR_DATA *ch, char *argument )
 
     set_char_color( AT_NOTE, ch );
     for ( shop = first_shop; shop; shop = shop->next )
+    {
 	ch_printf( ch, "Keeper: %5d Buy: %3d Sell: %3d Fix: %3d Open: %2d Close: %2d Shops: %3s Buy: %s\n",
 		shop->keeper,	   shop->profit_buy, shop->profit_sell, shop->profit_fix,
 		shop->open_hour,   shop->close_hour,
 		shop_type_to_string( shop ).c_str(),
 		bitset_to_string(shop->buy_type, o_types).c_str() );
+	if ( shop->separate_repair )
+	    ch_printf( ch, "              Repair Open: %2d Close: %2d Repair: %s\n",
+		    shop->repair_open_hour, shop->repair_close_hour,
+		    bitset_to_string( shop->repair_type, o_types ).c_str() );
+    }
     return;
 }
 
@@ -1683,6 +1689,8 @@ void fwrite_vendor( FILE *fp, CHAR_DATA *mob )
   fprintf (fp, "Owner     %s~\n", mob->owner );
   if ( str_cmp( mob->short_descr, mob->pIndexData->short_descr) )
   	fprintf( fp, "Short	    %s~\n", mob->short_descr );
+  if ( mob->description && ( !mob->pIndexData->description || str_cmp( mob->description, mob->pIndexData->description ) ) )
+  	fprintf( fp, "Description %s~\n", mob->description );
   fprintf( fp, "Position   %d\n", mob->position );
   fwrite_bitset(fp, "FlagsEx",mob->act);
 //  fprintf( fp, "Flags   %d\n",   mob->act );
@@ -1794,10 +1802,6 @@ CHAR_DATA *  fread_vendor( GameContext *game, FILE *fp )
    case 'H':
 	  KEY("Home", inroom, fread_number(fp) );
      break;
-	case 'L':
-		break;
-	case 'N':
-		break;
 	case 'O':
 		KEY ("Owner", mob->owner, fread_string (fp) );
 		break;

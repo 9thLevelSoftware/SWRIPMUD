@@ -152,10 +152,8 @@ typedef struct  cargo_data		CARGO_DATA;
 typedef struct  cargo_data_list		CARGO_DATA_LIST;
 typedef struct  planet_data		PLANET_DATA;
 typedef struct  storeroom		STOREROOM;
-typedef struct  guard_data		GUARD_DATA;
 typedef struct  space_data              SPACE_DATA;
 typedef	struct	clan_data		CLAN_DATA;
-typedef	struct	senate_data		SENATE_DATA;
 typedef struct  ship_data               SHIP_DATA;
 typedef struct  ship_mod_data           SHIP_MOD_DATA;
 typedef struct  turret_data             TURRET_DATA;
@@ -1689,26 +1687,6 @@ struct  bounty_data
     char *    poster;
 };
 
-struct guard_data
-{
-    GameContext *game = NULL;   /* Pointer to our game context */
-    GUARD_DATA * next;
-    GUARD_DATA * prev;
-    GUARD_DATA * next_on_planet;
-    GUARD_DATA * prev_on_planet;
-    CHAR_DATA  * mob;
-    ROOM_INDEX_DATA * reset_loc;
-    PLANET_DATA * planet;
-};
-
-struct  senate_data
-{
-    GameContext *game = NULL;   /* Pointer to our game context */
-    SENATE_DATA * next;
-    SENATE_DATA * prev;
-    char * 	  name;
-};
-
 struct  storeroom
 {
     GameContext *game = NULL;   /* Pointer to our game context */
@@ -1725,8 +1703,6 @@ struct  planet_data
     PLANET_DATA    * prev;
     PLANET_DATA    * next_in_system;
     PLANET_DATA    * prev_in_system;
-    GUARD_DATA     * first_guard;
-    GUARD_DATA     * last_guard;
     SPACE_DATA     * spaceobject;
     AREA_DATA      * first_area;
     AREA_DATA      * last_area;
@@ -3561,7 +3537,6 @@ struct	char_data
     int                 backup_mob;     /* reinforcements */
     sh_int              was_stunned;
     char            *   mob_clan;    /* for spec_clan_guard.. set by postguard */
-    GUARD_DATA      *   guard_data;
     sh_int              main_ability;
     ROOM_INDEX_DATA *   buzzed_home;
     ROOM_INDEX_DATA *   buzzed_from_room;
@@ -5231,18 +5206,12 @@ extern		CLAN_DATA	  *	first_clan;
 extern		CLAN_DATA	  *	last_clan;
 extern		MEMBER_LIST	  *	first_member_list;
 extern		MEMBER_LIST	  *	last_member_list;
-extern		GUARD_DATA	  *	first_guard;
-extern		GUARD_DATA	  *	last_guard;
 extern          SHIP_DATA         *     first_ship;
 extern          SHIP_DATA         *     last_ship;
 extern          SPACE_DATA        *     first_spaceobject;
 extern          SPACE_DATA        *     last_spaceobject;
 extern          PLANET_DATA       *     first_planet;
 extern          PLANET_DATA       *     last_planet;
-extern          SENATE_DATA       *     first_senator;
-extern          SENATE_DATA       *     last_senator;
-extern          BOUNTY_DATA       *     first_bounty;
-extern          BOUNTY_DATA       *     last_bounty;
 extern          BOUNTY_DATA       *     first_disintigration;
 extern          BOUNTY_DATA       *     last_disintigration;
 extern		AREA_DATA	  *	first_area;
@@ -5487,6 +5456,7 @@ DECLARE_DO_FUN( do_shiptrack    );
 DECLARE_DO_FUN(	do_clantalk	);
 DECLARE_DO_FUN(	do_allclantalk	);
 DECLARE_DO_FUN(	do_climb	);
+DECLARE_DO_FUN(	do_cloak	);
 DECLARE_DO_FUN(	do_close	);
 DECLARE_DO_FUN(	do_cmdtable	);
 DECLARE_DO_FUN( do_collectgold  );
@@ -5591,7 +5561,6 @@ DECLARE_DO_FUN(	do_look		);
 DECLARE_DO_FUN( do_lookmap );
 DECLARE_DO_FUN(	do_low_purge	);
 DECLARE_DO_FUN( do_mailroom	);
-DECLARE_DO_FUN(	do_make		);
 DECLARE_DO_FUN(	do_makeboard	);
 DECLARE_DO_FUN(	do_makeclan	);
 DECLARE_DO_FUN( do_makeship     );
@@ -6115,7 +6084,7 @@ BOUNTY_DATA  * get_disintigration   args( ( char *target ) );
 void        load_bounties   args( ( GameContext *game ) );
 void        save_bounties   args( ( GameContext *game ) );
 void        save_disintigrations   args( ( GameContext *game ) );
-void        remove_disintigration   args( ( BOUNTY_DATA *bounty ) );
+bool        remove_disintigration   args( ( BOUNTY_DATA *bounty ) );
 void	    claim_disintigration    args( ( CHAR_DATA *ch , CHAR_DATA *victim ) );
 bool        is_disintigration args( ( CHAR_DATA *victim ) );
 

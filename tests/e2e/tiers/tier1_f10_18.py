@@ -317,7 +317,7 @@ def test_t1_f10_04(ctx: E2EContext) -> None:
     imm = _login_imm(ctx)
     try:
         _safe_cmd(imm, "goto 10401")
-        _safe_cmd(imm, "rset 10401 sector 2")
+        _safe_cmd(imm, "rset 10401 sector 4")
         _safe_cmd(imm, "sset Immtest dig 100")
 
         uncovered = False
@@ -429,7 +429,7 @@ def test_t1_f10_06(ctx: E2EContext) -> None:
     imm = _login_imm(ctx)
     try:
         _safe_cmd(imm, "goto 10401")
-        _safe_cmd(imm, "rset 10401 sector 2")
+        _safe_cmd(imm, "rset 10401 sector 4")
         _safe_cmd(imm, "sset Immtest mine 100")
         _safe_cmd(imm, "sset Immtest 'first aid' 100")
 

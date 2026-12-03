@@ -588,37 +588,37 @@ void do_torture( CHAR_DATA *ch, char *argument )
     
 }
 
-void do_disguise( CHAR_DATA *ch, char *argument )
+void do_cloak( CHAR_DATA *ch, char *argument )
 {
    std::string argstr = argument;
    int chance;
-   sh_int gsn;
 
-   if ( IS_NPC(ch) )
-   return;
+   if ( IS_NPC(ch) || !ch->pcdata )
+      return;
 
-   if ( BV_IS_SET( ch->pcdata->flags, PCFLAG_NOTITLE ))
+   if ( ch->pcdata->learned[gsn_cloak] <= 0 )
+   {
+      send_to_char( "You have no idea how to do that.\n", ch );
+      return;
+   }
+
+   if ( BV_IS_SET( ch->pcdata->flags, PCFLAG_NOTITLE ) )
    {
       send_to_char( "You try but the Force resists you.\n", ch );
       return;
    }
 
-   if(ch->pcdata->learned[gsn_disguise] <= 0)
-   gsn = gsn_cloak;
-   else
-   gsn = gsn_disguise;
-
    if ( argstr.empty() )
    {
-   send_to_char( "Change your title to what?\n", ch );
-   return;
+      send_to_char( "Cloak your identity as what?\n", ch );
+      return;
    }
 
-   chance = (int) (ch->pcdata->learned[gsn]);
+   chance = (int) (ch->pcdata->learned[gsn_cloak]);
 
    if ( number_percent( ) > chance )
    {
-      send_to_char( "You try to disguise yourself but fail.\n", ch );
+      send_to_char( "You try to cloak yourself in the Force, but fail.\n", ch );
       return;
    }
 
@@ -627,7 +627,96 @@ void do_disguise( CHAR_DATA *ch, char *argument )
 
    smash_tilde( argstr );
    set_title( ch, argstr );
-   learn_from_success( ch, gsn );
+   learn_from_success( ch, gsn_cloak );
+   gmcp_evt_char_status(ch);
+   send_to_char( "Ok.\n", ch );
+}
+
+void do_disguise( CHAR_DATA *ch, char *argument )
+{
+   std::string argstr = argument;
+   std::string title;
+   OBJ_DATA *dobj = NULL;
+   int chance;
+
+   if ( IS_NPC(ch) || !ch->pcdata )
+      return;
+
+   if ( ch->pcdata->learned[gsn_disguise] <= 0 )
+   {
+      send_to_char( "You have no idea how to do that.\n", ch );
+      return;
+   }
+
+   if ( BV_IS_SET( ch->pcdata->flags, PCFLAG_NOTITLE ))
+   {
+      send_to_char( "You try but the Force resists you.\n", ch );
+      return;
+   }
+
+   dobj = get_eq_char( ch, WEAR_DISGUISE );
+   if ( dobj && dobj->item_type != ITEM_DISGUISE )
+      dobj = NULL;
+
+   if ( !dobj && !argstr.empty() )
+   {
+      OBJ_DATA *carried = get_obj_carry( ch, argstr );
+      if ( carried && carried->item_type == ITEM_DISGUISE )
+         dobj = carried;
+   }
+
+   if ( !dobj )
+   {
+      for ( OBJ_DATA *obj = ch->first_carrying; obj; obj = obj->next_content )
+      {
+         if ( obj->item_type == ITEM_DISGUISE && can_see_obj( ch, obj ) )
+         {
+            dobj = obj;
+            break;
+         }
+      }
+   }
+
+   if ( !dobj )
+   {
+      send_to_char( "You need to wear or carry a disguise to disguise yourself.\n", ch );
+      return;
+   }
+
+   if ( dobj->value[0] > 0 && dobj->value[1] <= 0 )
+   {
+      send_to_char( "That disguise is too worn out to use.\n", ch );
+      return;
+   }
+
+   if ( argstr.empty() || dobj == get_obj_carry( ch, argstr ) )
+      title = (dobj->short_descr && dobj->short_descr[0] != '\0') ? dobj->short_descr : "";
+   else
+      title = argstr;
+
+   if ( title.empty() )
+   {
+      send_to_char( "Change your title to what?\n", ch );
+      return;
+   }
+
+   chance = (int) (ch->pcdata->learned[gsn_disguise]);
+
+   if ( number_percent( ) > chance )
+   {
+      send_to_char( "You try to disguise yourself but fail.\n", ch );
+      return;
+   }
+
+   if ( dobj->value[0] > 0 && dobj->value[1] > 0 )
+      dobj->value[1]--;
+
+   if ( title.length() > 50 )
+      title = title.substr(0, 50);
+
+   smash_tilde( title );
+   set_title( ch, title );
+   learn_from_success( ch, gsn_disguise );
    gmcp_evt_char_status(ch);
    send_to_char( "Ok.\n", ch );
 }
@@ -2980,18 +3069,22 @@ void do_bind ( CHAR_DATA *ch , char *argument )
  return;
     }
 
+    if ( victim->position != POS_STUNNED )
+    {
+       send_to_char( "You will have to stun them first.\n", ch );
+       return;
+    }
+
     ch->alignment -= 10;
+    ch->alignment = URANGE( -1000, ch->alignment, 1000 );
     gmcp_evt_char_stats(ch);
     WAIT_STATE( ch, 1 * PULSE_VIOLENCE );
 
-    if ( IS_NPC(victim) || number_percent( ) > ch->pcdata->learned[gsn_bind] )
+    if ( number_percent( ) > ch->pcdata->learned[gsn_bind] )
     {
- send_to_char( "You fail.\n", ch );
- return;
+       send_to_char( "You fail.\n", ch );
+       return;
     }
-
-    if( victim->position != POS_STUNNED )    
-      return;
 
     act( AT_YELLOW, "$n binds you up!",  ch, NULL, victim, TO_VICT    );
     act( AT_YELLOW, "You bind $N up.", ch, NULL, victim, TO_CHAR    );            

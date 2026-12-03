@@ -1000,13 +1000,17 @@ ch_ret one_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
      
      }
     else if ( 
-              dt == (TYPE_HIT + WEAPON_VIBRO_BLADE )
+              (dt == (TYPE_HIT + WEAPON_VIBRO_BLADE) || dt == (TYPE_HIT + WEAPON_VIBRO_AXE))
               && wield && wield->item_type == ITEM_WEAPON 
             )
      {
      	if ( wield->value[4] < 1  )
      	{ 
-            act( AT_YELLOW, "Your vibro-blade needs recharging ...", ch, NULL, victim, TO_CHAR    );            
+            act( AT_YELLOW,
+                 dt == (TYPE_HIT + WEAPON_VIBRO_AXE)
+                     ? "Your vibro-axe needs recharging ..."
+                     : "Your vibro-blade needs recharging ...",
+                 ch, NULL, victim, TO_CHAR    );            
             dam /= 3;    	    
      	}
      }
@@ -2268,7 +2272,8 @@ else
 
     if ( IS_NPC(victim) )
     {
-    	if ( ch && !char_died(ch) && victim->pIndexData && victim->pIndexData->vnum == ch->questmob )
+    	if ( ch && !char_died(ch) && !IS_NPC(ch) && ch->questmob > 0
+    	&&   victim->pIndexData && victim->pIndexData->vnum == ch->questmob )
     	{
     	  ch->questmob = -1;
           send_to_char("&RYou have completed your quest! Return to your employer now to gain the reward!\n",ch);

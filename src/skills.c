@@ -2921,11 +2921,14 @@ void do_recall( CHAR_DATA *ch, char *argument )
     if ( ch->in_room == location )
 	return;
 
-/*    if ( BV_IS_SET(ch->in_room->room_flags, ROOM_NO_RECALL) )
+    /* ROOM_NO_RECALL does not exist in RoomFlags (mud.h); block Force recall in ROOM_NO_MAGIC for mortals. */
+    if ( get_trust(ch) < LEVEL_IMMORTAL
+    &&   ch->in_room
+    &&   BV_IS_SET(ch->in_room->room_flags, ROOM_NO_MAGIC) )
     {
 	send_to_char( "For some strange reason... nothing happens.\n", ch );
 	return;
-    }*/
+    }
 
     if ( BV_IS_SET(ch->affected_by, AFF_CURSE) )
     {
@@ -3886,6 +3889,14 @@ void do_hitall( CHAR_DATA *ch, char *argument )
 
 bool check_illegal_psteal( CHAR_DATA *ch, CHAR_DATA *victim )
 {
+    if ( !victim )
+	return TRUE;
+
+    if ( !IS_NPC(victim)
+    &&   (NOT_AUTHED(victim) || IS_IMMORTAL(victim)
+    ||    (ch && !IS_NPC(ch) && BV_IS_SET(ch->act, PLR_NICE))) )
+	return TRUE;
+
     return FALSE;
 }
 
@@ -4129,9 +4140,9 @@ void do_study( CHAR_DATA *ch, char *argument ) /* study by Absalom */
     }
 
     if ( obj->item_type != ITEM_STAFF && obj->item_type != ITEM_WAND &&
-	obj->item_type != ITEM_SCROLL )
+	obj->item_type != ITEM_SCROLL && obj->item_type != ITEM_BOOK )
     {
-	send_to_char( "You can only study scrolls, wands, and staves.\n", ch );
+	send_to_char( "You can only study books, scrolls, wands, and staves.\n", ch );
 	return;
     }
 

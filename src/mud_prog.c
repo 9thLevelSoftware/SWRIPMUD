@@ -912,20 +912,6 @@ int mprog_do_ifcheck( const std::string &ifcheck, CHAR_DATA *mob, CHAR_DATA *act
             return mprog_seval( race_table[chkchar->race].race_name, opr, rval, mob );
         }
 
-        if ( !str_cmp( chck, "council" ) || !str_cmp( chck, "senator" ) )
-        {
-            SENATE_DATA *senator;
-
-            if ( IS_NPC(chkchar) )
-                return FALSE;
-            if ( IS_IMMORTAL(chkchar) )
-                return TRUE;
-            for ( senator = first_senator; senator; senator = senator->next )
-                if ( !str_cmp( chkchar->name, senator->name ) )
-                    return TRUE;
-            return FALSE;
-        }
-
         if ( !str_cmp( chck, "clantype" ) )
         {
             if ( IS_NPC(chkchar) || !chkchar->pcdata || !chkchar->pcdata->clan )

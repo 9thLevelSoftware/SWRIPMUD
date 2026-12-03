@@ -359,7 +359,7 @@ def test_t2_f10_05(ctx: E2EContext) -> None:
         assert "Huh?" in _safe_cmd(mort, "first")
 
         _safe_cmd(imm, "goto 10401")
-        _safe_cmd(imm, "rset 10401 sector 2")
+        _safe_cmd(imm, "rset 10401 sector 4")
         _safe_cmd(imm, "sset Immtest mine 100")
         _safe_cmd(imm, "sset Immtest 'first aid' 100")
 

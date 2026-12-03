@@ -3777,7 +3777,7 @@ void do_aquest(CHAR_DATA *ch, char *argument)
           [3] %dqp........%s\n\
           [4] %dqp........%s\n\
           [5] %dqp......%s\n\
-          [6] 500qp........100,000 gold pieces\n\
+          [6] 500qp........100,000 credits\n\
           [7] %dqp........10 health points\n",
           QUEST_VALUE1, obj1->short_descr, QUEST_VALUE2, obj2->short_descr, 
           QUEST_VALUE3, obj3->short_descr, QUEST_VALUE4, obj4->short_descr, 
@@ -3870,9 +3870,9 @@ void do_aquest(CHAR_DATA *ch, char *argument)
             {
                 ch->questpoints -= 500;
                 ch->gold += 100000;
-                act(AT_MAGIC,"$N gives a pouch of gold to $n.", ch, NULL, 
+                act(AT_MAGIC,"$N gives a pouch of credits to $n.", ch, NULL, 
                   questman, TO_ROOM );
-                act(AT_MAGIC,"$N hands you a pouch of gold pieces.",   ch, NULL, 
+                act(AT_MAGIC,"$N hands you a pouch of credits.",   ch, NULL, 
                   questman, TO_CHAR );
                 return;
             }
@@ -3915,8 +3915,24 @@ void do_aquest(CHAR_DATA *ch, char *argument)
     }
     else if (!str_cmp(arg1, "request"))
     {
-
-        do_say(questman, "Quest requests are currently disabled.");
+        act(AT_PLAIN, "$n asks $N for a quest.", ch, NULL, questman, TO_ROOM);
+        act(AT_PLAIN, "You ask $N for a quest.", ch, NULL, questman, TO_CHAR);
+        if (BV_IS_SET(ch->act, PLR_QUESTOR))
+        {
+            do_say(questman, (char *)"But you're already on a quest!");
+            return;
+        }
+        if (ch->nextquest > 0)
+        {
+            std::string msg = str_printf("You're very brave, %s, but let someone else have a chance.", ch->name);
+            do_say(questman, msg.data());
+            msg = str_printf("Come back in %d %s.", ch->nextquest, ch->nextquest == 1 ? "minute" : "minutes");
+            do_say(questman, msg.data());
+            return;
+        }
+        std::string msg = str_printf("Thank you, brave %s!", ch->name);
+        do_say(questman, msg.data());
+        generate_quest(ch, questman);
         return;
     }
     else if (!str_cmp(arg1, "complete"))
@@ -3939,7 +3955,7 @@ void do_aquest(CHAR_DATA *ch, char *argument)
                   pointreward = number_range(1,5);
 
                 do_say(questman, "Congratulations on completing your quest!");
-                do_say(questman, (char*)str_printf("As a reward, I am giving you %d quest points, and %d gold.",pointreward,reward).c_str());
+                do_say(questman, (char*)str_printf("As a reward, I am giving you %d quest points, and %d credits.",pointreward,reward).c_str());
 
                 BV_REMOVE_BIT(ch->act, PLR_QUESTOR);
                 ch->questgiver = NULL;
@@ -3974,7 +3990,7 @@ void do_aquest(CHAR_DATA *ch, char *argument)
                     act(AT_PLAIN,"$n hands $p to $N.",ch, obj, questman, TO_ROOM);
 
                     do_say(questman, "Congratulations on completing your quest!");
-                    do_say(questman, (char*)str_printf("As a reward, I am giving you %d quest points, and %d gold.",pointreward,reward).c_str());
+                    do_say(questman, (char*)str_printf("As a reward, I am giving you %d quest points, and %d credits.",pointreward,reward).c_str());
 
                     BV_REMOVE_BIT(ch->act, PLR_QUESTOR);
                     ch->questgiver = NULL;
@@ -4014,162 +4030,139 @@ void do_aquest(CHAR_DATA *ch, char *argument)
 
 void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman)
 {
-    CHAR_DATA *victim;
-    MOB_INDEX_DATA *vsearch;
-    ROOM_INDEX_DATA *room;
-    OBJ_DATA *questitem;
-    char buf[MAX_STRING_LENGTH];
-    long mcounter;
-    int level_diff, mob_vnum;
-    bool noquest = FALSE;
+    if (!ch || !questman || !ch->in_room)
+        return;
 
-    /*  Randomly selects a mob from the world mob list. If you don't
-	want a mob to be selected, make sure it is immune to summon.
-	Or, you could add a new mob flag called ACT_NOQUEST. The mob
-	is selected for both mob and obj quests, even tho in the obj
-	quest the mob is not used. This is done to assure the level
-	of difficulty for the area isn't too great for the player. */
+    SPEC_FUN *questmaster_spec = spec_lookup("spec_questmaster");
+    std::vector<CHAR_DATA *> strict_candidates;
+    std::vector<CHAR_DATA *> wide_candidates;
 
-    for (mcounter = 0; mcounter < 99999; mcounter ++)
+    for (CHAR_DATA *wch = first_char; wch != NULL; wch = wch->next)
     {
-	mob_vnum = number_range(50, 32600);
+        if (!IS_NPC(wch) || char_died(wch) || wch == questman || !wch->pIndexData)
+            continue;
+        if (wch->pIndexData->pShop != NULL || wch->spec_fun == questmaster_spec)
+            continue;
+        if (BV_IS_SET(wch->act, ACT_TRAIN)
+            || BV_IS_SET(wch->act, ACT_PRACTICE)
+            || BV_IS_SET(wch->act, ACT_IMMORTAL)
+            || BV_IS_SET(wch->act, ACT_NOKILL)
+            || BV_IS_SET(wch->act, ACT_PET)
+            || BV_IS_SET(wch->act, ACT_PROTOTYPE)
+            || BV_IS_SET(wch->act, ACT_MOUNTED)
+            || wch->master != NULL)
+            continue;
+        if (!wch->in_room || !wch->in_room->area)
+            continue;
+        if (BV_IS_SET(wch->in_room->room_flags, ROOM_SAFE)
+            || BV_IS_SET(wch->in_room->room_flags, ROOM_PRIVATE)
+            || BV_IS_SET(wch->in_room->room_flags, ROOM_SOLITARY)
+            || BV_IS_SET(wch->in_room->room_flags, ROOM_PROTOTYPE)
+            || BV_IS_SET(wch->in_room->room_flags, ROOM_SPACECRAFT)
+            || BV_IS_SET(wch->in_room->room_flags, ROOM_PLR_HOME))
+            continue;
+        if (IS_SET(wch->in_room->area->flags, AFLAG_NOQUEST))
+            continue;
+        if (!wch->short_descr || wch->short_descr[0] == '\0'
+            || !wch->in_room->name || wch->in_room->name[0] == '\0'
+            || !wch->in_room->area->name || wch->in_room->area->name[0] == '\0')
+            continue;
+        if (wch->top_level < 1)
+            continue;
+        if (IS_GOOD(wch) && !BV_IS_SET(wch->act, ACT_AGGRESSIVE) && !BV_IS_SET(wch->act, ACT_META_AGGR))
+            continue;
 
-	if ( (vsearch = get_mob_index(mob_vnum) ) != NULL )
-	{
-	    level_diff = vsearch->level - ch->top_level;
-
-		/* Level differences to search for. Moongate has 350
-		   levels, so you will want to tweak these greater or
-		   less than statements for yourself. - Vassago */
-		
-
-/*
-	    if( (room = find_location( ch, vsearch->player_name )) != NULL 
-	       && room->area && IS_SET( room->area->flags, AFLAG_NOQUEST ) )
-	      noquest = TRUE;
-*/	     
-		
-            if (((level_diff > -5 && level_diff < 5)
-                || (ch->top_level > 30 && ch->top_level < 40 && vsearch->level > 30 && vsearch->level < 54)
-                || (ch->top_level > 40 && vsearch->level > 40))
-		&& IS_EVIL(vsearch)
-		&& vsearch->pShop == NULL
-    		&& !BV_IS_SET(vsearch->act,ACT_TRAIN)
-    		&& !BV_IS_SET(vsearch->act,ACT_PRACTICE)
-    		&& !BV_IS_SET(vsearch->act,ACT_IMMORTAL)
-                && qchance(35) && !noquest )
-                
-              break;
-	    
-
-		else vsearch = NULL;
-	}
+        const int level_diff = wch->top_level - ch->top_level;
+        if ((level_diff >= -5 && level_diff <= 5)
+            || (ch->top_level > 30 && ch->top_level < 40 && wch->top_level > 30 && wch->top_level < 54)
+            || (ch->top_level >= 40 && wch->top_level >= 40))
+        {
+            strict_candidates.push_back(wch);
+        }
+        else if ((level_diff >= -15 && level_diff <= 15)
+            || (ch->top_level >= 40 && wch->top_level >= 25))
+        {
+            wide_candidates.push_back(wch);
+        }
     }
 
-    if ( vsearch == NULL || ( victim = get_char_world( ch, vsearch->player_name ) ) == NULL || !IS_NPC(victim))
+    const std::vector<CHAR_DATA *> &pool = !strict_candidates.empty() ? strict_candidates : wide_candidates;
+    if (pool.empty())
     {
-	SPRINTF(buf, "I'm sorry, but I don't have any quests for you at this time.");
-	do_say(questman, buf);
-	SPRINTF(buf, "Try again later.");
-	do_say(questman, buf);
-	ch->nextquest = 5;
+        do_say(questman, (char *)"I'm sorry, but I don't have any quests for you at this time.");
+        do_say(questman, (char *)"Try again later.");
+        ch->nextquest = 5;
         return;
     }
 
-    if ( ( room = find_location( ch, victim->name) )== NULL )
-    {
-	SPRINTF(buf, "I'm sorry, but I don't have any quests for you at this time.");
-	do_say(questman, buf);
-	SPRINTF(buf, "Try again later.");
-	do_say(questman, buf);
-	ch->nextquest = 5;
-        return;
-    }
+    CHAR_DATA *victim = pool[number_range(0, static_cast<int>(pool.size()) - 1)];
+    ROOM_INDEX_DATA *room = victim->in_room;
 
-    /*  40% chance it will send the player on a 'recover item' quest. */
-
+    /* 40% chance it will send the player on a 'recover item' quest. */
     if (qchance(40))
     {
-	int objvnum = 0;
+        int objvnum = QUEST_OBJQUEST1;
+        switch (number_range(0, 4))
+        {
+            case 0: objvnum = QUEST_OBJQUEST1; break;
+            case 1: objvnum = QUEST_OBJQUEST2; break;
+            case 2: objvnum = QUEST_OBJQUEST3; break;
+            case 3: objvnum = QUEST_OBJQUEST4; break;
+            case 4: objvnum = QUEST_OBJQUEST5; break;
+        }
 
-	switch(number_range(0,4))
-	{
-	    case 0:
-	    objvnum = QUEST_OBJQUEST1;
-	    break;
+        OBJ_INDEX_DATA *obj_idx = get_obj_index(objvnum);
+        OBJ_DATA *questitem = obj_idx ? create_object(obj_idx, ch->top_level) : NULL;
+        if (questitem != NULL)
+        {
+            obj_to_room(questitem, room);
+            questitem->timer = 30;
+            ch->questobj = questitem->pIndexData->vnum;
+            ch->questmob = 0;
+            BV_SET_BIT(ch->act, PLR_QUESTOR);
+            ch->questgiver = questman;
+            ch->countdown = number_range(15, 30);
 
-	    case 1:
-	    objvnum = QUEST_OBJQUEST2;
-	    break;
-
-	    case 2:
-	    objvnum = QUEST_OBJQUEST3;
-	    break;
-
-	    case 3:
-	    objvnum = QUEST_OBJQUEST4;
-	    break;
-
-	    case 4:
-	    objvnum = QUEST_OBJQUEST5;
-	    break;
-	}
-
-        questitem = create_object( get_obj_index(objvnum), ch->top_level );
-	obj_to_room(questitem, room);
-	questitem->timer = 30;
-	ch->questobj = questitem->pIndexData->vnum;
-
-        SPRINTF(buf, "Vile pilferers have stolen %s from the treasury!",questitem->short_descr);
-	do_say(questman, buf);
-	do_say(questman, "My court wizardess, with her magic mirror, has pinpointed its location.");
-
-	/* I changed my area names so that they have just the name of the area
-	   and none of the level stuff. You may want to comment these next two
-	   lines. - Vassago */
-
-	SPRINTF(buf, "Look in the general area of %s for %s!",room->area->name, room->name);
-	do_say(questman, buf);
-	return;
+            std::string msg = str_printf("Smugglers have stolen %s from our vault!", questitem->short_descr);
+            do_say(questman, msg.data());
+            do_say(questman, (char *)"Our intelligence sensors have pinpointed its location.");
+            msg = str_printf("Look in the general area of %s for %s!", room->area->name, room->name);
+            do_say(questman, msg.data());
+            return;
+        }
     }
 
     /* Quest to kill a mob */
-
-    else 
+    switch (number_range(0, 1))
     {
-    switch(number_range(0,1))
-    {
-	case 0:
-        SPRINTF(buf, "An enemy of ours, %s, is making vile threats against my master.",victim->short_descr);
-        do_say(questman, buf);
-        SPRINTF(buf, "This threat must be eliminated!");
-        do_say(questman, buf);
-	break;
-
-	case 1:
-        SPRINTF(buf, "One of the galaxy's most heinous criminal, %s, is wandering lose!",victim->short_descr);
-	do_say(questman, buf);
-	SPRINTF(buf, "%s has murdered %d civillians, that we know of!",victim->short_descr, number_range(2,20));
-	do_say(questman, buf);
-	do_say(questman,"The penalty for this crime is death, and you are to deliver the sentence!");
-	break;
+        case 0:
+        {
+            std::string msg = str_printf("An enemy of ours, %s, is making threats against our operations.", victim->short_descr);
+            do_say(questman, msg.data());
+            do_say(questman, (char *)"This threat must be eliminated!");
+            break;
+        }
+        case 1:
+        {
+            std::string msg = str_printf("One of the galaxy's most dangerous criminals, %s, is wandering loose!", victim->short_descr);
+            do_say(questman, msg.data());
+            msg = str_printf("%s has murdered %d civilians, that we know of!", victim->short_descr, number_range(2, 20));
+            do_say(questman, msg.data());
+            do_say(questman, (char *)"The penalty for this crime is death, and you are to deliver the sentence!");
+            break;
+        }
     }
 
-    if (room->name != NULL)
-    {
-        SPRINTF(buf, "Seek %s out somewhere in the vicinity of %s!",victim->short_descr,room->name);
-        do_say(questman, buf);
+    std::string msg = str_printf("Seek %s out somewhere in the vicinity of %s!", victim->short_descr, room->name);
+    do_say(questman, msg.data());
+    msg = str_printf("That location is in the general area of %s.", room->area->name);
+    do_say(questman, msg.data());
 
-	/* I changed my area names so that they have just the name of the area
-	   and none of the level stuff. You may want to comment these next two
-	   lines. - Vassago */
-
-	SPRINTF(buf, "That location is in the general area of %s.",room->area->name);
-	do_say(questman, buf);
-    }
+    ch->questobj = 0;
     ch->questmob = victim->pIndexData->vnum;
-    }
-    return;
+    BV_SET_BIT(ch->act, PLR_QUESTOR);
+    ch->questgiver = questman;
+    ch->countdown = number_range(15, 30);
 }
 
 /* Called from update_handler() by pulse_area */

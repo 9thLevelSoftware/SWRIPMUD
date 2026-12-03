@@ -210,6 +210,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_clanbuyship" ))        return do_clanbuyship; 
 	if ( !str_cmp( name, "do_clansellship" ))        return do_clansellship; 
 	if ( !str_cmp( name, "do_climb" ))		return do_climb;
+	if ( !str_cmp( name, "do_cloak" ))		return do_cloak;
 	if ( !str_cmp( name, "do_close" ))		return do_close;
 	if ( !str_cmp( name, "do_clone" ))		return do_clone;
 	if ( !str_cmp( name, "do_closebay" ))  		return do_closebay;
@@ -366,7 +367,6 @@ DO_FUN *skill_function( const std::string& name )
 	break;
     case 'm':
 	if ( !str_cmp( name, "do_mailroom" ))		return do_mailroom;
-	if ( !str_cmp( name, "do_make" ))		return do_make;
 	if ( !str_cmp( name, "do_makeboard" ))		return do_makeboard;
 	if ( !str_cmp( name, "do_makeclan" ))		return do_makeclan;
 	if ( !str_cmp( name, "do_makeship" ))           return do_makeship;
@@ -827,6 +827,7 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_throw )     return "do_throw";
     if ( skill == do_snipe )     return "do_snipe";
     if ( skill == do_disguise )     return "do_disguise";
+    if ( skill == do_cloak )        return "do_cloak";
     if ( skill == do_mine )     return "do_mine";
     if ( skill == do_first_aid )     return "do_first_aid";
     if ( skill == do_jumpvector )     return "do_jumpvector";
@@ -1036,7 +1037,6 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_look )		return "do_look";
     if ( skill == do_low_purge )	return "do_low_purge";
     if ( skill == do_mailroom )		return "do_mailroom";
-    if ( skill == do_make )		return "do_make";
     if ( skill == do_makeboard )	return "do_makeboard";
     if ( skill == do_makeclan )		return "do_makeclan";
     if ( skill == do_makeshop )		return "do_makeshop";

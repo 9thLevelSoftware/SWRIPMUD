@@ -5610,19 +5610,6 @@ void close_area( AREA_DATA *pArea )
           rid->ship = NULL;
       }
 
-      for ( GUARD_DATA *g = first_guard; g; g = g->next )
-      {
-        if ( g->reset_loc == rid )
-          g->reset_loc = NULL;
-      }
-      for ( PLANET_DATA *planet = first_planet; planet; planet = planet->next )
-      {
-        for ( GUARD_DATA *g = planet->first_guard; g; g = g->next_on_planet )
-        {
-          if ( g->reset_loc == rid )
-            g->reset_loc = NULL;
-        }
-      }
       if ( cur_room == rid )
         cur_room = NULL;
 

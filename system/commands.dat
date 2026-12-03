@@ -4088,9 +4088,9 @@ End
 Name        stun~
 Code        do_stun
 Position    0
-Level       101
+Level       1
 Log         0
-CommandGroupEx 8 -1
+CommandGroupEx -1
 End
 
 #COMMAND
@@ -4151,9 +4151,9 @@ End
 Name        study~
 Code        do_study
 Position    0
-Level       105
+Level       1
 Log         0
-CommandGroupEx 0 -1
+CommandGroupEx -1
 End
 
 #COMMAND
@@ -4792,6 +4792,15 @@ Position    0
 Level       105
 Log         1
 CommandGroupEx 4 -1
+End
+
+#COMMAND
+Name        punch~
+Code        do_punch
+Position    7
+Level       1
+Log         0
+CommandGroupEx -1
 End
 
 

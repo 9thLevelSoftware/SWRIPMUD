@@ -2754,7 +2754,6 @@ CHAR_DATA *create_mobile( GameContext *game, MOB_INDEX_DATA *pMobIndex )
     mob->mob_clan               = STRALLOC( "" );
     mob->was_sentinel           = NULL;
     mob->plr_home               = NULL;
-    mob->guard_data             = NULL;
     
     if ( pMobIndex->ac )
       mob->armor		= pMobIndex->ac;
@@ -6265,20 +6264,7 @@ bool delete_room( ROOM_INDEX_DATA *room )
     room->first_extradesc = NULL;
     room->last_extradesc = NULL;
 
-    /* Clear room references on guards and cur_room before character relocation/extraction. */
-    for ( GUARD_DATA *g = first_guard; g; g = g->next )
-    {
-      if ( g->reset_loc == room )
-        g->reset_loc = NULL;
-    }
-    for ( PLANET_DATA *planet = first_planet; planet; planet = planet->next )
-    {
-      for ( GUARD_DATA *g = planet->first_guard; g; g = g->next_on_planet )
-      {
-        if ( g->reset_loc == room )
-          g->reset_loc = NULL;
-      }
-    }
+    /* Clear cur_room before character relocation/extraction. */
     if ( cur_room == room )
       cur_room = NULL;
 

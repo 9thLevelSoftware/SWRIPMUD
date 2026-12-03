@@ -5624,7 +5624,6 @@ CHAR_DATA* olc_mobile_clone(const CHAR_DATA* src)
     dst->editor = nullptr;
     dst->first_timer = nullptr;
     dst->last_timer = nullptr;
-    dst->guard_data = nullptr;
     dst->buzzed_home = nullptr;
     dst->buzzed_from_room = nullptr;
     dst->questgiver = nullptr;

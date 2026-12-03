@@ -38,14 +38,8 @@ CLAN_DATA * last_clan;
 MEMBER_LIST * first_member_list;
 MEMBER_LIST * last_member_list;
 
-SENATE_DATA * first_senator;
-SENATE_DATA * last_senator;
-
 PLANET_DATA * first_planet;
 PLANET_DATA * last_planet;
-
-GUARD_DATA * first_guard;
-GUARD_DATA * last_guard;
 
 /* local routines */
 void	fread_clan	args( ( CLAN_DATA *clan, FILE *fp ) );
@@ -470,6 +464,7 @@ void fread_clan( CLAN_DATA *clan, FILE *fp )
 	if ( !fMatch )
 	{
 	    bug( "Fread_clan: no match: %s", word );
+	    fread_to_eol( fp );
 	}
 	
     }
@@ -575,6 +570,7 @@ void fread_planet( PLANET_DATA *planet, FILE *fp )
 	if ( !fMatch )
 	{
 	    bug( "Fread_planet: no match: %s", word );
+	    fread_to_eol( fp );
 	}
 	
     }
@@ -760,8 +756,6 @@ bool load_planet_file( GameContext *game, const std::string& planetfile )
     planet->spaceobject = NULL ;
     planet->first_area = NULL;
     planet->last_area = NULL;
-    planet->first_guard = NULL;
-    planet->last_guard = NULL;
     
     found = FALSE;
     filename = str_printf("%s%s", PLANET_DIR, planetfile.c_str() );
@@ -912,12 +906,6 @@ void load_planets( GameContext *game )
     log_string(" Done planets " );  
     fpReserve = fopen( NULL_FILE, "r" );
     return;
-}
-
-void do_make( CHAR_DATA *ch, char *argument )
-{
-	send_to_char( "Huh?\n", ch );
-	return;
 }
 
 void do_induct( CHAR_DATA *ch, char *argument )
@@ -1697,6 +1685,24 @@ void do_showplanet( CHAR_DATA *ch, char *argument )
     			planet->name ? planet->name : "(none)",
     			planet->filename ? planet->filename : "(none)",
     			(planet->spaceobject && planet->spaceobject->name) ? planet->spaceobject->name : "None");
+    ch_printf( ch, "Governed By: %s\n",
+    			(planet->governed_by && planet->governed_by->name) ? planet->governed_by->name : "None" );
+    ch_printf( ch, "Base Value: %ld  (Current Revenue: %.0f)\n",
+    			planet->base_value, get_taxes( planet ) );
+    ch_printf( ch, "Population: %d  Pop Support: %.1f\n",
+    			planet->population, planet->pop_support );
+    ch_printf( ch, "Flags: %s\n",
+    			IS_SET( planet->flags, PLANET_NOCAPTURE ) ? "nocapture" : "none" );
+    ch_printf( ch, "Areas:" );
+    if ( !planet->first_area )
+        ch_printf( ch, " None" );
+    else
+    {
+        for ( AREA_DATA *area = planet->first_area; area; area = area->next_on_planet )
+            ch_printf( ch, " %s%s", area->filename ? area->filename : "(none)",
+                       area->next_on_planet ? "," : "" );
+    }
+    ch_printf( ch, "\n" );
     return;
 }
 
@@ -3097,6 +3103,7 @@ void do_empower ( CHAR_DATA *ch , char *argument )
         { "withdraw",    "has given you permission to withdraw clan funds.",    "Ok, they now have the ablitity to withdraw clan funds.\n" },
         { "clanbuyship", "has given you permission to buy clan ships.",         "Ok, they now have the ablitity to use clanbuyship.\n" },
         { "induct",      "has given you permission to induct new members.",     "Ok, they now have the ablitity to induct new members.\n" },
+        { "outcast",     "has given you permission to outcast members.",        "Ok, they now have the ability to outcast members.\n" },
         { "empower",     "has given you permission to empower members.",        "Ok, they now have the ablitity to empower members.\n" },
         { "salary",      "has given you permission to assign salaries.",        "Ok, they now have the ablitity to assign salaries.\n" },
         { "roster",      "has given you permission to access the roster.",      "Ok, they now have the ablitity to access the roster.\n" },
@@ -3125,6 +3132,7 @@ void do_empower ( CHAR_DATA *ch , char *argument )
       send_to_char(     "withdraw:    ability to withdraw clan funds\n", ch );
       send_to_char(     "clanbuyship: ability to buy clan ships\n", ch );    
       send_to_char(     "induct:      ability to induct new members\n", ch );    
+      send_to_char(     "outcast:     ability to outcast members\n", ch );
       send_to_char(     "empower:     ability to empower members\n", ch );
       send_to_char(     "salary:      ability to assign salaries\n", ch );    
       send_to_char(     "roster:      ability to see the full clan roster\n", ch );
@@ -3475,7 +3483,7 @@ void do_members( CHAR_DATA *ch, char *argument )
 
      if( argstr.empty() || arg1.empty() )
      {
-         send_to_char( "Do what?\n", ch );
+         send_to_char( "Syntax: members show <clan|all> | create <clan> | delete <clan>\n", ch );
          return;
      }
 
@@ -3513,6 +3521,15 @@ void do_members( CHAR_DATA *ch, char *argument )
          for( members_list = first_member_list; members_list; members_list = members_list->next )
              if( members_list->name && !str_cmp( argstr, members_list->name ) )
              {
+                 CLAN_DATA *clan = get_clan( members_list->name );
+                 if ( !clan )
+                     clan = get_clan( argstr );
+                 if ( clan && clan->filename && realm_filename_valid( clan->filename ) )
+                 {
+                     const std::string path = std::string( CLAN_DIR ) + clan->filename + ".mem";
+                     if ( unlink( path.c_str() ) != 0 && errno != ENOENT )
+                         bug( "do_members: failed to unlink %s: %s", path.c_str(), strerror( errno ) );
+                 }
                  while( members_list->first_member )
                  {
                      member = members_list->first_member;
@@ -3536,6 +3553,8 @@ void do_members( CHAR_DATA *ch, char *argument )
          send_to_char( "No such list.\n", ch );
          return;
      }
+
+     send_to_char( "Syntax: members show <clan|all> | create <clan> | delete <clan>\n", ch );
 }
 
 void save_member_list( MEMBER_LIST *members_list )
@@ -3727,16 +3746,8 @@ void update_member( CHAR_DATA *ch )
              for( member = members_list->first_member; member; member = member->next )
                  if ( member->name && ch->name && !str_cmp( member->name, ch->name ) )
                  {
-                     if( ch->pcdata->clan->clan_type == CLAN_PLAIN )
-                     {
-                         member->kills = ch->pcdata->pkills;
-                         member->deaths = ch->pcdata->clones;
-                     }
-                     else
-                     {
-                         member->kills = ch->pcdata->pkills;
-                         member->deaths = ch->pcdata->clones;
-                     }
+                     member->kills = ch->pcdata->pkills;
+                     member->deaths = ch->pcdata->clones;
                      member->plrclass = ch->main_ability;
                      member->level = ch->top_level;
                      if ( member->laston )
@@ -3756,16 +3767,8 @@ void update_member( CHAR_DATA *ch )
                  member->plrclass = ch->main_ability;
                  member->since = STRALLOC( date_str );
                  member->laston = STRALLOC( date_str );
-                 if( ch->pcdata->clan->clan_type == CLAN_PLAIN )
-                 {
-                     member->kills = ch->pcdata->pkills;
-                     member->deaths = ch->pcdata->clones;
-                 }
-                 else
-                 {
-                     member->kills = ch->pcdata->pkills;
-                     member->deaths = ch->pcdata->clones;
-                 }
+                 member->kills = ch->pcdata->pkills;
+                 member->deaths = ch->pcdata->clones;
                  LINK( member, members_list->first_member, members_list->last_member, next, prev );
                  save_member_list( members_list );
 

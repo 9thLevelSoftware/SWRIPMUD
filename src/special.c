@@ -26,25 +26,52 @@
 
 /* jails for wanted flags */
 
-#define ROOM_JAIL_MON_CALAMARI_1   21148
-#define ROOM_JAIL_MON_CALAMARI_2   21149
 #define ROOM_JAIL_CORUSCANT        9000
-#define ROOM_JAIL_ADARI        29108
-#define ROOM_JAIL_RODIA            0
-#define ROOM_JAIL_RYLOTH           0
-#define ROOM_JAIL_GAMORR           0
-#define ROOM_JAIL_TATOOINE         0
-#define ROOM_JAIL_BYSS             0
-#define ROOM_JAIL_NAL_HUTTA        0
-#define ROOM_JAIL_KASHYYYK         0
-#define ROOM_JAIL_HONOGHR          0
-#define ROOM_JAIL_ENDOR		   0
-#define ROOM_JAIL_ROCHE		   0
-#define ROOM_JAIL_AF_EL		   0
-#define ROOM_JAIL_TRANDOSH	   0
-#define ROOM_JAIL_CHAD		   0
-#define ROOM_JAIL_QUARREN_1     6931
-#define ROOM_JAIL_QUARREN_2     6932
+#define ROOM_JAIL_CORELLIA        10571
+#define ROOM_JAIL_KASHYYYK        28637
+#define ROOM_JAIL_QUARREN_1        6931
+#define ROOM_JAIL_QUARREN_2        6932
+#define ROOM_JAIL_QUARREN_3        6930
+
+static ROOM_INDEX_DATA *get_planet_jail( size_t vip )
+{
+    switch ( vip )
+    {
+        case PLANET_CORUSCANT:
+            return get_room_index( ROOM_JAIL_CORUSCANT );
+        case PLANET_CORELLIA:
+            return get_room_index( ROOM_JAIL_CORELLIA );
+        case PLANET_KASHYYYK:
+            return get_room_index( ROOM_JAIL_KASHYYYK );
+        case PLANET_MON_CALAMARI:
+        {
+            static constexpr int jail_vnums[] = {
+                ROOM_JAIL_QUARREN_1, ROOM_JAIL_QUARREN_2, ROOM_JAIL_QUARREN_3
+            };
+            ROOM_INDEX_DATA *loaded_jails[sizeof(jail_vnums) / sizeof(jail_vnums[0])];
+            int count = 0;
+            for ( int vnum : jail_vnums )
+            {
+                if ( ROOM_INDEX_DATA *room = get_room_index( vnum ) )
+                    loaded_jails[count++] = room;
+            }
+            if ( count > 0 )
+                return loaded_jails[number_range( 0, count - 1 )];
+            return nullptr;
+        }
+        default:
+            return nullptr;
+    }
+}
+
+static void fine_wanted_player( CHAR_DATA *ch, CHAR_DATA *victim )
+{
+    act( AT_ACTION, "$n fines $N an enormous amount of money.", ch, NULL, victim, TO_NOTVICT );
+    act( AT_ACTION, "$n fines you an enormous amount of money.", ch, NULL, victim, TO_VICT );
+    if ( victim->in_room && victim->in_room->area )
+        boost_economy( victim->in_room->area, victim->gold / 2 );
+    victim->gold /= 2;
+}
 
 bool  remove_obj      args( ( CHAR_DATA *ch, int iWear, bool fReplace ) );
 
@@ -138,7 +165,33 @@ char *lookup_spec( SPEC_FUN *special )
 }
 
 bool spec_questmaster( CHAR_DATA *ch )
-{ return FALSE;
+{
+    if ( !ch || !ch->in_room || !IS_AWAKE(ch) || ch->fighting )
+        return FALSE;
+
+    if ( number_bits( 5 ) != 0 )
+        return FALSE;
+
+    for ( CHAR_DATA *victim = ch->in_room->first_person; victim; victim = victim->next_in_room )
+    {
+        if ( IS_NPC(victim) || !can_see( ch, victim ) )
+            continue;
+
+        if ( victim->questmob == 0 && victim->questobj == 0 && victim->nextquest <= 0 )
+        {
+            act( AT_SAY, "$n says, 'If you are looking for work, type AQUEST REQUEST to see what needs doing.'",
+                 ch, NULL, victim, TO_VICT );
+            return TRUE;
+        }
+        if ( victim->questmob == -1 )
+        {
+            act( AT_SAY, "$n nods toward you and says, 'Ready to turn in your task? Type AQUEST COMPLETE.'",
+                 ch, NULL, victim, TO_VICT );
+            return TRUE;
+        }
+    }
+
+    return FALSE;
 }
 
 
@@ -327,7 +380,7 @@ bool spec_customs_smut( CHAR_DATA *ch )
     char       buf[MAX_STRING_LENGTH]; // needed for do_fun command
     long       ch_exp;
     
-    if ( !IS_AWAKE(ch) || ch->position == POS_FIGHTING )
+    if ( !ch || !ch->in_room || !IS_AWAKE(ch) || ch->position == POS_FIGHTING )
 	return FALSE;
 
     for ( victim = ch->in_room->first_person; victim; victim = v_next )
@@ -417,7 +470,7 @@ bool spec_customs_weapons( CHAR_DATA *ch )
     char       buf[MAX_STRING_LENGTH]; // needed for do_fun command
     long       ch_exp;
     
-    if ( !IS_AWAKE(ch) || ch->position == POS_FIGHTING )
+    if ( !ch || !ch->in_room || !IS_AWAKE(ch) || ch->position == POS_FIGHTING )
 	return FALSE;
 
     for ( victim = ch->in_room->first_person; victim; victim = v_next )
@@ -507,7 +560,7 @@ bool spec_customs_alcohol( CHAR_DATA *ch )
     int        liquid;
     long       ch_exp;
     
-    if ( !IS_AWAKE(ch) || ch->position == POS_FIGHTING )
+    if ( !ch || !ch->in_room || !IS_AWAKE(ch) || ch->position == POS_FIGHTING )
 	return FALSE;
 
     for ( victim = ch->in_room->first_person; victim; victim = v_next )
@@ -584,7 +637,7 @@ bool spec_customs_alcohol( CHAR_DATA *ch )
 	            {
 	               liquid = content->value[2];
 	               if ( liquid < 0 || liquid >= LIQ_MAX )
-	                    liquid = obj->value[2] = 0;
+	                    liquid = content->value[2] = 0;
 	               if ( liq_table[ liquid ].liq_affect[COND_DRUNK] <= 0 )
 	                    continue;
 	                ch_exp = UMIN( content->cost*10 , 
@@ -616,7 +669,7 @@ bool spec_customs_spice( CHAR_DATA *ch )
     char       buf[MAX_STRING_LENGTH]; // needed for do_fun command
     long       ch_exp;
     
-    if ( !IS_AWAKE(ch) || ch->position == POS_FIGHTING )
+    if ( !ch || !ch->in_room || !IS_AWAKE(ch) || ch->position == POS_FIGHTING )
 	return FALSE;
 
     for ( victim = ch->in_room->first_person; victim; victim = v_next )
@@ -723,43 +776,21 @@ bool spec_police( CHAR_DATA *ch )
               SPRINTF( buf , "Hey you're wanted on %s!", get_flag_name(planet_flags, vip, PLANET_MAX) );
                   do_say( ch , buf );                 
               BV_REMOVE_BIT( victim->pcdata->wanted_flags , vip ); 	                   
-              if ( ch->top_level >= victim->top_level ) 
+              if ( ch->top_level >= victim->top_level )
                  multi_hit( ch, victim, TYPE_UNDEFINED );
-              else if( vip == PLANET_ADARI )
-                 jail = get_room_index( ROOM_JAIL_ADARI );
-              else if( vip == PLANET_MON_CALAMARI )
-                switch ( number_range(1,4) )
-                {
-                  case 1:
-                   jail = get_room_index( ROOM_JAIL_MON_CALAMARI_1 );
-                   break;
-                  case 2:
-                   jail = get_room_index( ROOM_JAIL_MON_CALAMARI_2 );
-                   break;
-                  case 3:
-                   jail = get_room_index( ROOM_JAIL_QUARREN_2 );
-                   break;
-                  case 4:
-                   jail = get_room_index( ROOM_JAIL_QUARREN_1 );
-                   break;
-                }
               else
-              {    
-                 act( AT_ACTION, "$n fines $N an enormous amount of money.", ch, NULL, victim, TO_NOTVICT );
-    	         act( AT_ACTION, "$n fines you an enourmous amount of money.",   ch, NULL, victim, TO_VICT    );
-    	         if( victim->in_room && victim->in_room->area )
-    	           boost_economy( victim->in_room->area, (victim->gold)/2 );
-    	         victim->gold /= 2;
-              }
-                 
-              if ( jail )
               {
-                BV_REMOVE_BIT( victim->pcdata->wanted_flags , vip ); 	                     
-                act( AT_ACTION, "$n ushers $N off to jail.", ch, NULL, victim, TO_NOTVICT );
-    	        act( AT_ACTION, "$n escorts you to jail.",   ch, NULL, victim, TO_VICT    );
-    	        char_from_room( victim );
-    	        char_to_room( victim , jail );
-    	      } 
+                 jail = get_planet_jail( vip );
+                 if ( jail )
+                 {
+                    act( AT_ACTION, "$n ushers $N off to jail.", ch, NULL, victim, TO_NOTVICT );
+                    act( AT_ACTION, "$n escorts you to jail.", ch, NULL, victim, TO_VICT );
+                    char_from_room( victim );
+                    char_to_room( victim, jail );
+                 }
+                 else
+                    fine_wanted_player( ch, victim );
+              }
               return TRUE;         
           }
     
@@ -868,12 +899,8 @@ bool spec_police_fine( CHAR_DATA *ch )
           if ( BV_IS_SET ( ch->vip_flags , vip ) &&  BV_IS_SET( victim->pcdata->wanted_flags , vip) ) 
           {
               SPRINTF( buf , "Hey you're wanted on %s!", get_flag_name(planet_flags, vip, PLANET_MAX) );
-                  do_say( ch , buf );
-              act( AT_ACTION, "$n fines $N an enormous amount of money.", ch, NULL, victim, TO_NOTVICT );
-    	      act( AT_ACTION, "$n fines you an enourmous amount of money.",   ch, NULL, victim, TO_VICT    );
-    	         if( victim->in_room && victim->in_room->area )
-    	           boost_economy( victim->in_room->area, (victim->gold)/2 );
-    	      victim->gold /= 2;
+              do_say( ch , buf );
+              fine_wanted_player( ch, victim );
     	      BV_REMOVE_BIT( victim->pcdata->wanted_flags , vip ); 	                   
               return TRUE;         
           }
@@ -902,35 +929,7 @@ bool spec_police_jail( CHAR_DATA *ch )
             if ( !BV_IS_SET(ch->vip_flags, vip) || !BV_IS_SET(victim->pcdata->wanted_flags, vip) )
                 continue;
 
-            ROOM_INDEX_DATA *jail = nullptr;
-            switch ( vip )
-            {
-                case PLANET_ADARI:
-                    jail = get_room_index( ROOM_JAIL_ADARI );
-                    break;
-                case PLANET_CORUSCANT:
-                    jail = get_room_index( ROOM_JAIL_CORUSCANT );
-                    break;
-                case PLANET_MON_CALAMARI:
-                {
-                    constexpr int jail_vnums[] = {
-                        ROOM_JAIL_MON_CALAMARI_1, ROOM_JAIL_MON_CALAMARI_2,
-                        ROOM_JAIL_QUARREN_1, ROOM_JAIL_QUARREN_2
-                    };
-                    ROOM_INDEX_DATA *loaded_jails[sizeof(jail_vnums) / sizeof(jail_vnums[0])];
-                    int count = 0;
-                    for ( int vnum : jail_vnums )
-                    {
-                        if ( ROOM_INDEX_DATA *room = get_room_index( vnum ) )
-                            loaded_jails[count++] = room;
-                    }
-                    if ( count > 0 )
-                        jail = loaded_jails[number_range(0, count - 1)];
-                    break;
-                }
-            }
-            if ( !jail )
-                continue;
+            ROOM_INDEX_DATA *jail = get_planet_jail( vip );
 
             char buf[MAX_STRING_LENGTH];
             SPRINTF( buf, "Hey you're wanted on %s!", get_flag_name(planet_flags, vip, PLANET_MAX) );
@@ -940,10 +939,15 @@ bool spec_police_jail( CHAR_DATA *ch )
                 return TRUE;
 
             BV_REMOVE_BIT( victim->pcdata->wanted_flags, vip );
-            act( AT_ACTION, "$n ushers $N off to jail.", ch, NULL, victim, TO_NOTVICT );
-            act( AT_ACTION, "$n escorts you to jail.", ch, NULL, victim, TO_VICT );
-            char_from_room( victim );
-            char_to_room( victim, jail );
+            if ( jail )
+            {
+                act( AT_ACTION, "$n ushers $N off to jail.", ch, NULL, victim, TO_NOTVICT );
+                act( AT_ACTION, "$n escorts you to jail.", ch, NULL, victim, TO_VICT );
+                char_from_room( victim );
+                char_to_room( victim, jail );
+            }
+            else
+                fine_wanted_player( ch, victim );
             return TRUE;
         }
     }

@@ -36,8 +36,6 @@
 #include "mud.h"
 
 
-BOUNTY_DATA * first_bounty;
-BOUNTY_DATA * last_bounty;
 BOUNTY_DATA * first_disintigration;
 BOUNTY_DATA * last_disintigration;
 
@@ -245,6 +243,8 @@ static bool is_bounty_hunter( const CHAR_DATA *ch )
 {
     if (!ch || IS_NPC(ch) || !ch->pcdata || !ch->pcdata->clan)
         return false;
+    if (ch->pcdata->clan->clan_type == CLAN_GUILD)
+        return true;
     const char *name = ch->pcdata->clan->name;
     return name && (!str_cmp(name, "the hunters guild")
         || !str_cmp(name, "The Bounty Hunter's Guild") || !str_cmp(name, "the assassins guild"));
@@ -463,16 +463,20 @@ void do_addbounty( CHAR_DATA *ch, char *argument )
     post_bounty(ch, victim, amount);
 }
 
-void remove_disintigration( BOUNTY_DATA *bounty )
+bool remove_disintigration( BOUNTY_DATA *bounty )
 {
     if (!bounty)
-        return;
-    std::string target = bounty->target;
+        return false;
+    std::string target = bounty->target ? bounty->target : "";
     if (!recover_bounty_transaction())
-        return;
+        return false;
     bounty = get_disintigration(target.data());
     if (bounty && save_disintigrations(bounty))
+    {
         free_bounty(bounty);
+        return true;
+    }
+    return false;
 }
 
 void claim_disintigration( CHAR_DATA *ch, CHAR_DATA *victim )
@@ -527,17 +531,32 @@ void claim_disintigration( CHAR_DATA *ch, CHAR_DATA *victim )
         BV_SET_BIT(ch->act, PLR_KILLER);
 }
 
-void do_rembounty(  CHAR_DATA *ch, char *argument )
+void do_rembounty( CHAR_DATA *ch, char *argument )
 {
+  std::string arg;
+  one_argument(argument ? argument : "", arg);
+  if (arg.empty())
+  {
+    send_to_char("Usage: rembounty <target>\n", ch);
+    return;
+  }
+
   if (!recover_bounty_transaction())
   {
     send_to_char("Bounty records are awaiting recovery. Please try again later.\n", ch);
     return;
   }
-  BOUNTY_DATA *bounty = get_disintigration( argument );
-  
-  if ( bounty != NULL )
-    remove_disintigration(bounty);
-  return;
 
-}  
+  BOUNTY_DATA *bounty = get_disintigration(arg.data());
+  if (!bounty)
+  {
+    ch_printf(ch, "No bounty was found on %s.\n", arg.c_str());
+    return;
+  }
+
+  const std::string target = bounty->target ? bounty->target : arg;
+  if (remove_disintigration(bounty))
+    ch_printf(ch, "Bounty on %s has been removed.\n", target.c_str());
+  else
+    send_to_char("Unable to update bounty records. Please try again later.\n", ch);
+}
