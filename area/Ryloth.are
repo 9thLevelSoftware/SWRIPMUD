@@ -20,7 +20,7 @@ a twi'lek~
 A twi'lek works hard refining ryll here.
 ~
 ~
-1073741827 512 0 Z
+3 512 0 Z
 104 0 -160 21d10+1050 10d4+2
 0 0
 8 8 0
@@ -35,7 +35,7 @@ a twi'lek~
 A twi'lek sells hardware equipment while he works.
 ~
 ~
-1107296259 512 0 Z
+33554435 512 0 Z
 104 0 -160 21d10+1050 10d4+2
 0 0
 8 8 0
@@ -50,7 +50,7 @@ a twi'lek~
 A twi'lek is here to help develop your abilities
 ~
 ~
-1073742339 512 0 Z
+515 512 0 Z
 104 0 -160 21d10+1050 10d4+2
 0 0
 8 8 0
@@ -65,7 +65,7 @@ a twi'lek~
 A twi'lek goes through the trash, preparing for compaction.
 ~
 ~
-1073741827 512 0 Z
+3 512 0 Z
 104 0 -160 21d10+1050 10d4+2
 0 0
 8 8 0
@@ -91,7 +91,7 @@ Koh'shak~
 Koh'shak, starport master
 ~
 ~
-1073741825 0 0 Z
+1 0 0 Z
 95 0 -137 19d10+950 9d4+2
 0 0
 8 8 0
@@ -113,26 +113,8 @@ mpat 10299 mppurge
 say There. I must go call off the bounty I set on him. 
 mpecho Koh'shak walks a little ways off and gets out his comlink. 
 endif 
-if rand(0)
-smile $n
-say My customer was wondering if you would get
-these.
-say Good job!
-mpwithdraw 250000
-give 250000 credits $n
-drop 250000 credits
-endif
 mpat 10299 drop all
 mpat 10299 mppurge
-~
-> speech_prog p queen~
-say I had an odd customer in here the other day.
-emote shakes her head.
-say They asked if I could acquire the queens jewels.
-emote blinks.
-say You're not going to believe which queen.
-say The Queen Mother of Hapes! Ha!
-say I'd pay anyone who got them enormously though.
 ~
 |
 #889
@@ -141,7 +123,7 @@ a newly created A Twi'lek Merchant~
 A Twi'lek Merchant
 ~
 ~
-1107296257 0 0 Z
+33554433 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -156,7 +138,7 @@ A Twi'lek Cop~
 A Twi'lek Peace Official is protecting the innocent.
 ~
 ~
-1073741825 0 0 Z
+1 0 0 Z
 24 0 40 4d10+240 2d4+2
 0 0
 8 8 0
@@ -165,9 +147,6 @@ A Twi'lek Peace Official is protecting the innocent.
 0 0 0 0 5 5 0
 4 4 0 0 2048 0 0 0
 4 0 0 0 0 0 0 0
-> fight_prog 100~
-~
-|
 #891
 twi'lek twilek citizen~
 Twi'lek Male~
@@ -192,7 +171,7 @@ Kookab'urra~
 Kookab'urra is selling comlinks
 ~
 ~
-1107296259 0 0 Z
+33554435 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -207,7 +186,7 @@ Sal'mara the Vendor~
 Sal'mara is here looking to unload some shields
 ~
 ~
-1107296257 0 0 Z
+33554433 0 0 Z
 65 0 -62 13d10+650 6d4+2
 0 0
 8 8 0
@@ -393,7 +372,7 @@ Gira'haad is a weathered Twi'lek female.  You can tell she has been running
 this cantina for a long time and is fed up with the everyday scum that
 comes here. What keeps that lovely smile on her face?
 ~
-1107296259 0 0 Z
+33554435 0 0 Z
 70 0 -75 14d10+700 7d4+2
 0 0
 8 8 2
@@ -416,7 +395,7 @@ say Hello there, $n.  Can I get you something?  Some alcohol perhaps?
 mpechoat $n Is that Ryll in her cloak pocket?
 ~
 > act_prog gives~
-if rand(0)
+if ovnuminv(2100) >= 1
 'Ah, my special Ry...um, Ale.
 giggle
 mpwithdraw 5000
@@ -424,7 +403,6 @@ give 5000 credits $n
 mpgain $n 5 100000
 mpat 10299 drop all
 mpat 10299 mppurge
-mpechoat $n &gThe Bitch forgot to pay you!
 endif
 ~
 |
@@ -456,24 +434,31 @@ A Super-Advanced Battery~
 65 8192 1
 250 0 0 0
 1 350 35
+#2100
+special ryll ale~
+a bottle of special Ryll ale~
+A bottle of special Ryll ale sits here.~
+~
+17 0 16385
+2 2 2 0
+2 100 10
 #0
 
 
 #ROOMS
 #800
 Kala'uun Spaceport Landing Pad~
+A weathered rockcrete landing pad set beneath the craggy cliffs of Kala'uun Spaceport.
 ~
 0 48 1
 D3
 ~
 ~
 0 -1 801
-> rand_prog 100~
-~
-|
 S
 #801
 In the heart of Kala'uun Spaceport~
+The busy hub of Kala'uun Spaceport, where Twi'lek dockworkers haul cargo between subterranean bays.
 ~
 0 0 1
 D0
@@ -491,6 +476,7 @@ D3
 S
 #802
 Gira'haad Cantina.~
+Dimly lit tables and spice-scented smoke fill Gira'haad Cantina as off-worlders trade quiet rumors.
 ~
 0 8 1
 D0
@@ -505,9 +491,6 @@ D3
 ~
 ~
 0 -1 803
-> rand_prog 100~
-~
-|
 S
 #803
 A cramped booth~
@@ -529,6 +512,7 @@ mpechoat $n &gA Small Cock-a-Roach skitters past your boot...
 S
 #804
 Gira'haad's Counter~
+Behind a scratched durasteel bar counter, bottles of Corellian spirits and local Ryll ale gleam under glowlamps.
 ~
 0 8 1
 D2
@@ -546,6 +530,7 @@ mpechoat $n &gThe hustle and bustle of the bar gets a bit louder...
 S
 #805
 Entrance to Kala'uun~
+A broad carved archway marks the entrance into the subterranean city of Kala'uun.
 ~
 0 0 1
 D1
@@ -563,6 +548,7 @@ D3
 S
 #806
 Nuntav'ara Street~
+Carved stone storefronts and flickering neon signs line Nuntav'ara Street.
 ~
 0 0 1
 D0
@@ -573,12 +559,10 @@ D9
 ~
 ~
 0 -1 807
-> rand_prog 100~
-~
-|
 S
 #807
 Nuntav'ara Street~
+Foot traffic winds along Nuntav'ara Street past food stalls and merchant alcoves.
 ~
 0 0 1
 D1
@@ -596,6 +580,7 @@ D9
 S
 #808
 Nuntav'ara Street~
+Stone colonnades flank Nuntav'ara Street, leading toward the financial quarter and city clinics.
 ~
 0 0 1
 D2
@@ -610,9 +595,6 @@ D6
 ~
 ~
 0 -1 807
-> rand_prog 100~
-~
-|
 S
 #809
 Ryloth Planetary Bank~
@@ -629,8 +611,6 @@ D0
 ~
 ~
 0 -1 808
-> all_greet_prog 0~
-~
 > all_greet_prog 100~
 mpechoat $n The Fat Banker snickers under his breath.
 mpechoat $n The Fat Banker says, "Hello, there.  Just give all your credits
@@ -645,6 +625,7 @@ mpecho &gThe clanging of exchanged credits fills the room...
 S
 #810
 Nuntav'ara Street~
+The western stretch of Nuntav'ara Street narrows between weathered cavern walls and dimly lit alleys.
 ~
 0 0 1
 D0
@@ -659,12 +640,10 @@ D7
 ~
 ~
 0 -1 813
-> rand_prog 100~
-~
-|
 S
 #811
 Fal'vira Ryll Clinic~
+Shelves of Ryll salves and treatment tables line Fal'vira's quiet subterranean clinic.
 ~
 0 8 1
 D2
@@ -713,18 +692,17 @@ mpechoat $n &gAn unidentified rodent skitters by your feet...
 S
 #814
 A Dead End~
+Jagged cavern rock closes off this dead-end alley, far from the bustle of the main street.
 ~
 0 1 1
 D8
 ~
 ~
 0 -1 813
-> rand_prog 100~
-~
-|
 S
 #815
 Tam'arr Food Bar.~
+A modest food counter serving steaming bowls of Ryloth stew and roasted cave-fungi.
 ~
 0 0 1
 D3
@@ -734,14 +712,13 @@ D3
 S
 #816
 Malachu Market~
+An open subterranean plaza centered around a small stone fountain fed by underground springs.
 ~
 0 4 1
 D1
 ~
 ~
 0 -1 805
-> rand_prog 100~
-~
 > rand_prog 100~
 mpechoat $n &bWater rises from the plaza fountain blasting 50 meters in the
 mpechoat $n &bair and falling back down into the tiny pool...
@@ -750,6 +727,7 @@ mpechoat $n &bair and falling back down into the tiny pool...
 S
 #817
 The Komlinks of Kookab'urra~
+Racks of short-range comlinks, transceivers, and spare antennas clutter Kookab'urra's stall.
 ~
 0 4 1
 D3
@@ -759,6 +737,7 @@ D3
 S
 #818
 Power Cell Kiosk~
+Stacks of power cells and energy packs sit neatly behind a reinforced kiosk counter.
 ~
 0 4 1
 D3
@@ -769,12 +748,10 @@ D10
 ~
 spice~
 526336 -1 820
-> rand_prog 100~
-~
-|
 S
 #819
 Sal'mara Shields.~
+Personal energy shields and reinforced armor plates hang from racks along Sal'mara's shop walls.
 ~
 0 4 1
 D3
@@ -784,15 +761,13 @@ D3
 S
 #820
 A Raw Ryll Depository.~
+Heavy durasteel lockers and spice crates crowd this dimly lit Ryll depository.
 ~
 0 4 1
 D8
 ~
 ~
 0 -1 818
-> rand_prog 100~
-~
-|
 S
 #821
 Kala'uun Hostel.~
@@ -838,9 +813,6 @@ D7
 ~
 ~
 0 -1 824
-> rand_prog 100~
-~
-|
 S
 #823
 Kala'uun Starport : Landing Bay~
@@ -881,9 +853,6 @@ D9
 ~
 ~
 0 -1 823
-> rand_prog 100~
-~
-|
 S
 #825
 Kala'uun Starport : Warren Entrance~
@@ -931,8 +900,6 @@ D5
 ~
 ~
 0 -1 825
-> rand_prog 100~
-~
 > entry_prog 100~
 if isimmort($n)
 else
@@ -974,9 +941,6 @@ D2
 ~
 ~
 0 -1 829
-> rand_prog 100~
-~
-|
 S
 #829
 Kala'uun Starport : Warrens~
@@ -1021,7 +985,7 @@ Kala'uun Starport : Warrens~
 Hollowed out of stone, the hallway is lighted by glowrods attached to the
 ceiling.
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1044,7 +1008,7 @@ Kala'uun Starport : Warrens~
 Hollowed out of stone, the hallway is lighted by glowrods attached to the
 ceiling.
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1067,7 +1031,7 @@ Kala'uun Starport : Warrens~
 Hollowed out of stone, the hallway is lighted by glowrods attached to the
 ceiling.
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1087,8 +1051,9 @@ D3
 S
 #834
 An Empty Warren~
+A quiet, unoccupied Twi'lek clan warren carved deep into the cavern stone.
 ~
-0 1084227584 1
+0 10485760 1
 D0
 ~
 ~
@@ -1096,8 +1061,9 @@ D0
 S
 #835
 An Empty Apartment~
+A spare, modestly furnished subterranean apartment awaiting a tenant.
 ~
-0 1084227584 1
+0 10485760 1
 D1
 ~
 ~
@@ -1109,8 +1075,9 @@ D3
 S
 #836
 An Empty Warren~
+A quiet, unoccupied Twi'lek clan warren carved deep into the cavern stone.
 ~
-0 1084227584 1
+0 10485760 1
 D1
 ~
 ~
@@ -1122,8 +1089,9 @@ D3
 S
 #837
 An Empty Apartment~
+A spare, modestly furnished subterranean apartment awaiting a tenant.
 ~
-0 1084227584 1
+0 10485760 1
 D1
 ~
 ~
@@ -1135,8 +1103,9 @@ D3
 S
 #838
 An Empty Warren~
+A quiet, unoccupied Twi'lek clan warren carved deep into the cavern stone.
 ~
-0 1084227584 1
+0 10485760 1
 D1
 ~
 ~
@@ -1148,8 +1117,9 @@ D3
 S
 #839
 An Empty Warren~
+A quiet, unoccupied Twi'lek clan warren carved deep into the cavern stone.
 ~
-0 1084227584 1
+0 10485760 1
 D1
 ~
 ~
@@ -1161,8 +1131,9 @@ D3
 S
 #840
 An Empty Warren~
+A quiet, unoccupied Twi'lek clan warren carved deep into the cavern stone.
 ~
-0 1084227584 1
+0 10485760 1
 D1
 ~
 ~
@@ -1170,8 +1141,9 @@ D1
 S
 #841
 An Empty Warren~
+A quiet, unoccupied Twi'lek clan warren carved deep into the cavern stone.
 ~
-0 1084227584 1
+0 10485760 1
 D1
 ~
 ~
@@ -1179,8 +1151,9 @@ D1
 S
 #842
 Butcher~
+Slabs of cured meat and hanging cleavers line the walls of this subterranean butcher shop.
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1192,8 +1165,9 @@ D1
 S
 #843
 Meat Locker~
+Chilled air pours from cooling vents inside this stone-walled meat locker.
 ~
-0 1073741824 1
+0 0 1
 D2
 ~
 ~
@@ -1204,7 +1178,7 @@ Kala'uun Starport : Warrens~
 Hollowed out of stone, the hallway is lighted by glowrods attached to the
 ceiling. 
 ~
-0 1073741828 1
+0 4 1
 D1
 ~
 ~
@@ -1219,7 +1193,7 @@ Kala'uun Starport : Warrens~
 Hollowed out of stone, the hallway is lighted by glowrods attached to the
 ceiling. 
 ~
-0 1073741828 1
+0 4 1
 D2
 ~
 ~
@@ -1234,7 +1208,7 @@ Kala'uun Starport : Warrens~
 Hollowed out of stone, the hallway is lighted by glowrods attached to the
 ceiling. 
 ~
-0 1073741828 1
+0 4 1
 D0
 ~
 ~
@@ -1253,7 +1227,7 @@ Kala'uun Starport : Warrens~
 Hollowed out of stone, the hallway is lighted by glowrods attached to the
 ceiling. 
 ~
-0 1073741828 1
+0 4 1
 D0
 ~
 ~
@@ -1272,7 +1246,7 @@ Kala'uun Starport : Warrens~
 Hollowed out of stone, the hallway is lighted by glowrods attached to the
 ceiling. 
 ~
-0 1073741828 1
+0 4 1
 D0
 ~
 ~
@@ -1291,7 +1265,7 @@ Kala'uun Starport : Warrens~
 Hollowed out of stone, the hallway is lighted by glowrods attached to the
 ceiling. 
 ~
-0 1073741828 1
+0 4 1
 D0
 ~
 ~
@@ -1308,7 +1282,7 @@ the hallway is lighted by glowrods attached to the ceiling. Thousands of
 twi'leks move in and out of this area, where things are built and pieces
 of hardware are sold.
 ~
-0 1073741828 1
+0 4 1
 D0
 ~
 ~
@@ -1329,7 +1303,7 @@ the hallway is lighted by glowrods attached to the ceiling. Thousands of
 twi'leks move in and out of this area, where things are built and pieces
 of hardware are sold.
 ~
-0 1073741828 1
+0 4 1
 D1
 ~
 ~
@@ -1345,8 +1319,9 @@ D3
 S
 #852
 Workshop~
+Armor benches, welding torches, and diagnostic tools fill this busy repair workshop.
 ~
-0 1140850692 1
+0 67108868 1
 D1
 ~
 ~
@@ -1358,8 +1333,9 @@ D3
 S
 #853
 Hardware~
+Shelves of survival gear, glowrods, and tools line the walls of this hardware shop.
 ~
-0 1140850692 1
+0 67108868 1
 D1
 ~
 ~
@@ -1367,8 +1343,9 @@ D1
 S
 #854
 A Dark Tunnel~
+A narrow, unlit mining tunnel cut rough through the jagged rock beneath Kala'uun.
 ~
-0 1073741829 1
+0 5 1
 D0
 ~
 ~
@@ -1380,8 +1357,9 @@ D4
 S
 #855
 A Dark Tunnel~
+A narrow, unlit mining tunnel cut rough through the jagged rock beneath Kala'uun.
 ~
-0 1073741829 1
+0 5 1
 D0
 ~
 ~
@@ -1393,8 +1371,9 @@ D2
 S
 #856
 A Dark Tunnel~
+A narrow, unlit mining tunnel cut rough through the jagged rock beneath Kala'uun.
 ~
-0 1073741829 1
+0 5 1
 D0
 ~
 ~
@@ -1406,8 +1385,9 @@ D2
 S
 #857
 A Dark Tunnel~
+A narrow, unlit mining tunnel cut rough through the jagged rock beneath Kala'uun.
 ~
-0 1073741829 1
+0 5 1
 D0
 ~
 ~
@@ -1419,8 +1399,9 @@ D2
 S
 #858
 A Dark Tunnel~
+A narrow, unlit mining tunnel cut rough through the jagged rock beneath Kala'uun.
 ~
-0 1073741829 1
+0 5 1
 D0
 ~
 ~
@@ -1432,8 +1413,9 @@ D2
 S
 #859
 A Dark Tunnel~
+A narrow, unlit mining tunnel cut rough through the jagged rock beneath Kala'uun.
 ~
-0 1073741829 1
+0 5 1
 D2
 ~
 ~
@@ -1445,8 +1427,9 @@ Mines~
 S
 #860
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1073741829 1
+0 5 1
 D1
 ~
 ~
@@ -1462,8 +1445,9 @@ D3
 S
 #861
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1073741829 1
+0 5 1
 D1
 ~
 ~
@@ -1479,8 +1463,9 @@ D5
 S
 #862
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1107296261 1
+0 33554437 1
 D3
 ~
 ~
@@ -1488,8 +1473,9 @@ D3
 S
 #863
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1073741829 1
+0 5 1
 D1
 ~
 ~
@@ -1505,8 +1491,9 @@ D5
 S
 #864
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1107296261 1
+0 33554437 1
 D1
 ~
 ~
@@ -1514,8 +1501,9 @@ D1
 S
 #865
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1073741829 1
+0 5 1
 D1
 ~
 ~
@@ -1531,8 +1519,9 @@ D5
 S
 #866
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1073741829 1
+0 5 1
 D3
 ~
 ~
@@ -1540,8 +1529,9 @@ D3
 S
 #867
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1073741829 1
+0 5 1
 D3
 ~
 ~
@@ -1557,8 +1547,9 @@ D5
 S
 #868
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1073741829 1
+0 5 1
 D1
 ~
 ~
@@ -1566,8 +1557,9 @@ D1
 S
 #869
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1073741829 1
+0 5 1
 D1
 ~
 ~
@@ -1575,8 +1567,9 @@ D1
 S
 #870
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1073741829 1
+0 5 1
 D1
 ~
 ~
@@ -1592,8 +1585,9 @@ D4
 S
 #871
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1073741829 1
+0 5 1
 D1
 ~
 ~
@@ -1605,8 +1599,9 @@ D3
 S
 #872
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1073741829 1
+0 5 1
 D1
 ~
 ~
@@ -1622,8 +1617,9 @@ D4
 S
 #873
 Ryll Mines~
+Veins of raw, luminescent Ryll shimmer faintly along the rough-hewn cavern walls of the mines.
 ~
-0 1073741829 1
+0 5 1
 D3
 ~
 ~
@@ -1632,7 +1628,7 @@ S
 #874
 Floating in a void~
 ~
-0 1073741829 1
+0 5 1
 S
 #875
 Kala'uun Starport : Academy~
@@ -1640,7 +1636,7 @@ The stair case you climb brings you to a hallway. Hollowed out of stone,
 the hallway is lighted by glowrods attached to the ceiling. Twi'leks come
 here to train before going out into the world. 
 ~
-0 1073741828 1
+0 4 1
 D0
 ~
 ~
@@ -1656,7 +1652,7 @@ The stair case you climb brings you to a hallway. Hollowed out of stone,
 the hallway is lighted by glowrods attached to the ceiling. Twi'leks come
 here to train before going out into the world. 
 ~
-0 1073741828 1
+0 4 1
 D1
 ~
 ~
@@ -1672,8 +1668,9 @@ D3
 S
 #877
 Kala'uun Starport : Academy Training~
+Training mats and sparring holo-terminals occupy this quiet chamber off the starport.
 ~
-0 1073741828 1
+0 4 1
 D1
 ~
 ~
@@ -1681,8 +1678,9 @@ D1
 S
 #878
 Kala'uun Starport : Combat Skills~
+Weapon racks and combat telemetry displays line this subterranean training hall.
 ~
-0 1073741828 1
+0 4 1
 D3
 ~
 ~
@@ -1690,8 +1688,9 @@ D3
 S
 #879
 Compactor~
+Heavy hydraulic walls groan inside this refuse compactor chamber beneath the starport.
 ~
-0 1073741828 1
+0 4 1
 D3
 ~
 ~
@@ -1703,7 +1702,7 @@ The hostel commons is simply an area where travelers can get food and drink
 for cheap prices. It is small and crowded with tables.  A fireplace sits
 near the bar, and a bartender waits on your order. 
 ~
-0 1073741828 1
+0 4 1
 D2
 ~
 ~
@@ -1718,7 +1717,7 @@ Hostel Room~
 Small and cramped, the room will fit a family of 4 in 2 beds, with little
 space to spare.
 ~
-0 1082130436 1
+0 8388612 1
 D0
 ~
 ~
@@ -1729,7 +1728,7 @@ Hostel Room~
 Small and cramped, the room will fit a family of 4 in 2 beds, with little
 space to spare. 
 ~
-0 1082130436 1
+0 8388612 1
 D0
 ~
 ~
@@ -1738,57 +1737,57 @@ S
 #883
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #884
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #885
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #886
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #887
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #888
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #889
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #890
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #891
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #892
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #893
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #894
 Floating in a void~
@@ -1798,22 +1797,22 @@ S
 #895
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #896
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #897
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #898
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #0
 
@@ -1860,6 +1859,7 @@ G 1 302 1
 M 1 889 1 818
 G 1 900 1
 G 1 32234 1
+G 1 2100 1
 M 1 892 1 817
 G 1 32229 1
 G 1 10424 1

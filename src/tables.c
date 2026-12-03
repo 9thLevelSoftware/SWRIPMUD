@@ -20,8 +20,10 @@
 
 #include <time.h>
 #include <cstdlib>
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include "mud.h"
 
 
@@ -38,13 +40,6 @@
 				}
 
 
-/* global variables */
-int top_sn;
-int top_herb;
-
-SKILLTYPE *		skill_table	[MAX_SKILL];
-SKILLTYPE *		herb_table	[MAX_HERB];
-
 //char * const skill_tname[] = { "unknown", "Spell", "Skill", "Weapon", "Tongue", "Herb" };
 const flag_name  skill_tname [] =
 {
@@ -54,91 +49,46 @@ const flag_name  skill_tname [] =
 	{ SKILL_WEAPON, "Weapon" },
 	{ SKILL_TONGUE, "Tongue" },
 	{ SKILL_HERB, "Herb" },
-	{ SKILL_MAX, "Max"},
-	
+
     { (size_t)-1, nullptr } // terminator	
 };
 
 SPELL_FUN *spell_function( const std::string& name )
 {
     if ( !str_cmp( name, "spell_smaug" ))	     return spell_smaug;
-    if ( !str_cmp( name, "spell_acid_blast" ))	     return spell_acid_blast;
-    if ( !str_cmp( name, "spell_animate_dead" ))     return spell_animate_dead;
     if ( !str_cmp( name, "spell_blindness" ))	     return spell_blindness;
-    if ( !str_cmp( name, "spell_burning_hands" ))    return spell_burning_hands;
-    if ( !str_cmp( name, "spell_call_lightning" ))   return spell_call_lightning;
-    if ( !str_cmp( name, "spell_cause_critical" ))   return spell_cause_critical;
     if ( !str_cmp( name, "spell_cause_critical_no_fighting" )) return spell_cause_critical_no_fighting;
     if ( !str_cmp( name, "spell_cause_light" ))	     return spell_cause_light;
     if ( !str_cmp( name, "spell_cause_serious" ))    return spell_cause_serious;
-    if ( !str_cmp( name, "spell_change_sex" ))	     return spell_change_sex;
     if ( !str_cmp( name, "spell_charm_person" ))     return spell_charm_person;
-    if ( !str_cmp( name, "spell_chill_touch" ))	     return spell_chill_touch;
-    if ( !str_cmp( name, "spell_colour_spray" ))     return spell_colour_spray;
-    if ( !str_cmp( name, "spell_control_weather" ))  return spell_control_weather;
-    if ( !str_cmp( name, "spell_create_food" ))	     return spell_create_food;
-    if ( !str_cmp( name, "spell_create_water" ))     return spell_create_water;
     if ( !str_cmp( name, "spell_cure_blindness" ))   return spell_cure_blindness;
     if ( !str_cmp( name, "spell_cure_poison" ))	     return spell_cure_poison;
-    if ( !str_cmp( name, "spell_curse" ))	     return spell_curse;
     if ( !str_cmp( name, "spell_detect_poison" ))    return spell_detect_poison;
     if ( !str_cmp( name, "spell_dispel_evil" ))	     return spell_dispel_evil;
     if ( !str_cmp( name, "spell_dispel_magic" ))     return spell_dispel_magic;
     if ( !str_cmp( name, "spell_dream" ))	     return spell_dream;
     if ( !str_cmp( name, "spell_earthquake" ))	     return spell_earthquake;
-    if ( !str_cmp( name, "spell_enchant_weapon" ))   return spell_enchant_weapon;
     if ( !str_cmp( name, "spell_energy_drain" ))     return spell_energy_drain;
-    if ( !str_cmp( name, "spell_faerie_fire" ))	     return spell_faerie_fire;
-    if ( !str_cmp( name, "spell_faerie_fog" ))	     return spell_faerie_fog;
     if ( !str_cmp( name, "spell_farsight" ))	     return spell_farsight;
     if ( !str_cmp( name, "spell_fireball" ))	     return spell_fireball;
     if ( !str_cmp( name, "spell_flamestrike" ))	     return spell_flamestrike;
-    if ( !str_cmp( name, "spell_knock" ))	     return spell_knock;
     if ( !str_cmp( name, "spell_harm" ))	     return spell_harm;
     if ( !str_cmp( name, "spell_identify" ))	     return spell_identify;
     if ( !str_cmp( name, "spell_invis" ))	     return spell_invis;
     if ( !str_cmp( name, "spell_know_alignment" ))   return spell_know_alignment;
     if ( !str_cmp( name, "spell_lightning_bolt" ))   return spell_lightning_bolt;
-    if ( !str_cmp( name, "spell_locate_object" ))    return spell_locate_object;
-    if ( !str_cmp( name, "spell_magic_missile" ))    return spell_magic_missile;
-    if ( !str_cmp( name, "spell_pass_door" ))	     return spell_pass_door;
     if ( !str_cmp( name, "spell_poison" ))	     return spell_poison;
-    if ( !str_cmp( name, "spell_polymorph" ))	     return spell_polymorph;
     if ( !str_cmp( name, "spell_possess" ))	     return spell_possess;
-    if ( !str_cmp( name, "spell_recharge" ))	     return spell_recharge;
     if ( !str_cmp( name, "spell_remove_invis" ))     return spell_remove_invis;
     if ( !str_cmp( name, "spell_remove_trap" ))	     return spell_remove_trap;
     if ( !str_cmp( name, "spell_shocking_grasp" ))   return spell_shocking_grasp;
     if ( !str_cmp( name, "spell_sleep" ))	     return spell_sleep;
     if ( !str_cmp( name, "spell_ventriloquate" ))    return spell_ventriloquate;
     if ( !str_cmp( name, "spell_weaken" ))	     return spell_weaken;
-    if ( !str_cmp( name, "spell_word_of_recall" ))   return spell_word_of_recall;
-    if ( !str_cmp( name, "spell_acid_breath" ))	     return spell_acid_breath;
-    if ( !str_cmp( name, "spell_fire_breath" ))	     return spell_fire_breath;
-    if ( !str_cmp( name, "spell_frost_breath" ))     return spell_frost_breath;
-    if ( !str_cmp( name, "spell_gas_breath" ))	     return spell_gas_breath;
-    if ( !str_cmp( name, "spell_lightning_breath" )) return spell_lightning_breath;
-    if ( !str_cmp( name, "spell_spiral_blast" ))     return spell_spiral_blast;
     if ( !str_cmp( name, "spell_scorching_surge" ))  return spell_scorching_surge;
 
-    if ( !str_cmp( name, "spell_ethereal_fist" ))    return spell_ethereal_fist;
-    if ( !str_cmp( name, "spell_spectral_furor" ))   return spell_spectral_furor;
     if ( !str_cmp( name, "spell_hand_of_chaos" ))    return spell_hand_of_chaos;
-    if ( !str_cmp( name, "spell_disruption" ))	     return spell_disruption;
-    if ( !str_cmp( name, "spell_sonic_resonance" ))  return spell_sonic_resonance;
-    if ( !str_cmp( name, "spell_mind_wrack" ))	     return spell_mind_wrack;
-    if ( !str_cmp( name, "spell_mind_wrench" ))	     return spell_mind_wrench;
-    if ( !str_cmp( name, "spell_revive" ))	     return spell_revive;
-    if ( !str_cmp( name, "spell_sulfurous_spray" ))  return spell_sulfurous_spray;
-    if ( !str_cmp( name, "spell_caustic_fount" ))    return spell_caustic_fount;
-    if ( !str_cmp( name, "spell_acetum_primus" ))    return spell_acetum_primus;
-    if ( !str_cmp( name, "spell_galvanic_whip" ))    return spell_galvanic_whip;
-    if ( !str_cmp( name, "spell_magnetic_thrust" ))  return spell_magnetic_thrust;
-    if ( !str_cmp( name, "spell_quantum_spike" ))    return spell_quantum_spike;
-    if ( !str_cmp( name, "spell_black_hand" ))	     return spell_black_hand;
-    if ( !str_cmp( name, "spell_black_fist" ))	     return spell_black_fist;
     if ( !str_cmp( name, "spell_black_lightning" ))  return spell_black_lightning;
-    if ( !str_cmp( name, "spell_midas_touch" ))      return spell_midas_touch;
 
     if ( !str_cmp( name, "reserved" ))		     return NULL;
     if ( !str_cmp( name, "spell_null" ))	     return spell_null;
@@ -163,6 +113,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_accelerate" ))         return do_accelerate;
         if ( !str_cmp( name, "do_accept" ))             return do_accept;
 	if ( !str_cmp( name, "do_advance" ))		return do_advance;
+	if ( !str_cmp( name, "do_aedit" ))		return do_aedit;
 	if ( !str_cmp( name, "do_affected" ))		return do_affected;
 	if ( !str_cmp( name, "do_afk" ))		return do_afk;
         if ( !str_cmp( name, "do_ahall" ))              return do_ahall;
@@ -254,11 +205,14 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_clantalk" ))		return do_clantalk;
 	if ( !str_cmp( name, "do_clanbuyship" ))        return do_clanbuyship; 
 	if ( !str_cmp( name, "do_clansellship" ))        return do_clansellship; 
+	if ( !str_cmp( name, "do_cledit" ))		return do_cledit;
 	if ( !str_cmp( name, "do_climb" ))		return do_climb;
+	if ( !str_cmp( name, "do_cloak" ))		return do_cloak;
 	if ( !str_cmp( name, "do_close" ))		return do_close;
 	if ( !str_cmp( name, "do_clone" ))		return do_clone;
 	if ( !str_cmp( name, "do_closebay" ))  		return do_closebay;
 	if ( !str_cmp( name, "do_closehatch"  ))        return do_closehatch; 
+	if ( !str_cmp( name, "do_cmdedit" ))		return do_cmdedit;
 	if ( !str_cmp( name, "do_cmdtable" ))		return do_cmdtable;
 	if ( !str_cmp( name, "do_collectgold" ))	return do_collectgold;
 	if ( !str_cmp( name, "do_commands" ))		return do_commands;
@@ -357,6 +311,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_hijack" ))		return do_hijack;
 	if ( !str_cmp( name, "do_hitall" ))		return do_hitall;
 	if ( !str_cmp( name, "do_hlist" ))		return do_hlist;
+	if ( !str_cmp( name, "do_hlpedit" ))		return do_hlpedit;
 	if ( !str_cmp( name, "do_holylight" ))		return do_holylight;
 	if ( !str_cmp( name, "do_homepage" ))		return do_homepage;
 	if ( !str_cmp( name, "do_hset" ))		return do_hset;
@@ -411,7 +366,6 @@ DO_FUN *skill_function( const std::string& name )
 	break;
     case 'm':
 	if ( !str_cmp( name, "do_mailroom" ))		return do_mailroom;
-	if ( !str_cmp( name, "do_make" ))		return do_make;
 	if ( !str_cmp( name, "do_makeboard" ))		return do_makeboard;
 	if ( !str_cmp( name, "do_makeclan" ))		return do_makeclan;
 	if ( !str_cmp( name, "do_makeship" ))           return do_makeship;
@@ -520,6 +474,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_pager" ))		return do_pager;
 	if ( !str_cmp( name, "do_password" ))		return do_password;
 	if ( !str_cmp( name, "do_peace" ))		return do_peace;
+	if ( !str_cmp( name, "do_pedit" ))		return do_pedit;
 	if ( !str_cmp( name, "do_pick" ))		return do_pick;
 	if ( !str_cmp( name, "do_pickshiplock" ))	return do_pickshiplock;
 	if ( !str_cmp( name, "do_placevendor" ))	return do_placevendor;
@@ -529,6 +484,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_postguard" ))		return do_postguard;
 	if ( !str_cmp( name, "do_practice" ))		return do_practice;
 	if ( !str_cmp( name, "do_pricevendor" ))	return do_pricevendor;
+	if ( !str_cmp( name, "do_progedit" ))		return do_progedit;
 	if ( !str_cmp( name, "do_prompt" ))		return do_prompt;
 	if ( !str_cmp( name, "do_propeganda" ))		return do_propeganda;
 	if ( !str_cmp( name, "do_pull" ))		return do_pull;
@@ -588,13 +544,13 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_return" ))		return do_return;
 	if ( !str_cmp( name, "do_revert" ))		return do_revert;
 	if ( !str_cmp( name, "do_rgrub" ))		return do_rgrub;
-	if ( !str_cmp( name, "do_rip" ))		return do_rip;
 	if ( !str_cmp( name, "do_rlist" ))		return do_rlist;
         if ( !str_cmp( name, "do_roster" ))             return do_roster;
 	if ( !str_cmp( name, "do_rpedit" ))		return do_rpedit;
 	if ( !str_cmp( name, "do_rpfind" ))		return do_rpfind;
 	if ( !str_cmp( name, "do_rpstat" ))		return do_rpstat;
 	if ( !str_cmp( name, "do_rreset" ))		return do_rreset;
+	if ( !str_cmp( name, "do_rsedit" ))		return do_rsedit;
 	if ( !str_cmp( name, "do_rset" ))		return do_rset;
 	if ( !str_cmp( name, "do_rstat" ))		return do_rstat;
 	break;
@@ -620,6 +576,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_setship" ))            return do_setship;
 	if ( !str_cmp( name, "do_setspaceobject" ))      return do_setspaceobject;
 	if ( !str_cmp( name, "do_setplanet" ))	        return do_setplanet;
+	if ( !str_cmp( name, "do_shedit" ))		return do_shedit;
 	if ( !str_cmp( name, "do_ships" ))              return do_ships;
 	if ( !str_cmp( name, "do_shipdelete" ))         return do_shipdelete;
 	if ( !str_cmp( name, "do_shiptrack" ))          return do_shiptrack;
@@ -639,6 +596,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_shutdown" ))		return do_shutdown;
 	if ( !str_cmp( name, "do_silence" ))		return do_silence;
 	if ( !str_cmp( name, "do_sit" ))		return do_sit;
+	if ( !str_cmp( name, "do_skedit" ))		return do_skedit;
 	if ( !str_cmp( name, "do_skin" ))		return do_skin;
 	if ( !str_cmp( name, "do_sla" ))		return do_sla;
 	if ( !str_cmp( name, "do_slay" ))		return do_slay;
@@ -647,7 +605,6 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_slookup" ))		return do_slookup;
 	if ( !str_cmp( name, "do_smalltalk" ))		return do_smalltalk;
 	if ( !str_cmp( name, "do_sneak" ))		return do_sneak;
-	if ( !str_cmp( name, "do_smoke" ))		return do_smoke;
 	if ( !str_cmp( name, "do_snipe" ))		return do_snipe;
 	if ( !str_cmp( name, "do_snoop" ))		return do_snoop;
 	if ( !str_cmp( name, "do_sober" ))		return do_sober;
@@ -675,7 +632,6 @@ DO_FUN *skill_function( const std::string& name )
 	break;
     case 't':
 	if ( !str_cmp( name, "do_takedrug" ))		return do_takedrug;
-	if ( !str_cmp( name, "do_tamp" ))		return do_tamp;
 	if ( !str_cmp( name, "do_target" ))             return do_target; 
 	if ( !str_cmp( name, "do_teach" ))		return do_teach;
 	if ( !str_cmp( name, "do_teaches" ))		return do_teaches;	
@@ -754,83 +710,39 @@ DO_FUN *skill_function( const std::string& name )
 char *spell_name( SPELL_FUN *spell )
 {
     if ( spell == spell_smaug )		    return "spell_smaug";
-    if ( spell == spell_acid_blast )	    return "spell_acid_blast";
-    if ( spell == spell_animate_dead )	    return "spell_animate_dead";
     if ( spell == spell_blindness )	    return "spell_blindness";
-    if ( spell == spell_burning_hands )	    return "spell_burning_hands";
-    if ( spell == spell_call_lightning )    return "spell_call_lightning";
-    if ( spell == spell_cause_critical )    return "spell_cause_critical";
     if ( spell == spell_cause_critical_no_fighting ) return "spell_cause_critical_no_fighting";
     if ( spell == spell_cause_light )	    return "spell_cause_light";
     if ( spell == spell_cause_serious )	    return "spell_cause_serious";
-    if ( spell == spell_change_sex )	    return "spell_change_sex";
     if ( spell == spell_charm_person )	    return "spell_charm_person";
-    if ( spell == spell_chill_touch )	    return "spell_chill_touch";
-    if ( spell == spell_colour_spray )	    return "spell_colour_spray";
-    if ( spell == spell_control_weather )   return "spell_control_weather";
-    if ( spell == spell_create_food )	    return "spell_create_food";
-    if ( spell == spell_create_water )	    return "spell_create_water";
     if ( spell == spell_cure_blindness )    return "spell_cure_blindness";
     if ( spell == spell_cure_poison )	    return "spell_cure_poison";
-    if ( spell == spell_curse )		    return "spell_curse";
     if ( spell == spell_detect_poison )	    return "spell_detect_poison";
     if ( spell == spell_dispel_evil )	    return "spell_dispel_evil";
     if ( spell == spell_dispel_magic )	    return "spell_dispel_magic";
     if ( spell == spell_dream )		    return "spell_dream";
     if ( spell == spell_earthquake )	    return "spell_earthquake";
-    if ( spell == spell_enchant_weapon )    return "spell_enchant_weapon";
     if ( spell == spell_energy_drain )	    return "spell_energy_drain";
-    if ( spell == spell_faerie_fire )	    return "spell_faerie_fire";
-    if ( spell == spell_faerie_fog )	    return "spell_faerie_fog";
     if ( spell == spell_farsight )	    return "spell_farsight";
     if ( spell == spell_fireball )	    return "spell_fireball";
     if ( spell == spell_flamestrike )	    return "spell_flamestrike";
-    if ( spell == spell_knock )		    return "spell_knock";
     if ( spell == spell_harm )		    return "spell_harm";
     if ( spell == spell_identify )	    return "spell_identify";
     if ( spell == spell_invis )		    return "spell_invis";
     if ( spell == spell_know_alignment )    return "spell_know_alignment";
     if ( spell == spell_lightning_bolt )    return "spell_lightning_bolt";
-    if ( spell == spell_locate_object )	    return "spell_locate_object";
-    if ( spell == spell_magic_missile )	    return "spell_magic_missile";
-    if ( spell == spell_pass_door )	    return "spell_pass_door";
     if ( spell == spell_poison )	    return "spell_poison";
-    if ( spell == spell_polymorph )	    return "spell_polymorph";
     if ( spell == spell_possess )	    return "spell_possess";
-    if ( spell == spell_recharge )	    return "spell_recharge";
     if ( spell == spell_remove_invis )	    return "spell_remove_invis";
     if ( spell == spell_remove_trap )	    return "spell_remove_trap";
     if ( spell == spell_shocking_grasp )    return "spell_shocking_grasp";
     if ( spell == spell_sleep )		    return "spell_sleep";
     if ( spell == spell_ventriloquate )	    return "spell_ventriloquate";
     if ( spell == spell_weaken )	    return "spell_weaken";
-    if ( spell == spell_word_of_recall )    return "spell_word_of_recall";
-    if ( spell == spell_acid_breath )	    return "spell_acid_breath";
-    if ( spell == spell_fire_breath )	    return "spell_fire_breath";
-    if ( spell == spell_frost_breath )	    return "spell_frost_breath";
-    if ( spell == spell_gas_breath )	    return "spell_gas_breath";
-    if ( spell == spell_lightning_breath )  return "spell_lightning_breath";
-    if ( spell == spell_spiral_blast )	    return "spell_spiral_blast";
     if ( spell == spell_scorching_surge )   return "spell_scorching_surge";
 
-    if ( spell == spell_ethereal_fist )	    return "spell_ethereal_fist";
-    if ( spell == spell_spectral_furor )    return "spell_spectral_furor";
     if ( spell == spell_hand_of_chaos )	    return "spell_hand_of_chaos";
-    if ( spell == spell_disruption )	    return "spell_disruption";
-    if ( spell == spell_sonic_resonance )   return "spell_sonic_resonance";
-    if ( spell == spell_mind_wrack )	    return "spell_mind_wrack";
-    if ( spell == spell_mind_wrench )	    return "spell_mind_wrench";
-    if ( spell == spell_revive )	    return "spell_revive";
-    if ( spell == spell_sulfurous_spray )   return "spell_sulfurous_spray";
-    if ( spell == spell_caustic_fount )	    return "spell_caustic_fount";
-    if ( spell == spell_acetum_primus )	    return "spell_acetum_primus";
-    if ( spell == spell_galvanic_whip )	    return "spell_galvanic_whip";
-    if ( spell == spell_magnetic_thrust )   return "spell_magnetic_thrust";
-    if ( spell == spell_quantum_spike )	    return "spell_quantum_spike";
-    if ( spell == spell_black_hand )	    return "spell_black_hand";
-    if ( spell == spell_black_fist )	    return "spell_black_fist";
     if ( spell == spell_black_lightning )   return "spell_black_lightning";
-    if ( spell == spell_midas_touch )       return "spell_midas_touch";
 
     if ( spell == spell_null )		    return "spell_null";
     return "reserved";
@@ -919,6 +831,7 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_throw )     return "do_throw";
     if ( skill == do_snipe )     return "do_snipe";
     if ( skill == do_disguise )     return "do_disguise";
+    if ( skill == do_cloak )        return "do_cloak";
     if ( skill == do_mine )     return "do_mine";
     if ( skill == do_first_aid )     return "do_first_aid";
     if ( skill == do_jumpvector )     return "do_jumpvector";
@@ -954,6 +867,7 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_addbounty )        return "do_addbounty";
     if ( skill == do_addsalary )	return "do_addsalary";
     if ( skill == do_advance )		return "do_advance";
+    if ( skill == do_aedit )		return "do_aedit";
     if ( skill == do_affected )		return "do_affected";
     if ( skill == do_afk )		return "do_afk";
     if ( skill == do_aid )		return "do_aid";
@@ -1023,8 +937,10 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_clan_donate )	return "do_clan_donate";
     if ( skill == do_clan_withdraw )	return "do_clan_withdraw";
     if ( skill == do_clantalk )		return "do_clantalk";
+    if ( skill == do_cledit )		return "do_cledit";
     if ( skill == do_climb )		return "do_climb";
     if ( skill == do_close )		return "do_close";
+    if ( skill == do_cmdedit )		return "do_cmdedit";
     if ( skill == do_cmdtable )		return "do_cmdtable";
     if ( skill == do_collectgold )	return "do_collectgold";
     if ( skill == do_commands )		return "do_commands";
@@ -1094,6 +1010,7 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_hide )		return "do_hide";
     if ( skill == do_hitall )		return "do_hitall";
     if ( skill == do_hlist )		return "do_hlist";
+    if ( skill == do_hlpedit )		return "do_hlpedit";
     if ( skill == do_holylight )	return "do_holylight";
     if ( skill == do_homepage )		return "do_homepage";
     if ( skill == do_hset )		return "do_hset";
@@ -1128,7 +1045,6 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_look )		return "do_look";
     if ( skill == do_low_purge )	return "do_low_purge";
     if ( skill == do_mailroom )		return "do_mailroom";
-    if ( skill == do_make )		return "do_make";
     if ( skill == do_makeboard )	return "do_makeboard";
     if ( skill == do_makeclan )		return "do_makeclan";
     if ( skill == do_makeshop )		return "do_makeshop";
@@ -1219,11 +1135,13 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_pager )		return "do_pager";
     if ( skill == do_password )		return "do_password";
     if ( skill == do_peace )		return "do_peace";
+    if ( skill == do_pedit )		return "do_pedit";
     if ( skill == do_pick )		return "do_pick";
     if ( skill == do_poison_weapon )	return "do_poison_weapon";
     if ( skill == do_practice )		return "do_practice";
     if ( skill == do_placevendor )	return "do_placevendor";
     if ( skill == do_pricevendor )	return "do_pricevendor";
+    if ( skill == do_progedit )		return "do_progedit";
     if ( skill == do_prompt )		return "do_prompt";
     if ( skill == do_pull )		return "do_pull";
     if ( skill == do_punch )		return "do_punch";
@@ -1267,13 +1185,13 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_return )		return "do_return";
     if ( skill == do_revert )		return "do_revert";
     if ( skill == do_rgrub )		return "do_rgrub";
-    if ( skill == do_rip )		return "do_rip";
     if ( skill == do_rlist )		return "do_rlist";
     if ( skill == do_roster )           return "do_roster";
     if ( skill == do_rpedit )		return "do_rpedit";
     if ( skill == do_rpfind )		return "do_rpfind";
     if ( skill == do_rpstat )		return "do_rpstat";
     if ( skill == do_rreset )		return "do_rreset";
+    if ( skill == do_rsedit )		return "do_rsedit";
     if ( skill == do_rset )		return "do_rset";
     if ( skill == do_rstat )		return "do_rstat";
     if ( skill == do_sacrifice )	return "do_sacrifice";
@@ -1291,6 +1209,7 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_setclan )		return "do_setclan";
     if ( skill == do_setship )          return "do_setship";
     if ( skill == do_setspaceobject )   return "do_setspaceobject";
+    if ( skill == do_shedit )		return "do_shedit";
     if ( skill == do_shipdelete )       return "do_shipdelete";
     if ( skill == do_ships )            return "do_ships";
     if ( skill == do_shiptrack )        return "do_shiptrack";
@@ -1308,13 +1227,13 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_skin )		return "do_skin";
     if ( skill == do_silence )		return "do_silence";
     if ( skill == do_sit )		return "do_sit";
+    if ( skill == do_skedit )		return "do_skedit";
     if ( skill == do_sla )		return "do_sla";
     if ( skill == do_slay )		return "do_slay";
     if ( skill == do_sleep )		return "do_sleep";
     if ( skill == do_slist )		return "do_slist";
     if ( skill == do_slookup )		return "do_slookup";
     if ( skill == do_sneak )		return "do_sneak";
-    if ( skill == do_smoke )		return "do_smoke";
     if ( skill == do_snoop )		return "do_snoop";
     if ( skill == do_sober )		return "do_sober";
     if ( skill == do_socials )		return "do_socials";
@@ -1331,7 +1250,6 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_study )		return "do_study";
     if ( skill == do_stun )		return "do_stun";
     if ( skill == do_switch )		return "do_switch";
-    if ( skill == do_tamp )		return "do_tamp";
     if ( skill == do_tell )		return "do_tell";
     if ( skill == do_time )		return "do_time";
     if ( skill == do_timecmd )		return "do_timecmd";
@@ -1412,9 +1330,10 @@ int skill_comp( SKILLTYPE **sk1, SKILLTYPE **sk2 )
  */
 void sort_skill_table( GameContext *game )
 {
+    GameContext *ctx = resolve_game_context( game );
     log_string( "Sorting skill table..." );
-    if ( top_sn > 1 )
-        qsort( &skill_table[1], top_sn-1, sizeof( SKILLTYPE * ),
+    if ( ctx->top_sn > 1 )
+        qsort( &ctx->skill_table[1], ctx->top_sn-1, sizeof( SKILLTYPE * ),
 		(int(*)(const void *, const void *)) skill_comp );
 }
 
@@ -1427,7 +1346,12 @@ void fwrite_skill( FILE *fpout, SKILLTYPE *skill )
 	SMAUG_AFF *aff;
 
 	fprintf( fpout, "Name         %s~\n",	skill->name	);
-	fprintf( fpout, "Type         %s\n",	get_flag_name(skill_tname, skill->type, SKILL_MAX));
+	const int skill_type = ( skill->type >= SKILL_UNKNOWN && skill->type < SKILL_MAX )
+		? static_cast<int>(skill->type) : static_cast<int>(SKILL_UNKNOWN);
+	if ( skill_type != skill->type )
+		bug( "%s: out-of-range skill type %d for %s", __func__, skill->type,
+		     skill->name ? skill->name : "(null)" );
+	fprintf( fpout, "Type         %s\n",	get_flag_name(skill_tname, skill_type, SKILL_MAX));
 	fprintf( fpout, "Flags        %d\n",	skill->flags	);
 	if ( skill->target )
 	  fprintf( fpout, "Target       %d\n",	skill->target	);
@@ -1505,56 +1429,56 @@ void fwrite_skill( FILE *fpout, SKILLTYPE *skill )
 	fprintf( fpout, "End\n\n" );
 }
 
+template <typename Write>
+static bool write_table_file( const char *filename, const char *label, Write write )
+{
+    std::string temporary = std::string( filename ) + ".tmp.XXXXXX";
+    const int fd = mkstemp( temporary.data() );
+    if ( fd < 0 )
+    {
+	bug( "Cannot open %s for writing", label );
+	perror( filename );
+	return false;
+    }
+
+    FILE *fpout = fdopen( fd, "w" );
+    if ( !fpout )
+    {
+	bug( "Cannot open %s stream for writing", label );
+	perror( filename );
+	close( fd );
+	unlink( temporary.c_str() );
+	return false;
+    }
+
+    write( fpout );
+    const bool written = !ferror( fpout ) && fflush( fpout ) == 0 && fsync( fd ) == 0;
+    const bool closed = fclose( fpout ) == 0;
+    if ( written && closed && rename( temporary.c_str(), filename ) == 0 )
+	return true;
+
+    bug( "Cannot write %s atomically", label );
+    perror( filename );
+    unlink( temporary.c_str() );
+    return false;
+}
+
 /*
  * Save the skill table to disk
  */
 void save_skill_table(GameContext *game)
 {
-    int x;
-    FILE *fpout;
-
-    if ( (fpout=fopen( SKILL_FILE, "w" )) == NULL )
-    {
-	bug( "Cannot open skills.dat for writting" );
-	perror( SKILL_FILE );
-	return;
-    }
-
-    for ( x = 0; x < top_sn; x++ )
-    {
-	if ( !skill_table[x]->name || skill_table[x]->name[0] == '\0' )
-	   break;
-	fprintf( fpout, "#SKILL\n" );
-	fwrite_skill( fpout, skill_table[x] );
-    }
-    fprintf( fpout, "#END\n" );
-    FCLOSE( fpout );
-}
-
-/*
- * Save the herb table to disk
- */
-void save_herb_table(GameContext *game)
-{
-    int x;
-    FILE *fpout;
-
-    if ( (fpout=fopen( HERB_FILE, "w" )) == NULL )
-    {
-	bug( "Cannot open herbs.dat for writting" );
-	perror( HERB_FILE );
-	return;
-    }
-
-    for ( x = 0; x < top_herb; x++ )
-    {
-	if ( !herb_table[x]->name || herb_table[x]->name[0] == '\0' )
-	   break;
-	fprintf( fpout, "#HERB\n" );
-	fwrite_skill( fpout, herb_table[x] );
-    }
-    fprintf( fpout, "#END\n" );
-    FCLOSE( fpout );
+    GameContext *ctx = resolve_game_context( game );
+    write_table_file( SKILL_FILE, "skills.dat", [&]( FILE *fpout ) {
+	for ( int x = 0; x < ctx->top_sn; x++ )
+	{
+	    if ( !ctx->skill_table[x]->name || ctx->skill_table[x]->name[0] == '\0' )
+		break;
+	    fprintf( fpout, "#SKILL\n" );
+	    fwrite_skill( fpout, ctx->skill_table[x] );
+	}
+	fprintf( fpout, "#END\n" );
+    } );
 }
 
 /*
@@ -1562,49 +1486,40 @@ void save_herb_table(GameContext *game)
  */
 void save_socials(GameContext *game)
 {
-    FILE *fpout;
-    SOCIALTYPE *social;
-    int x;
-
-    if ( (fpout=fopen( SOCIAL_FILE, "w" )) == NULL )
-    {
-	bug( "Cannot open socials.dat for writting" );
-	perror( SOCIAL_FILE );
-	return;
-    }
-
-    for ( x = 0; x < 27; x++ )
-    {
-	for ( social = social_index[x]; social; social = social->next )
+    GameContext *ctx = resolve_game_context( game );
+    write_table_file( SOCIAL_FILE, "socials.dat", [&]( FILE *fpout ) {
+	for ( int x = 0; x < 27; x++ )
 	{
-	    if ( !social->name || social->name[0] == '\0' )
+	    for ( SOCIALTYPE *social = ctx->social_index[x]; social; social = social->next )
 	    {
-		bug( "Save_socials: blank social in hash bucket %d", x );
-		continue;
+		if ( !social->name || social->name[0] == '\0' )
+		{
+		    bug( "Save_socials: blank social in hash bucket %d", x );
+		    continue;
+		}
+		fprintf( fpout, "#SOCIAL\n" );
+		fprintf( fpout, "Name        %s~\n",	social->name );
+		if ( social->char_no_arg )
+		    fprintf( fpout, "CharNoArg   %s~\n",	social->char_no_arg );
+		else
+		    bug( "Save_socials: NULL char_no_arg in hash bucket %d", x );
+		if ( social->others_no_arg )
+		    fprintf( fpout, "OthersNoArg %s~\n",	social->others_no_arg );
+		if ( social->char_found )
+		    fprintf( fpout, "CharFound   %s~\n",	social->char_found );
+		if ( social->others_found )
+		    fprintf( fpout, "OthersFound %s~\n",	social->others_found );
+		if ( social->vict_found )
+		    fprintf( fpout, "VictFound   %s~\n",	social->vict_found );
+		if ( social->char_auto )
+		    fprintf( fpout, "CharAuto    %s~\n",	social->char_auto );
+		if ( social->others_auto )
+		    fprintf( fpout, "OthersAuto  %s~\n",	social->others_auto );
+		fprintf( fpout, "End\n\n" );
 	    }
-	    fprintf( fpout, "#SOCIAL\n" );
-	    fprintf( fpout, "Name        %s~\n",	social->name );
-	    if ( social->char_no_arg )
-		fprintf( fpout, "CharNoArg   %s~\n",	social->char_no_arg );
-	    else
-	        bug( "Save_socials: NULL char_no_arg in hash bucket %d", x );
-	    if ( social->others_no_arg )
-		fprintf( fpout, "OthersNoArg %s~\n",	social->others_no_arg );
-	    if ( social->char_found )
-		fprintf( fpout, "CharFound   %s~\n",	social->char_found );
-	    if ( social->others_found )
-		fprintf( fpout, "OthersFound %s~\n",	social->others_found );
-	    if ( social->vict_found )
-		fprintf( fpout, "VictFound   %s~\n",	social->vict_found );
-	    if ( social->char_auto )
-		fprintf( fpout, "CharAuto    %s~\n",	social->char_auto );
-	    if ( social->others_auto )
-		fprintf( fpout, "OthersAuto  %s~\n",	social->others_auto );
-	    fprintf( fpout, "End\n\n" );
 	}
-    }
-    fprintf( fpout, "#END\n" );
-    FCLOSE( fpout );
+	fprintf( fpout, "#END\n" );
+    } );
 }
 
 int get_skill( const std::string& skilltype )
@@ -1623,38 +1538,29 @@ int get_skill( const std::string& skilltype )
  */
 void save_commands(GameContext *game)
 {
-    FILE *fpout;
-    CMDTYPE *command;
-    int x;
-
-    if ( (fpout=fopen( COMMAND_FILE, "w" )) == NULL )
-    {
-	bug( "Cannot open commands.dat for writing" );
-	perror( COMMAND_FILE );
-	return;
-    }
-
-    for ( x = 0; x < 126; x++ )
-    {
-	for ( command = command_hash[x]; command; command = command->next )
+    GameContext *ctx = resolve_game_context( game );
+    write_table_file( COMMAND_FILE, "commands.dat", [&]( FILE *fpout ) {
+	for ( size_t x = 0; x < COMMAND_HASH_BUCKETS; x++ )
 	{
-	    if ( !command->name || command->name[0] == '\0' )
+	    for ( CMDTYPE *command = ctx->command_hash[x]; command; command = command->next )
 	    {
-		bug( "Save_commands: blank command in hash bucket %d", x );
-		continue;
+		if ( !command->name || command->name[0] == '\0' )
+		{
+		    bug( "Save_commands: blank command in hash bucket %zu", x );
+		    continue;
+		}
+		fprintf( fpout, "#COMMAND\n" );
+		fprintf( fpout, "Name        %s~\n", command->name		);
+		fprintf( fpout, "Code        %s\n",	 skill_name(command->do_fun) );
+		fprintf( fpout, "Position    %d\n",	 command->position	);
+		fprintf( fpout, "Level       %d\n",	 command->level		);
+		fprintf( fpout, "Log         %d\n",	 command->log		);
+		fwrite_bitset( fpout, "CommandGroupEx",  command->commandgroup  );
+		fprintf( fpout, "End\n\n" );
 	    }
-	    fprintf( fpout, "#COMMAND\n" );
-	    fprintf( fpout, "Name        %s~\n", command->name		);
-	    fprintf( fpout, "Code        %s\n",	 skill_name(command->do_fun) );
-	    fprintf( fpout, "Position    %d\n",	 command->position	);
-	    fprintf( fpout, "Level       %d\n",	 command->level		);
-	    fprintf( fpout, "Log         %d\n",	 command->log		);
-        fwrite_bitset( fpout, "CommandGroupEx",  command->commandgroup  );
-	    fprintf( fpout, "End\n\n" );
 	}
-    }
-    fprintf( fpout, "#END\n" );
-    FCLOSE( fpout );
+	fprintf( fpout, "#END\n" );
+    } );
 }
 
 SKILLTYPE *fread_skill( FILE *fp )
@@ -1820,11 +1726,12 @@ SKILLTYPE *fread_skill( FILE *fp )
 
 void load_skill_table( GameContext *game )
 {
+    GameContext *ctx = resolve_game_context( game );
     FILE *fp;
 
     if ( ( fp = fopen( SKILL_FILE, "r" ) ) != NULL )
     {
-	top_sn = 0;
+	ctx->top_sn = 0;
 	for ( ;; )
 	{
 	    char letter;
@@ -1846,13 +1753,13 @@ void load_skill_table( GameContext *game )
 	    word = fread_word( fp );
             if ( !str_cmp( word, "SKILL"      ) )
 	    {
-		if ( top_sn >= MAX_SKILL )
+		if ( ctx->top_sn >= MAX_SKILL )
 		{
 		    bug( "load_skill_table: more skills than MAX_SKILL %d", MAX_SKILL );
 		    FCLOSE( fp );
 		    return;
 		}
-		skill_table[top_sn++] = fread_skill( fp );
+		ctx->skill_table[ctx->top_sn++] = fread_skill( fp );
 		continue;
 	    }
 	    else
@@ -1869,63 +1776,6 @@ void load_skill_table( GameContext *game )
     else
     {
 	bug( "Cannot open skills.dat" );
-        exit(EXIT_FAILURE);
-    }
-}
-
-void load_herb_table( GameContext *game)
-{
-    FILE *fp;
-
-    if ( ( fp = fopen( HERB_FILE, "r" ) ) != NULL )
-    {
-	top_herb = 0;
-	for ( ;; )
-	{
-	    char letter;
-	    char *word;
-
-	    letter = fread_letter( fp );
-	    if ( letter == '*' )
-	    {
-		fread_to_eol( fp );
-		continue;
-	    }
-
-	    if ( letter != '#' )
-	    {
-		bug( "Load_herb_table: # not found." );
-		break;
-	    }
-
-	    word = fread_word( fp );
-            if ( !str_cmp( word, "HERB"      ) )
-	    {
-		if ( top_herb >= MAX_HERB )
-		{
-		    bug( "load_herb_table: more herbs than MAX_HERB %d", MAX_HERB );
-		    FCLOSE( fp );
-		    return;
-		}
-		herb_table[top_herb++] = fread_skill( fp );
-		if ( herb_table[top_herb-1]->slot == 0 )
-		    herb_table[top_herb-1]->slot = top_herb-1;
-		continue;
-	    }
-	    else
-	    if ( !str_cmp( word, "END"	) )
-	        break;
-	    else
-	    {
-                bug( "Load_herb_table: bad section." );
-		continue;
-	    }
-	}
-	FCLOSE( fp );
-    }
-    else
-    {
-	bug( "Cannot open herbs.dat" );
         exit(EXIT_FAILURE);
     }
 }
@@ -2003,6 +1853,7 @@ void fread_social( FILE *fp )
 
 void load_socials( GameContext *game)
 {
+    (void)game;
     FILE *fp;
 
     if ( ( fp = fopen( SOCIAL_FILE, "r" ) ) != NULL )
@@ -2136,6 +1987,7 @@ void fread_command( FILE *fp )
 
 void load_commands( GameContext *game )
 {
+    (void)game;
     FILE *fp;
 
     if ( ( fp = fopen( COMMAND_FILE, "r" ) ) != NULL )

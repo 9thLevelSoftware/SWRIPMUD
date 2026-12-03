@@ -111,8 +111,8 @@ char *  const   crystal_table    [9] =
 const char *  const   ex_flags [] = 
 { 
 "isdoor", "closed", "locked", "secret", "swim", "pickproof", "fly", "climb",
-"dig", "r1", "nopassdoor", "hidden", "passage", "portal", "r2", "r3",
-"can_climb", "can_enter", "can_leave", "auto", "r4", "searchable", 
+"dig", "_r1", "nopassdoor", "hidden", "passage", "portal", "_r2", "_r3",
+"can_climb", "can_enter", "can_leave", "auto", "_r4", "searchable", 
 "bashed", "bashproof", "nomob", "window", "can_look", "wilderness", nullptr };
 
 const flag_name r_flags[] =
@@ -183,7 +183,7 @@ const flag_name aff_flags[] =
     { AFF_FIRESHIELD,     "fireshield" },
     { AFF_SHOCKSHIELD,    "shockshield" },
     { AFF_BIND,           "bind" },
-    { AFF_ICESHIELD,      "iceshield" },
+    { _AFF_RESERVED_28,   "_reserved_28" },
     { AFF_POSSESS,        "possess" },
     { AFF_BERSERK,        "berserk" },
     { AFF_AQUA_BREATH,    "aqua_breath" },
@@ -236,17 +236,17 @@ const flag_name o_types[] =
     { ITEM_WAND,             "_wand" },
     { ITEM_STAFF,            "staff" },
     { ITEM_WEAPON,           "weapon" },
-    { ITEM_FIREWEAPON,       "_fireweapon" },
-    { ITEM_MISSILE,          "missile" },
+    { 6,                     "_reserved_6" },
+    { 7,                     "_reserved_7" },
     { ITEM_TREASURE,         "treasure" },
     { ITEM_ARMOR,            "armor" },
     { ITEM_POTION,           "potion" },
     { ITEM_ROPE,             "rope" },
     { ITEM_FURNITURE,        "furniture" },
     { ITEM_TRASH,            "trash" },
-    { ITEM_OLDTRAP,          "_oldtrap" },
+    { 14,                    "_reserved_14" },
     { ITEM_CONTAINER,        "container" },
-    { ITEM_NOTE,             "_note" },
+    { 16,                    "_reserved_16" },
     { ITEM_DRINK_CON,        "drinkcon" },
     { ITEM_KEY,              "key" },
     { ITEM_FOOD,             "food" },
@@ -260,35 +260,35 @@ const flag_name o_types[] =
     { ITEM_BLOOD,            "_blood" },
     { ITEM_BLOODSTAIN,       "_bloodstain" },
     { ITEM_SCRAPS,           "scraps" },
-    { ITEM_PIPE,             "_pipe" },
-    { ITEM_HERB_CON,         "_herbcon" },
-    { ITEM_HERB,             "_herb" },
-    { ITEM_INCENSE,          "_incense" },
+    { 30,                    "_reserved_30" },
+    { 31,                    "_reserved_31" },
+    { 32,                    "_reserved_32" },
+    { 33,                    "_reserved_33" },
     { ITEM_FIRE,             "fire" },
     { ITEM_BOOK,             "book" },
     { ITEM_SWITCH,           "switch" },
     { ITEM_LEVER,            "lever" },
     { ITEM_PULLCHAIN,        "_pullchain" },
     { ITEM_BUTTON,           "button" },
-    { ITEM_DIAL,             "dial" },
-    { ITEM_RUNE,             "_rune" },
-    { ITEM_RUNEPOUCH,        "_runepouch" },
-    { ITEM_MATCH,            "_match" },
+    { 40,                    "_reserved_40" },
+    { 41,                    "_reserved_41" },
+    { 42,                    "_reserved_42" },
+    { 43,                    "_reserved_43" },
     { ITEM_TRAP,             "trap" },
     { ITEM_MAP,              "map" },
     { ITEM_PORTAL,           "_portal" },
     { ITEM_PAPER,            "paper" },
     { ITEM_TINDER,           "_tinder" },
     { ITEM_LOCKPICK,         "lockpick" },
-    { ITEM_SPIKE,            "_spike" },
-    { ITEM_DISEASE,          "_disease" },
+    { 50,                    "_reserved_50" },
+    { 51,                    "_reserved_51" },
     { ITEM_OIL,              "_oil" },
     { ITEM_FUEL,             "fuel" },
-    { ITEM_SHORT_BOW,        "_shortbow" },
-    { ITEM_LONG_BOW,         "_longbow" },
-    { ITEM_CROSSBOW,         "_crossbow" },
+    { 54,                    "_reserved_54" },
+    { 55,                    "_reserved_55" },
+    { 56,                    "_reserved_56" },
     { ITEM_AMMO,             "ammo" },
-    { ITEM_QUIVER,           "_quiver" },
+    { 58,                    "_reserved_58" },
     { ITEM_SHOVEL,           "shovel" },
     { ITEM_SALVE,            "salve" },
     { ITEM_RAWSPICE,         "rawspice" },
@@ -328,11 +328,11 @@ const flag_name o_types[] =
     { ITEM_STUNGRENADE,      "stun_grenade" },
     { ITEM_CARGO,            "cargo" },
     { ITEM_TRACKINGDEVICE,   "_tracking device_" },
-    { ITEM_RESOURCE,         "resource" },
-    { ITEM_MATERIAL,         "material" },
-    { ITEM_COMPOUND,         "compound" },
-    { ITEM_SPECIMEN,         "specimen" },
-    { ITEM_SALVAGE,          "salvage" },
+    { 98,                    "_reserved_98" },
+    { 99,                    "_reserved_99" },
+    { 100,                   "_reserved_100" },
+    { 101,                   "_reserved_101" },
+    { 102,                   "_reserved_102" },
     { ITEMTYPE_MAX,          "_item max_" },
 
     { (size_t)-1, nullptr } // terminator	
@@ -378,7 +378,7 @@ const flag_name a_types[] =
     { APPLY_STEAL,           "steal" },
     { APPLY_SNEAK,           "sneak" },
     { APPLY_HIDE,            "hide" },
-    { APPLY_PALM,            "palm" },
+    { _RESERVED_APPLY_38,    "_palm_reserved" },
     { APPLY_DETRAP,          "detrap" },
     { APPLY_DODGE,           "dodge" },
     { APPLY_PEEK,            "peek" },
@@ -395,7 +395,7 @@ const flag_name a_types[] =
     { APPLY_CLIMB,           "climb" },
     { APPLY_GRIP,            "grip" },
     { APPLY_SCRIBE,          "scribe" },
-    { APPLY_BREW,            "brew" },
+    { APPLY_BREW,            "_reserved_brew" },
     { APPLY_WEARSPELL,       "wearspell" },
     { APPLY_REMOVESPELL,     "removespell" },
     { APPLY_EMOTION,         "emotion" },
@@ -626,8 +626,8 @@ char *	const	part_flags [] =
 
 char *	const	attack_flags [] =
 {
-"bite", "claws", "tail", "sting", "punch", "kick", 
-"trip", "bash", "stun", "gouge", "backstab", "r11", "r12", "r13", "r14", "r15", "r16", "r17", 
+"r0", "r1", "r2", "r3", "punch", "kick", 
+"trip", "r7", "r8", "r9", "backstab", "r11", "r12", "r13", "r14", "r15", "r16", "r17", 
 "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29",
 "r30", "r31", nullptr
 };
@@ -657,8 +657,8 @@ char *	const	mprog_flags [] =
 {
 "act", "speech", "rand", "fight", "death", "hitprcnt", "entry", "greet",
 "allgreet", "give", "bribe", "hour", "time", "wear", "remove", "sac",
-"look", "exa", "zap", "get", "drop", "damage", "repair", "randiw",
-"speechiw", "pull", "push", "sleep", "rest", "leave", "script", "use", nullptr
+"look", "exa", "zap", "get", "drop", "damage", "repair", "_randiw",
+"_speechiw", "pull", "push", "sleep", "rest", "leave", "script", "use", nullptr
 };
 
 
@@ -970,11 +970,32 @@ bool can_medit( CHAR_DATA *ch, MOB_INDEX_DATA *mob )
 	return FALSE;
 }
 
+static bool is_reserved_flag_name( const char *name )
+{
+	if ( !name || name[0] == '\0' )
+		return false;
+	if ( !str_prefix( "_reserved_", name ) )
+		return true;
+	if ( !str_cmp( "_palm_reserved", name ) || !str_cmp( "_randiw", name ) || !str_cmp( "_speechiw", name ) )
+		return true;
+	const char *p = (name[0] == '_') ? name + 1 : name;
+	if ( (p[0] == 'r' || p[0] == 'R') && isdigit(static_cast<unsigned char>(p[1])) )
+	{
+		for ( size_t i = 2; p[i] != '\0'; ++i )
+		{
+			if ( !isdigit(static_cast<unsigned char>(p[i])) )
+				return false;
+		}
+		return true;
+	}
+	return false;
+}
+
 int get_otype( const std::string& type )
 {
 	const flag_name* x;
 	x = find_flag(o_types, type);
-	if (!x)
+	if (!x || is_reserved_flag_name(x->name))
 		return -1;
 	return x->bit;
 }
@@ -983,7 +1004,7 @@ int get_aflag( const std::string& flag )
 {
 	const flag_name* x;
 	x = find_flag(aff_flags, flag);
-	if (!x)
+	if (!x || x->bit == _AFF_RESERVED_28 || is_reserved_flag_name(x->name))
 		return -1;
 	return x->bit;		
 }
@@ -1010,7 +1031,7 @@ int get_atype( const std::string& type )
 {
 	const flag_name* x;
 	x = find_flag(a_types, type);
-	if (!x)
+	if (!x || x->bit == APPLY_BREW || x->bit == _RESERVED_APPLY_38 || is_reserved_flag_name(x->name))
 		return -1;
 	return x->bit;
 }
@@ -1037,7 +1058,7 @@ int get_exflag( const std::string& flag )
     int x;
     
     for ( x = 0; x <= MAX_EXFLAG && ex_flags[x] != nullptr; x++ )
-      if ( !str_cmp( flag, ex_flags[x] ) )
+      if ( !is_reserved_flag_name( ex_flags[x] ) && !str_cmp( flag, ex_flags[x] ) )
         return x;
     return -1;
 }
@@ -1056,7 +1077,7 @@ int get_mpflag( const std::string& flag )
     int x;
     
     for ( x = 0; x < 32 && mprog_flags[x] != nullptr; x++ )
-      if ( !str_cmp( flag, mprog_flags[x] ) )
+      if ( !is_reserved_flag_name( mprog_flags[x] ) && !str_cmp( flag, mprog_flags[x] ) )
         return x;
     return -1;
 }
@@ -1184,12 +1205,8 @@ int get_partflag( const std::string& flag )
 size_t get_attackflag( const std::string& flag )
 {
     for ( size_t x = 0; x < 32 && attack_flags[x] != nullptr; ++x )
-      if ( !str_cmp( flag, attack_flags[x] ) )
+      if ( !is_reserved_flag_name( attack_flags[x] ) && !str_cmp( flag, attack_flags[x] ) )
         return x;
-    if ( !str_cmp( flag, "r7" ) )
-      return 7;
-    if ( !str_cmp( flag, "r9" ) )
-      return 9;
     return BIT_NOTFOUND;
 }
 
@@ -1198,7 +1215,7 @@ int get_defenseflag( const std::string& flag )
     int x;
 
     for ( x = 0; x < 32 && defense_flags[x] != nullptr; x++ )
-      if ( !str_cmp( flag, defense_flags[x] ) )
+      if ( !is_reserved_flag_name( defense_flags[x] ) && !str_cmp( flag, defense_flags[x] ) )
         return x;
     return -1;
 }
@@ -1458,7 +1475,7 @@ void invalidate_mprog_editors( MPROG_DATA *mprg )
 
     olc_invalidate_target( mprg, "The program you were editing was deleted; editing aborted.\n" );
 
-    for ( CHAR_DATA *ech = first_char; ech; ech = ech->next )
+    for ( CHAR_DATA *ech = GameContext::current()->first_char; ech; ech = ech->next )
     {
         if ( ech->dest_buf == mprg &&
              ( ech->substate == SUB_MPROG_EDIT ||
@@ -1642,8 +1659,6 @@ void do_mset( CHAR_DATA *ch, char *argument )
     int value;
 	int i;
     int minattr, maxattr;
-    bool lockvictim;
-    std::string origarg = argument;
 
     if ( IS_NPC( ch ) )
     {
@@ -1689,70 +1704,14 @@ void do_mset( CHAR_DATA *ch, char *argument )
     }
 
     victim = NULL;
-    lockvictim = FALSE;
     smash_tilde( argstr );
 
-    if ( ch->substate == SUB_REPEATCMD )
+    argstr = one_argument( argstr, arg1 );
+    argstr = one_argument( argstr, arg2 );
+    arg3 = argstr;
+    if ( arg1.empty() || arg2.empty() || !str_cmp( arg1, "?" ) )
     {
-	victim = (CHAR_DATA *)ch->dest_buf;
-	if ( !victim || char_died(victim) )
-	{
-	    send_to_char( "Your victim died!\n", ch );
-	    victim = NULL;
-	    argstr = "done";
-	}
-	if ( argstr.empty() || !str_cmp( argstr, " " )
-	||   !str_cmp( argstr, "stat" ) )
-	{
-	    if ( victim )
-		do_mstat( ch, victim->name ? victim->name : (char*)"" );
-	    else
-	        send_to_char( "No victim selected.  Type '?' for help.\n", ch );
-	    return;
-	}
-	if ( !str_cmp( argstr, "done" ) || !str_cmp( argstr, "off" ) )
-	{
-	    send_to_char( "Mset mode off.\n", ch );
-	    ch->substate = SUB_NONE;
-	    ch->dest_buf = NULL;
-	    if ( ch->pcdata && ch->pcdata->subprompt )
-		STRFREE( ch->pcdata->subprompt );
-	    return;
-	}
-    }
-    if ( victim )
-    {
-	lockvictim = TRUE;
-	arg1 = (victim->name && victim->name[0] != '\0') ? victim->name : "(unnamed)";
-	argstr = one_argument( argstr, arg2 );
-	arg3 = argstr;
-    }
-    else
-    {
-	lockvictim = FALSE;
-	argstr = one_argument( argstr, arg1 );
-	argstr = one_argument( argstr, arg2 );
-	arg3 = argstr;
-    }
-/*
-    if ( !str_cmp( arg1, "on" ) )
-    {
-	send_to_char( "Syntax: mset <victim|vnum> on.\n", ch );
-	return;
-    }
-*/
-    if ( arg1.empty() || (arg2.empty() && ch->substate != SUB_REPEATCMD)
-    ||   !str_cmp( arg1, "?" ) )
-    {
-	if ( ch->substate == SUB_REPEATCMD )
-	{
-	    if ( victim )
-		send_to_char( "Syntax: <field>  <value>\n",		ch );
-	    else
-		send_to_char( "Syntax: <victim> <field>  <value>\n",	ch );
-	}
-	else
-	    send_to_char( "Syntax: mset <victim> <field>  <value>\n",	ch );
+	send_to_char( "Syntax: mset <victim> <field>  <value>\n",	ch );
 	send_to_char( "\n",						ch );
 	send_to_char( "Field being one of:\n",			ch );
 	send_to_char( "  str int wis dex con cha lck frc sex\n",	ch );
@@ -1805,8 +1764,8 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	    ch->dest_buf = NULL;
 	return;
     }
-    if ( lockvictim )
-      ch->dest_buf = victim;
+    if ( ch->substate != SUB_RESTRICTED )
+      ch->dest_buf = NULL;
 
     if ( IS_NPC(victim) )
     {
@@ -1818,28 +1777,6 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	minattr = 3;
 	maxattr = 25;
     }
-
-/*
-    if ( !str_cmp( arg2, "on" ) )
-    {
-	CHECK_SUBRESTRICTED( ch );
-	ch_printf( ch, "Mset mode on. (Editing %s).\n",
-		victim->name );
-	ch->substate = SUB_REPEATCMD;
-	ch->dest_buf = victim;
-	if ( ch->pcdata )
-	{
-	   if ( ch->pcdata->subprompt )
-		STRFREE( ch->pcdata->subprompt );
-	   if ( IS_NPC(victim) )
-		SPRINTF( buf, "<&CMset &W#%d&w> %%i", victim->pIndexData->vnum );
-	   else
-		SPRINTF( buf, "<&CMset &W%s&w> %%i", victim->name );
-	   ch->pcdata->subprompt = STRALLOC( buf );
-	}
-	return;
-    }
- */
  
     value = is_number( arg3 ) ? strtoi( arg3 ) : -1;
 
@@ -1957,7 +1894,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	  return;
 	if ( value < 0 || value > 20 )
 	{
-	    ch_printf( ch, "Frc range is %d to %d.\n", minattr, maxattr );
+	    send_to_char( "Frc range is 0 to 20.\n", ch );
 	    return;
 	}
 	victim->perm_frc = value;
@@ -2068,9 +2005,9 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	    ch_printf( ch, "Race range is 0 to %d.\n", MAX_RACE-1 );
 	    return;
 	}
-	if ( IS_NPC(victim) && (value < 0 || value >= MAX_NPC_RACE) )
+	if ( IS_NPC(victim) && (value < 0 || value >= MAX_NPC_RACE || !flag_bit_name(static_cast<size_t>(value), npc_race)) )
 	{
-	    ch_printf( ch, "Race range is 0 to %d.\n", MAX_NPC_RACE-1 );
+	    send_to_char( "Race range is 0 to 59.\n", ch );
 	    return;
 	}
 	victim->race = value;
@@ -2242,7 +2179,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	  return;
 	if ( value < 0 || value > 32000 )
 	{
-	    send_to_char( "Let's be responible, hmm?", ch );
+	    send_to_char( "Let's be responsible, hmm?\n", ch );
 	    return;
 	}
 	victim->carry_weight = value;
@@ -2611,7 +2548,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 		++victim->pcdata->clan->members;
 		save_clan( victim->pcdata->clan );
 	}	
-	send_to_char( "Done.\nPlease make sure you adjust that clan's members accordingly.\n", ch );
+	send_to_char( "Done.\n", ch );
 	return;
     }
 
@@ -2656,10 +2593,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	   return;
 	}
 	CHECK_SUBRESTRICTED( ch );
-	if ( ch->substate == SUB_REPEATCMD )
-	  ch->tempnum = SUB_REPEATCMD;
-	else
-	  ch->tempnum = SUB_NONE;
+	ch->tempnum = SUB_NONE;
 	ch->substate = SUB_MOB_DESC;
 	ch->dest_buf = victim;
 	start_editing( ch, victim->description );
@@ -3119,7 +3053,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	    if ( value < 0 || value > 31 )
 		ch_printf( ch, "Unknown flag: %s\n", arg3.c_str() );
 	    else
-		TOGGLE_BIT( victim->xflags, 1U << value );
+		BV_TOGGLE_BIT( victim->xflags, value );
 	}
 	if ( IS_NPC( victim ) && BV_IS_SET( victim->act, ACT_PROTOTYPE ) )
 	    victim->pIndexData->xflags = victim->xflags; 
@@ -3138,8 +3072,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	if ( argstr.empty() )
 	{
 	    send_to_char( "Usage: mset <victim> attack <flag> [flag]...\n", ch );
-	    send_to_char( "bite          claws        tail        sting      punch        kick\n", ch );
-	    send_to_char( "trip          bash         stun        gouge      backstab\n", ch );
+	    send_to_char( "punch        kick         trip         backstab\n", ch );
 	    return;
 	}
 	while ( !argstr.empty() )
@@ -3149,7 +3082,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	    if ( atk_val > 31 )
 		ch_printf( ch, "Unknown flag: %s\n", arg3.c_str() );
 	    else
-		TOGGLE_BIT( victim->attacks, 1U << atk_val );
+		BV_TOGGLE_BIT( victim->attacks, atk_val );
 	}
 	if ( IS_NPC( victim ) && BV_IS_SET( victim->act, ACT_PROTOTYPE ) )
 	    victim->pIndexData->attacks = victim->attacks; 
@@ -3168,7 +3101,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	if ( argstr.empty() )
 	{
 	    send_to_char( "Usage: mset <victim> defense <flag> [flag]...\n", ch );
-	    send_to_char( "parry        dodge\n",ch );
+	    send_to_char( "parry        dodge        disarm       grip\n",ch );
 	    return;
 	}
 	while ( !argstr.empty() )
@@ -3178,7 +3111,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	    if ( value < 0 || value > 31 )
 		ch_printf( ch, "Unknown flag: %s\n", arg3.c_str() );
 	    else
-		TOGGLE_BIT( victim->defenses, 1U << value );
+		BV_TOGGLE_BIT( victim->defenses, value );
 	}
 	if ( IS_NPC( victim ) && BV_IS_SET( victim->act, ACT_PROTOTYPE ) )
 	    victim->pIndexData->defenses = victim->defenses; 
@@ -3277,7 +3210,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	  return;
 	if ( value < 0 || value > 32767 )
 	{
-	    send_to_char( "Number of hitpoint dice range is 0 to 30000.\n", ch );
+	    send_to_char( "Number of hitpoint dice range is 0 to 32767.\n", ch );
 	    return;
 	}
 	if ( IS_NPC( victim ) && BV_IS_SET( victim->act, ACT_PROTOTYPE ) )
@@ -3297,7 +3230,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	  return;
 	if ( value < 0 || value > 32767 )
 	{
-	    send_to_char( "Hitpoint dice size range is 0 to 30000.\n", ch );
+	    send_to_char( "Hitpoint dice size range is 0 to 32767.\n", ch );
 	    return;
 	}
 	if ( IS_NPC( victim ) && BV_IS_SET( victim->act, ACT_PROTOTYPE ) )
@@ -3317,7 +3250,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	  return;
 	if ( value < 0 || value > 32767 )
 	{
-	    send_to_char( "Hitpoint bonus range is 0 to 30000.\n", ch );
+	    send_to_char( "Hitpoint bonus range is 0 to 32767.\n", ch );
 	    return;
 	}
 	if ( IS_NPC( victim ) && BV_IS_SET( victim->act, ACT_PROTOTYPE ) )
@@ -3501,24 +3434,6 @@ void do_mset( CHAR_DATA *ch, char *argument )
     /*
      * Generate usage message.
      */
-    if ( ch->substate == SUB_REPEATCMD )
-    {
-		void *saved_dest_buf = ch->dest_buf;
-		ch->substate = SUB_NONE;
-		interpret( ch, origarg );
-		if ( char_died( ch ) )
-			return;
-		if ( ch->substate == SUB_NONE
-		&&   ch->editor == nullptr
-		&&   get_timerptr( ch, TIMER_DO_FUN ) == nullptr
-		&&   ch->dest_buf == saved_dest_buf
-		&&   ( !ch->desc || ( ch->desc->connected != CON_EDITING && ch->desc->olc == nullptr ) ) )
-		{
-			ch->substate = SUB_REPEATCMD;
-			ch->last_cmd = do_mset;
-		}
-    }
-    else
     {
 	char empty[] = "";
 	do_mset( ch, empty );
@@ -3533,8 +3448,6 @@ void do_oset( CHAR_DATA *ch, char *argument )
 	std::string argstr = argument;
     OBJ_DATA *obj, *tmpobj;
     EXTRA_DESCR_DATA *ed;
-    bool lockobj;
-    std::string origarg = argument;
 
     int value, tmp;
 
@@ -3610,71 +3523,16 @@ void do_oset( CHAR_DATA *ch, char *argument )
     obj = NULL;
     smash_tilde( argstr );
 
-    if ( ch->substate == SUB_REPEATCMD )
-    {
-	obj = (OBJ_DATA * ) ch->dest_buf;
-	if ( obj && obj_extracted(obj) )
-	{
-	    send_to_char( "Your object was extracted!\n", ch );
-	    obj = NULL;
-	    argstr = "done";
-	}
-	if ( argstr.empty() || !str_cmp( argstr, " " )
-	||   !str_cmp( argstr, "stat" ) )
-	{
-	    if ( obj )
-		do_ostat( ch, obj->name ? obj->name : (char*)"" );
-	    else
-	        send_to_char( "No object selected.  Type '?' for help.\n", ch );
-	    return;
-	}
-	if ( !str_cmp( argstr, "done" ) || !str_cmp( argstr, "off" ) )
-	{
-	    send_to_char( "Oset mode off.\n", ch );
-	    ch->substate = SUB_NONE;
-	    ch->dest_buf = NULL;
-	    if ( ch->pcdata && ch->pcdata->subprompt )
-		STRFREE( ch->pcdata->subprompt );
-	    return;
-	}
-    }
-    if ( obj )
-    {
-	lockobj = TRUE;
-	arg1 = (obj->name && obj->name[0] != '\0') ? obj->name : "(unnamed)";
-	argstr = one_argument( argstr, arg2 );
-	arg3 = argstr;
-    }
-    else
-    {
-	lockobj = FALSE;
-	argstr = one_argument( argstr, arg1 );
-	argstr = one_argument( argstr, arg2 );
-	arg3 = argstr;
-    }
-
-/*
-    if ( !str_cmp( arg1, "on" ) )
-    {
-	send_to_char( "Syntax: oset <object|vnum> on.\n", ch );
-	return;
-    }
-*/
+    argstr = one_argument( argstr, arg1 );
+    argstr = one_argument( argstr, arg2 );
+    arg3 = argstr;
 
     if ( arg1.empty() || arg2.empty() || !str_cmp( arg1, "?" ) )
     {
-	if ( ch->substate == SUB_REPEATCMD )
-	{
-	    if ( obj )
-		send_to_char( "Syntax: <field>  <value>\n",		ch );
-	    else
-		send_to_char( "Syntax: <object> <field>  <value>\n",	ch );
-	}
-	else
-	    send_to_char( "Syntax: oset <object> <field>  <value>\n",	ch );
+	send_to_char( "Syntax: oset <object> <field>  <value>\n",	ch );
 	send_to_char( "\n",						ch );
 	send_to_char( "Field being one of:\n",			ch );
-	send_to_char( "  flags wear level weight cost rent timer\n",	ch );
+	send_to_char( "  flags wear level weight cost timer\n",	ch );
 	send_to_char( "  name short long desc ed rmed actiondesc\n",	ch );
 	send_to_char( "  type value0 value1 value2 value3 value4 value5\n",	ch );
 	send_to_char( "  affect rmaffect layers\n",				ch );
@@ -3714,32 +3572,12 @@ void do_oset( CHAR_DATA *ch, char *argument )
 	   return;
  	}
     }
-    if ( lockobj )
-	ch->dest_buf = obj;
-    else if ( ch->substate != SUB_RESTRICTED )
+    if ( ch->substate != SUB_RESTRICTED )
         ch->dest_buf = NULL;
 
     separate_obj( obj );
 	
     value = strtoi( arg3 );
-
-/*
-    if ( !str_cmp( arg2, "on" ) )
-    {
-	ch_printf( ch, "Oset mode on. (Editing '%s' vnum %d).\n",
-		obj->name, obj->pIndexData->vnum );
-	ch->substate = SUB_REPEATCMD;
-	ch->dest_buf = obj;
-	if ( ch->pcdata )
-	{
-	   if ( ch->pcdata->subprompt )
-		STRFREE( ch->pcdata->subprompt );
-	   SPRINTF( buf, "<&COset &W#%d&w> %%i", obj->pIndexData->vnum );
-	   ch->pcdata->subprompt = STRALLOC( buf );
-	}
-	return;
-    }
-*/
 
     if ( !str_cmp( arg2, "value0" ) || !str_cmp( arg2, "v0" ) )
     {
@@ -3824,9 +3662,9 @@ void do_oset( CHAR_DATA *ch, char *argument )
            send_to_char( "Treasure    Armor      Comlink    Fabric      Grenade\n", ch );
            send_to_char( "Furniture   Trash      Container  Drink_con   Landmine\n", ch );
            send_to_char( "Key         Food       Money      Pen         Fuel\n", ch );
-           send_to_char( "Fountain    Pill       Weapon     Medpac      Missile\n", ch );
+           send_to_char( "Fountain    Pill       Weapon     Medpac\n", ch );
            send_to_char( "Fire        Book       Superconductor         Rare_metal\n", ch );
-           send_to_char( "Switch      Lever      Button     Dial        Government\n", ch );
+           send_to_char( "Switch      Lever      Button     Government\n", ch );
            send_to_char( "Trap        Map        Portal     Paper       Magnet\n", ch );
            send_to_char( "Lockpick    Shovel     Thread     Smut        Ammo\n", ch );
            send_to_char( "Rawspice    Lens       Crystal    Duraplast   Battery\n", ch );	   
@@ -3982,6 +3820,8 @@ void do_oset( CHAR_DATA *ch, char *argument )
 	if ( !can_omodify( ch, obj ) )
 	  return;
 	obj->level = value;
+	if ( IS_OBJ_STAT( obj, ITEM_PROTOTYPE ) )
+	  obj->pIndexData->level = value;
 	return;
     }
 
@@ -4002,17 +3842,6 @@ void do_oset( CHAR_DATA *ch, char *argument )
 	obj->cost = value;
 	if ( IS_OBJ_STAT( obj, ITEM_PROTOTYPE ) )
 	  obj->pIndexData->cost = value;
-	return;
-    }
-
-    if ( !str_cmp( arg2, "rent" ) )
-    {
-	if ( !can_omodify( ch, obj ) )
-	  return;
-	if ( IS_OBJ_STAT( obj, ITEM_PROTOTYPE ) )
-	  obj->pIndexData->rent = value;
-	else
-	  send_to_char( "Item must have prototype flag to set this value.\n", ch );
 	return;
     }
 
@@ -4116,14 +3945,8 @@ void do_oset( CHAR_DATA *ch, char *argument )
 	   return;
 	}
 	CHECK_SUBRESTRICTED( ch );
-	if ( ch->substate == SUB_REPEATCMD )
-	  ch->tempnum = SUB_REPEATCMD;
-	else
-	  ch->tempnum = SUB_NONE;
-	if ( lockobj )
-	  ch->spare_ptr = obj;
-	else
-	  ch->spare_ptr = NULL;
+	ch->tempnum = SUB_NONE;
+	ch->spare_ptr = NULL;
 	ch->substate = SUB_OBJ_LONG;
 	ch->dest_buf = obj;
 	start_editing( ch, obj->description );
@@ -4148,7 +3971,7 @@ void do_oset( CHAR_DATA *ch, char *argument )
 			send_to_char( "backstab    pick        track       steal         sneak        hide\n", ch );
 			send_to_char( "detrap      dodge       peek        scan          gouge        search\n", ch );
 			send_to_char( "mount       disarm      kick        parry         bash         stun\n", ch );
-			send_to_char( "punch       climb       grip        scribe        brew\n", ch );
+			send_to_char( "punch       climb       grip        scribe\n", ch );
 			return;
 		}
 		loc = get_atype( arg2 );
@@ -4202,7 +4025,7 @@ void do_oset( CHAR_DATA *ch, char *argument )
 			CHAR_DATA *vch;
 			OBJ_DATA *eq;
 
-			for( vch = first_char; vch; vch = vch->next )
+			for( vch = resolve_game_context(ch->game)->first_char; vch; vch = vch->next )
 			{
 				for( eq = vch->first_carrying; eq; eq = eq->next_content )
 				{
@@ -4255,7 +4078,7 @@ void do_oset( CHAR_DATA *ch, char *argument )
 					CHAR_DATA *vch;
 					OBJ_DATA *eq;
 
-					for( vch = first_char; vch; vch = vch->next )
+					for( vch = resolve_game_context(ch->game)->first_char; vch; vch = vch->next )
 					{
 						for( eq = vch->first_carrying; eq; eq = eq->next_content )
 						{
@@ -4270,6 +4093,8 @@ void do_oset( CHAR_DATA *ch, char *argument )
 				return;
 			}
 		}
+		send_to_char( "Not found.\n", ch );
+		return;
 	}
 	else
 	{
@@ -4312,14 +4137,8 @@ void do_oset( CHAR_DATA *ch, char *argument )
 	  ed = SetOExtraProto( obj->pIndexData, arg3 );
 	else
 	  ed = SetOExtra( obj, arg3 );
-	if ( ch->substate == SUB_REPEATCMD )
-	  ch->tempnum = SUB_REPEATCMD;
-	else
-	  ch->tempnum = SUB_NONE;
-	if ( lockobj )
-	  ch->spare_ptr = obj;
-	else
-	  ch->spare_ptr = NULL;
+	ch->tempnum = SUB_NONE;
+	ch->spare_ptr = NULL;
 	ch->substate = SUB_OBJ_EXTRA;
 	ch->dest_buf = ed;
 	start_editing( ch, ed->description );
@@ -4343,14 +4162,8 @@ void do_oset( CHAR_DATA *ch, char *argument )
 	  ed = SetOExtraProto( obj->pIndexData, obj->name );
 	else
 	  ed = SetOExtra( obj, obj->name );
-	if ( ch->substate == SUB_REPEATCMD )
-	  ch->tempnum = SUB_REPEATCMD;
-	else
-	  ch->tempnum = SUB_NONE;
-	if ( lockobj )
-	  ch->spare_ptr = obj;
-	else
-	  ch->spare_ptr = NULL;
+	ch->tempnum = SUB_NONE;
+	ch->spare_ptr = NULL;
 	ch->substate = SUB_OBJ_EXTRA;
 	ch->dest_buf = ed;
 	start_editing( ch, ed->description );
@@ -4489,7 +4302,7 @@ void do_oset( CHAR_DATA *ch, char *argument )
 		{
 		    send_to_char( "Unknown spice type.\n", ch );
 		    send_to_char( "\nChoices:\n", ch );
-		    send_to_char( "   glitterstim, carsanum, ryll, andris\n", ch );
+		    send_to_char( "   glitterstim, carsanum, ryll, andris, lumni, lycin\n", ch );
 		    return;
 		}
 		tmp = 0;
@@ -4583,24 +4396,6 @@ void do_oset( CHAR_DATA *ch, char *argument )
     /*
      * Generate usage message.
      */
-    if ( ch->substate == SUB_REPEATCMD )
-    {
-	void *saved_dest_buf = ch->dest_buf;
-	ch->substate = SUB_NONE;
-	interpret( ch, origarg );
-	if ( char_died( ch ) )
-	    return;
-	if ( ch->substate == SUB_NONE
-	&&   ch->editor == nullptr
-	&&   get_timerptr( ch, TIMER_DO_FUN ) == nullptr
-	&&   ch->dest_buf == saved_dest_buf
-	&&   ( !ch->desc || ( ch->desc->connected != CON_EDITING && ch->desc->olc == nullptr ) ) )
-	{
-	    ch->substate = SUB_REPEATCMD;
-	    ch->last_cmd = do_oset;
-	}
-    }
-    else
     {
 	char empty[] = "";
 	do_oset( ch, empty );
@@ -4669,7 +4464,13 @@ void do_rset( CHAR_DATA *ch, char *argument )
             send_to_char( "Value must be numeric.\n", ch );
             return;
         }
-        location->sector_type = strtoi( arg3 );
+        const int sector = strtoi( arg3 );
+        if ( sector < 0 || sector >= SECT_MAX )
+        {
+            ch_printf( ch, "Sector out of range (0 to %d).\n", SECT_MAX - 1 );
+            return;
+        }
+        location->sector_type = sector;
         return;
     }
 
@@ -4960,12 +4761,9 @@ void do_redit( CHAR_DATA *ch, char *argument )
     std::string buf;
     ROOM_INDEX_DATA	*location, *tmp;
     EXTRA_DESCR_DATA	*ed;
-    char		dir;
     EXIT_DATA		*xit, *texit;
     size_t		value;
     int			edir, ekey, evnum;
-    std::string origarg = argument;
-	char buf2[MAX_STRING_LENGTH]; // Used for do_fun command
 
     if ( !ch->desc || ch->desc->closing || ch->desc->write_failed )
     {
@@ -5010,30 +4808,9 @@ void do_redit( CHAR_DATA *ch, char *argument )
 
     smash_tilde( argstr );
     argstr = one_argument( argstr, arg );
-    if ( ch->substate == SUB_REPEATCMD )
-    {
-	if ( arg.empty() )
-	{
-	    char empty[] = "";
-	    do_rstat( ch, empty );
-	    return;
-	}
-	if ( !str_cmp( arg, "done" ) || !str_cmp( arg, "off" ) )
-	{
-	    send_to_char( "Redit mode off.\n", ch );
-	    if ( ch->pcdata && ch->pcdata->subprompt )
-		STRFREE( ch->pcdata->subprompt );
-	    ch->substate = SUB_NONE;
-	    ch->dest_buf = NULL;
-	    return;
-	}
-    }
     if ( arg.empty() || !str_cmp( arg, "?" ) )
     {
-	if ( ch->substate == SUB_REPEATCMD )
-	  send_to_char( "Syntax: <field> value\n",			ch );
-	else
-	  send_to_char( "Syntax: redit <field> value\n",		ch );
+	send_to_char( "Syntax: redit <field> value\n",		ch );
 	send_to_char( "\n",						ch );
 	send_to_char( "Field being one of:\n",			ch );
 	send_to_char( "  name desc ed rmed\n",			ch );
@@ -5045,59 +4822,6 @@ void do_redit( CHAR_DATA *ch, char *argument )
 
     if ( !can_rmodify( ch, location ) )
       return;
-
-/*
-    if ( !str_cmp( arg, "on" ) )
-    {
-	send_to_char( "Redit mode on.\n", ch );
-	ch->substate = SUB_REPEATCMD;
-	if ( ch->pcdata )
-	{
-	   if ( ch->pcdata->subprompt )
-		STRFREE( ch->pcdata->subprompt );
-	   ch->pcdata->subprompt = STRALLOC( "<&CRedit &W#%r&w> %i" );
-	}
-	return;
-    }
-*/
-
-    if ( !str_cmp( arg, "substate" ) )
-    {
-	  argstr = one_argument( argstr, arg2);
-          if( !str_cmp( arg2, "north" )  )
-	  {
-               ch->inter_substate = SUB_NORTH; 
-	       return;
-	  }
-          if( !str_cmp( arg2, "east" )  )
-	  {
-               ch->inter_substate = SUB_EAST; 
-	       return;
-	  }
-          if( !str_cmp( arg2, "south" )  )
-	  {
-               ch->inter_substate = SUB_SOUTH; 
-	       return;
-	  }
-          if( !str_cmp( arg2, "west" )  )
-	  {
-               ch->inter_substate = SUB_WEST; 
-	       return;
-	  }
-          if( !str_cmp( arg2, "up" )  )
-	  {
-               ch->inter_substate = SUB_UP; 
-	       return;
-	  }
-          if( !str_cmp( arg2, "down" )  )
-	  {
-               ch->inter_substate = SUB_DOWN; 
-	       return;
-	  }
-          send_to_char( " unrecognized substate in redit\n", ch);
-	  return;
-    }
-
 
     if ( !str_cmp( arg, "name" ) )
     {
@@ -5115,10 +4839,7 @@ void do_redit( CHAR_DATA *ch, char *argument )
     if ( !str_cmp( arg, "desc" ) )
     {
 	CHECK_SUBRESTRICTED( ch );
-	if ( ch->substate == SUB_REPEATCMD )
-	  ch->tempnum = SUB_REPEATCMD;
-	else
-	  ch->tempnum = SUB_NONE;
+	ch->tempnum = SUB_NONE;
 	ch->substate = SUB_ROOM_DESC;
 	ch->dest_buf = location;
 	start_editing( ch, location->description );
@@ -5148,10 +4869,7 @@ void do_redit( CHAR_DATA *ch, char *argument )
 	}
 	CHECK_SUBRESTRICTED( ch );
 	ed = SetRExtra( location, argstr );
-	if ( ch->substate == SUB_REPEATCMD )
-	  ch->tempnum = SUB_REPEATCMD;
-	else
-	  ch->tempnum = SUB_NONE;
+	ch->tempnum = SUB_NONE;
 	ch->substate = SUB_ROOM_EXTRA;
 	ch->dest_buf = ed;
 	start_editing( ch, ed->description );
@@ -5260,16 +4978,18 @@ void do_redit( CHAR_DATA *ch, char *argument )
 	   send_to_char( "Set the sector type.\n", ch );
 	   send_to_char( "Usage: redit sector <value>\n", ch );
            send_to_char( "\nSector Values:\n", ch );
-           send_to_char( "0:dark, 1:city, 2:field, 3:forest, 4:hills, 5:mountain, 6:water_swim\n", ch );
-           send_to_char( "7:water_noswim, 8:underwater, 9:air, 10:desert, 11:unkown, 12:oceanfloor, 13:underground\n", ch );
-                                 
+           send_to_char( "0:inside, 1:city, 2:space, 3:worldcity, 4:field, 5:industrial, 6:forest, 7:hills,\n", ch );
+           send_to_char( "8:mountain, 9:water_swim, 10:water_noswim, 11:ocean, 12:underwater, 13:air,\n", ch );
+           send_to_char( "14:desert, 15:wasteland, 16:unknown, 17:oceanfloor, 18:underground, 19:frozen,\n", ch );
+           send_to_char( "20:swamp, 21:jungle, 22:lava\n", ch );
+
 	   return;
 	}
 	location->sector_type = strtoi( argstr );
 	if ( location->sector_type < 0 || location->sector_type >= SECT_MAX )
 	{
 	  location->sector_type = 1;
-	  send_to_char( "Out of range\n.", ch ); 
+	  ch_printf( ch, "Out of range (0 to %d).\n", SECT_MAX - 1 );
 	}
 	else
 	  send_to_char( "Done.\n", ch );
@@ -5344,8 +5064,8 @@ void do_redit( CHAR_DATA *ch, char *argument )
 	   send_to_char( "Usage: redit exflags <dir> <flag> [flag]...\n", ch );
            send_to_char( "\nExit flags:\n", ch );
            send_to_char( "isdoor, closed, locked, can_look, searchable, can_leave, can_climb,\n", ch );
-           send_to_char( "nopassdoor, secret, pickproof, fly, climb, dig, window, auto, can_enter\n", ch );
-           send_to_char( "hidden, no_mob, bashproof, bashed, wilderness\n", ch );
+           send_to_char( "nopassdoor, secret, pickproof, fly, climb, dig, window, auto, can_enter,\n", ch );
+           send_to_char( "hidden, nomob, bashproof, bashed, passage, portal, swim\n", ch );
                                             
 	   return;
 	}
@@ -5371,7 +5091,7 @@ void do_redit( CHAR_DATA *ch, char *argument )
 	   	xit->vdir, xit->keyword, xit->key );
 	   for ( value = 0; value <= MAX_EXFLAG && ex_flags[value] != nullptr; value++ )
 	   {
-		if ( IS_SET( xit->exit_info, 1U << value ) )
+		if ( BV_IS_SET( xit->exit_info, value ) )
 		{
 		    buf += ex_flags[value];
 		    buf += " ";
@@ -5388,152 +5108,7 @@ void do_redit( CHAR_DATA *ch, char *argument )
 	   if ( exval < 0 || exval > MAX_EXFLAG )
 	     ch_printf( ch, "Unknown flag: %s\n", arg2.c_str() );
 	   else
-	     TOGGLE_BIT( xit->exit_info, 1U << exval );
-	}
-	return;
-    }
-
-
-
-    if ( !str_cmp( arg, "ex_flags" ) )
-    {
-	argstr = one_argument( argstr, arg2 );
-        switch(ch->inter_substate)
-	{
-           case SUB_EAST : dir = 'e'; edir = 1; break;
-           case SUB_WEST : dir = 'w'; edir = 3; break;
-           case SUB_SOUTH: dir = 's'; edir = 2; break;
-           case SUB_UP   : dir = 'u'; edir = 4; break;
-           case SUB_DOWN : dir = 'd'; edir = 5; break;
-	   default:
-           case SUB_NORTH: dir = 'n'; edir = 0; break;
-	}
-
-	int exval = get_exflag(arg2);
-        if ( exval < 0 || exval > MAX_EXFLAG )
-	{
-           send_to_char("Bad exit flag. \n", ch);
-	   return;
-	}
-	if ( (xit = get_exit(location,edir)) == NULL )
-	{ 
-	   SPRINTF(buf2,"exit %c 1",dir);
-	   do_redit(ch,buf2);
-	   xit = get_exit(location,edir);
-	}     
-	if ( !xit )
-	   return;
-	TOGGLE_BIT( xit->exit_info, 1U << exval );
-	return;
-    }
-
-
-    if ( !str_cmp( arg, "ex_to_room" ) )
-    {
-	argstr = one_argument( argstr, arg2 );
-        switch(ch->inter_substate)
-	{
-           case SUB_EAST : dir = 'e'; edir = 1; break;
-           case SUB_WEST : dir = 'w'; edir = 3; break;
-           case SUB_SOUTH: dir = 's'; edir = 2; break;
-           case SUB_UP   : dir = 'u'; edir = 4; break;
-           case SUB_DOWN : dir = 'd'; edir = 5; break;
-	   default:
-           case SUB_NORTH: dir = 'n'; edir = 0; break;
-	}
-	evnum = strtoi(arg2);
-	if ( evnum < 1 || evnum > 2097152000 )
-	{
-	    send_to_char( "Invalid room number.\n", ch );
-	    return;
-	}
-	if ( (tmp = get_room_index( evnum )) == NULL )
-	{
-	    send_to_char( "Non-existant room.\n", ch );
-	    return;
-	}
-	if ( (xit = get_exit(location,edir)) == NULL )
-	{ 
-	   SPRINTF(buf2,"exit %c 1",dir);
-	   do_redit(ch,buf2);
-	   xit = get_exit(location,edir);
-	}     
-	if ( !xit )
-	   return;
-	xit->vnum = evnum;
-	return;
-    }
-
-    if ( !str_cmp( arg, "ex_key" ) )
-    {
-	argstr = one_argument( argstr, arg2 );
-        switch(ch->inter_substate)
-	{
-           case SUB_EAST : dir = 'e'; edir = 1; break;
-           case SUB_WEST : dir = 'w'; edir = 3; break;
-           case SUB_SOUTH: dir = 's'; edir = 2; break;
-           case SUB_UP   : dir = 'u'; edir = 4; break;
-           case SUB_DOWN : dir = 'd'; edir = 5; break;
-	   default:
-           case SUB_NORTH: dir = 'n'; edir = 0; break;
-	}
-	if ( (xit = get_exit(location,edir)) == NULL )
-	{ 
-	   SPRINTF(buf2,"exit %c 1",dir);
-	   do_redit(ch,buf2);
-	   xit = get_exit(location,edir);
-	}     
-	if ( !xit )
-	   return;
-	xit->key = strtoi( arg2 );
-	return;
-    }
-
-    if ( !str_cmp( arg, "ex_exdesc" ) )  
-    {
-        switch(ch->inter_substate)
-	{
-           case SUB_EAST : dir = 'e'; edir = 1; break;
-           case SUB_WEST : dir = 'w'; edir = 3; break;
-           case SUB_SOUTH: dir = 's'; edir = 2; break;
-           case SUB_UP   : dir = 'u'; edir = 4; break;
-           case SUB_DOWN : dir = 'd'; edir = 5; break;
-	   default:
-           case SUB_NORTH: dir = 'n'; edir = 0; break;
-	}
-	if ( (xit = get_exit(location, edir)) == NULL )
-	{ 
-	   do_redit(ch,(char*)str_printf("exit %c 1",dir).c_str());
-	}     
-	do_redit(ch,(char*)str_printf("exdesc %c %s",dir,argstr.c_str()).c_str());
-	return;
-    }
-
-    if ( !str_cmp( arg, "ex_keywords" ) )  /* not called yet */
-    {
-        switch(ch->inter_substate)
-	{
-           case SUB_EAST : dir = 'e'; edir = 1; break;
-           case SUB_WEST : dir = 'w'; edir = 3; break;
-           case SUB_SOUTH: dir = 's'; edir = 2; break;
-           case SUB_UP   : dir = 'u'; edir = 4; break;
-           case SUB_DOWN : dir = 'd'; edir = 5; break;
-	   default:
-           case SUB_NORTH: dir = 'n'; edir = 0; break;
-	}
-	if ( (xit = get_exit(location, edir)) == NULL )
-	{ 
-	   do_redit(ch,(char*)str_printf("exit %c 1",dir).c_str());
-	   if ( (xit = get_exit(location, edir)) == NULL )
-	     return;
-	}     
-	{
-	    std::string updated = (xit->keyword && xit->keyword[0] != '\0')
-	        ? str_printf("%s %s", xit->keyword, argstr.c_str())
-	        : argstr;
-	    if ( xit->keyword )
-	        STRFREE( xit->keyword );
-	    xit->keyword = STRALLOC( updated );
+	     BV_TOGGLE_BIT( xit->exit_info, exval );
 	}
 	return;
     }
@@ -5610,7 +5185,7 @@ void do_redit( CHAR_DATA *ch, char *argument )
 	    xit->keyword		= STRALLOC( "" );
 	    xit->description		= STRALLOC( "" );
 	    xit->key			= -1;
-	    xit->exit_info		= 0;
+	    xit->exit_info.reset();
 	    act( AT_IMMORT, "$n reveals a hidden passage!", ch, NULL, NULL, TO_ROOM );
 	}
 	else
@@ -5628,7 +5203,7 @@ void do_redit( CHAR_DATA *ch, char *argument )
 	}
 	argstr = one_argument( argstr, arg3 );
 	if ( !arg3.empty() )
-	    xit->exit_info = strtoi( arg3 );
+	    xit->exit_info = int_to_bitset( strtoi( arg3 ) );
 	if ( !argstr.empty() )
 	{
 	    one_argument( argstr, arg3 );
@@ -5829,24 +5404,6 @@ void do_redit( CHAR_DATA *ch, char *argument )
     /*
      * Generate usage message.
      */
-    if ( ch->substate == SUB_REPEATCMD )
-    {
-	void *saved_dest_buf = ch->dest_buf;
-	ch->substate = SUB_NONE;
-	interpret( ch, origarg );
-	if ( char_died( ch ) )
-	    return;
-	if ( ch->substate == SUB_NONE
-	&&   ch->editor == nullptr
-	&&   get_timerptr( ch, TIMER_DO_FUN ) == nullptr
-	&&   ch->dest_buf == saved_dest_buf
-	&&   ( !ch->desc || ( ch->desc->connected != CON_EDITING && ch->desc->olc == nullptr ) ) )
-	{
-	    ch->substate = SUB_REPEATCMD;
-	    ch->last_cmd = do_redit;
-	}
-    }
-    else
     {
 	char empty[] = "";
 	do_redit( ch, empty );
@@ -5933,6 +5490,7 @@ void do_ocreate( CHAR_DATA *ch, char *argument )
 	log_string( "do_ocreate: make_object failed." );
 	return;
     }
+    pObjIndex->area = (ch->pcdata && ch->pcdata->area) ? ch->pcdata->area : (ch->in_room ? ch->in_room->area : NULL);
     obj = create_object( pObjIndex, get_trust(ch) );
     obj_to_char( obj, ch );
     act( AT_IMMORT, "$n makes some ancient arcane gestures, and opens $s hands to reveal $p!", ch, obj, NULL, TO_ROOM );
@@ -6015,6 +5573,7 @@ void do_mcreate( CHAR_DATA *ch, char *argument )
 	log_string( "do_mcreate: make_mobile failed." );
 	return;
     }
+    pMobIndex->area = (ch->pcdata && ch->pcdata->area) ? ch->pcdata->area : (ch->in_room ? ch->in_room->area : NULL);
 	if ( !ch->game )
 	{
 		send_to_char( "You must be in a game to invoke a mobile.\n", ch );
@@ -6536,7 +6095,7 @@ void edit_buffer(CHAR_DATA *ch, const std::string& argument_in)
             interpret(ch, !argument.empty() ? argument : std::string());
 
             bool ch_alive = false;
-            for (CHAR_DATA *wch = first_char; wch; wch = wch->next)
+            for (CHAR_DATA *wch = resolve_game_context(ch->game)->first_char; wch; wch = wch->next)
             {
                 if (wch == ch)
                 {
@@ -6812,11 +6371,12 @@ void assign_area( CHAR_DATA *ch )
 	&&   ch->pcdata->r_range_lo
 	&&   ch->pcdata->r_range_hi )
 	{
+	  GameContext *ctx = resolve_game_context(ch->game);
 	  tarea = ch->pcdata->area;
 	  taf = str_printf("%s.are", capitalize( ch->name ).c_str() );
 	  if ( !tarea )
 	  {
-		for ( tmp = first_build; tmp; tmp = tmp->next )
+		for ( tmp = ctx->first_build; tmp; tmp = tmp->next )
 			if ( !str_cmp( taf, tmp->filename ) )
 			{  
 			  tarea = tmp;
@@ -6828,8 +6388,8 @@ void assign_area( CHAR_DATA *ch )
 	    log_printf_plus( LOG_NORMAL, ch->top_level, "Creating area entry for %s", ch->name );
 //	    log_string_plus( buf, LOG_NORMAL, ch->top_level );
 	    CREATE( tarea, AREA_DATA, 1 );
-		tarea->game = ch->game;
-	    LINK( tarea, first_build, last_build, next, prev );
+		tarea->game = ctx;
+	    LINK( tarea, ctx->first_build, ctx->last_build, next, prev );
 	    tarea->first_reset	= NULL;
 	    tarea->last_reset	= NULL;
 	    tarea->name		= str_dup( str_printf( "{W%s{w's area in progress", ch->name ) );
@@ -6837,7 +6397,7 @@ void assign_area( CHAR_DATA *ch )
 	    tarea->author 	= STRALLOC( std::string(ch->name) );
 	    tarea->age		= 0;
 	    tarea->nplayer	= 0;
-	         SET_BIT( tarea->flags, AFLAG_NOQUEST );
+	         BV_SET_BIT( tarea->flags, AFLAG_NOQUEST );
 
 	    created = TRUE;
 	  }
@@ -6890,10 +6450,11 @@ void do_aassign( CHAR_DATA *ch, char *argument )
 
 /*	if ( get_trust(ch) >= ch->game->get_sysdata()->level_modify_proto )   */
 
+	GameContext *ctx = resolve_game_context(ch->game);
 	if ( get_trust(ch) >= LEVEL_GREATER
         ||  (is_name( buf, ch->pcdata->bestowments )
-        &&   get_trust(ch) >= ch->game->get_sysdata()->level_modify_proto) )
-	  for ( tmp = first_area; tmp; tmp = tmp->next )
+        &&   get_trust(ch) >= ctx->get_sysdata()->level_modify_proto) )
+	  for ( tmp = ctx->first_area; tmp; tmp = tmp->next )
 	    if ( !str_cmp( buf, tmp->filename ) )
 	    {  
 		tarea = tmp;
@@ -6901,7 +6462,7 @@ void do_aassign( CHAR_DATA *ch, char *argument )
 	    }
 
 	if ( !tarea )
-	  for ( tmp = first_build; tmp; tmp = tmp->next )
+	  for ( tmp = ctx->first_build; tmp; tmp = tmp->next )
 	    if ( !str_cmp( buf, tmp->filename ) )
 	    {
 /*		if ( get_trust(ch) >= sysdata.level_modify_proto  */
@@ -6964,7 +6525,7 @@ bool DelRExtra( ROOM_INDEX_DATA *room, const std::string& keywords )
     if ( !rmed )
       return FALSE;
     olc_invalidate_target( rmed, "Your room extra description was removed; editing aborted.\n" );
-    for ( CHAR_DATA *ech = first_char; ech; ech = ech->next )
+    for ( CHAR_DATA *ech = GameContext::current()->first_char; ech; ech = ech->next )
     {
         if ( ech->dest_buf == rmed &&
              ( ech->substate == SUB_ROOM_EXTRA ||
@@ -7020,7 +6581,7 @@ bool DelOExtra( OBJ_DATA *obj, const std::string& keywords )
     if ( !rmed )
       return FALSE;
     olc_invalidate_target( rmed, "Your object extra description was removed; editing aborted.\n" );
-    for ( CHAR_DATA *ech = first_char; ech; ech = ech->next )
+    for ( CHAR_DATA *ech = GameContext::current()->first_char; ech; ech = ech->next )
     {
         if ( ech->dest_buf == rmed &&
              ( ech->substate == SUB_OBJ_EXTRA ||
@@ -7076,7 +6637,7 @@ bool DelOExtraProto( OBJ_INDEX_DATA *obj, const std::string& keywords )
     if ( !rmed )
       return FALSE;
     olc_invalidate_target( rmed, "Your object extra description was removed; editing aborted.\n" );
-    for ( CHAR_DATA *ech = first_char; ech; ech = ech->next )
+    for ( CHAR_DATA *ech = GameContext::current()->first_char; ech; ech = ech->next )
     {
         if ( ech->dest_buf == rmed &&
              ( ech->substate == SUB_OBJ_EXTRA ||
@@ -7183,9 +6744,9 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 	fprintf( fpout, "#RESETMSG %s~\n\n", tarea->resetmsg );
     if ( tarea->reset_frequency )
 	fprintf( fpout, "#FLAGS\n%d %d\n\n",
-		tarea->flags, tarea->reset_frequency );
+		bitset_to_int(tarea->flags), tarea->reset_frequency );
     else
-	fprintf( fpout, "#FLAGS\n%d\n\n", tarea->flags );
+	fprintf( fpout, "#FLAGS\n%d\n\n", bitset_to_int(tarea->flags) );
 
     fprintf( fpout, "#ECONOMY %d %d\n\n", tarea->high_economy, tarea->low_economy );
 
@@ -7193,19 +6754,24 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
     fprintf( fpout, "#MOBILES\n" );
     for ( vnum = tarea->low_m_vnum; vnum <= tarea->hi_m_vnum; vnum++ )
     {
-	if ( (pMobIndex = get_mob_index( vnum )) == NULL )
+	if ( (pMobIndex = get_mob_index( vnum )) == NULL || (pMobIndex->area != NULL && pMobIndex->area != tarea) )
 	  continue;
 	if ( pMobIndex->perm_str != 13	||   pMobIndex->perm_int   != 13
 	||   pMobIndex->perm_wis != 13	||   pMobIndex->perm_dex   != 13
 	||   pMobIndex->perm_con != 13	||   pMobIndex->perm_cha   != 13
-	||   pMobIndex->perm_lck != 13
+	||   pMobIndex->perm_lck != 13	||   pMobIndex->perm_frc   != 0
 	||   pMobIndex->hitroll  != 0	||   pMobIndex->damroll    != 0
 	||   pMobIndex->race	 != 0
-	||   pMobIndex->attacks	 != 0	||   pMobIndex->defenses   != 0
+	||   pMobIndex->attacks.any()	||   pMobIndex->defenses.any()
 	||   pMobIndex->height	 != 0	||   pMobIndex->weight	   != 0
 	||   pMobIndex->speaks.any()	||   pMobIndex->speaking   != 0
-	||   pMobIndex->xflags	 != 0   ||   pMobIndex->numattacks != 1
-	||   pMobIndex->vip_flags.any() )
+	||   pMobIndex->xflags.any()    ||   pMobIndex->numattacks != 1
+	||   pMobIndex->vip_flags.any()
+	||   pMobIndex->saving_poison_death != 0 || pMobIndex->saving_wand != 0
+	||   pMobIndex->saving_para_petri != 0   || pMobIndex->saving_breath != 0
+	||   pMobIndex->saving_spell_staff != 0
+	||   pMobIndex->resistant.any() || pMobIndex->immune.any()
+	||   pMobIndex->susceptible.any() )
 	  complexmob = TRUE;
 	else
 	  complexmob = FALSE;
@@ -7226,7 +6792,7 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 	fwrite_bitset(fpout,NULL, act_flags);
 	fwrite_bitset(fpout,NULL, pMobIndex->affected_by);	
 	fprintf( fpout, "%d %d %d ",	pMobIndex->level,
-					pMobIndex->mobthac0,
+					0,
 					pMobIndex->ac			);
 	fprintf( fpout, "%dd%d+%d ",	pMobIndex->hitnodice,
 					pMobIndex->hitsizedice,
@@ -7240,14 +6806,15 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 					pMobIndex->sex			);
 	if ( complexmob )
 	{
-	  fprintf( fpout, "%d %d %d %d %d %d %d\n",
+	  fprintf( fpout, "%d %d %d %d %d %d %d %d\n",
 					pMobIndex->perm_str,
 					pMobIndex->perm_int,
 					pMobIndex->perm_wis,
 					pMobIndex->perm_dex,
 					pMobIndex->perm_con,
 					pMobIndex->perm_cha,
-					pMobIndex->perm_lck );
+					pMobIndex->perm_lck,
+					pMobIndex->perm_frc );
 	  fprintf( fpout, "%d %d %d %d %d\n",
 					pMobIndex->saving_poison_death,
 					pMobIndex->saving_wand,
@@ -7266,12 +6833,12 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 	  fprintf( fpout, "%d %d %d %d %d %d %d %d\n",
 					pMobIndex->hitroll,
 					pMobIndex->damroll,
-					pMobIndex->xflags,
+					bitset_to_int(pMobIndex->xflags),
 					-9999,
 					-9999,
 					-9999,
-					pMobIndex->attacks,
-					pMobIndex->defenses );
+					bitset_to_int(pMobIndex->attacks),
+					bitset_to_int(pMobIndex->defenses) );
 	  fwrite_bitset(fpout, NULL, pMobIndex->vip_flags);
 	  fwrite_bitset(fpout, NULL, pMobIndex->resistant);
 	  fwrite_bitset(fpout, NULL, pMobIndex->immune);
@@ -7295,7 +6862,7 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
     fprintf( fpout, "#OBJECTS\n" );
     for ( vnum = tarea->low_o_vnum; vnum <= tarea->hi_o_vnum; vnum++ )
     {
-	if ( (pObjIndex = get_obj_index( vnum )) == NULL )
+	if ( (pObjIndex = get_obj_index( vnum )) == NULL || (pObjIndex->area != NULL && pObjIndex->area != tarea) )
 	  continue;
 	fprintf( fpout, "#%d\n",	vnum				);
 	fprintf( fpout, "%s~\n",	pObjIndex->name			);
@@ -7323,21 +6890,22 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 	val3 = pObjIndex->value[3];
 	val4 = pObjIndex->value[4];
 	val5 = pObjIndex->value[5];
+	GameContext *ctx = resolve_game_context(tarea->game);
 	switch ( pObjIndex->item_type )
 	{
 	case ITEM_PILL:
 	case ITEM_POTION:
 	case ITEM_SCROLL:
-	    if ( IS_VALID_SN(val1) ) val1 = skill_table[val1]->slot;
-	    if ( IS_VALID_SN(val2) ) val2 = skill_table[val2]->slot;
-	    if ( IS_VALID_SN(val3) ) val3 = skill_table[val3]->slot;
+	    if ( IS_VALID_SN(val1) ) val1 = ctx->skill_table[val1]->slot;
+	    if ( IS_VALID_SN(val2) ) val2 = ctx->skill_table[val2]->slot;
+	    if ( IS_VALID_SN(val3) ) val3 = ctx->skill_table[val3]->slot;
 	    break;
 	case ITEM_DEVICE:
-	    if ( IS_VALID_SN(val3) ) val3 = skill_table[val3]->slot;
+	    if ( IS_VALID_SN(val3) ) val3 = ctx->skill_table[val3]->slot;
 	    break;
 	case ITEM_SALVE:
-	    if ( IS_VALID_SN(val4) ) val4 = skill_table[val4]->slot;
-	    if ( IS_VALID_SN(val5) ) val5 = skill_table[val5]->slot;
+	    if ( IS_VALID_SN(val4) ) val4 = ctx->skill_table[val4]->slot;
+	    if ( IS_VALID_SN(val5) ) val5 = ctx->skill_table[val5]->slot;
 	    break;
 	}
 	if ( val4 || val5 )
@@ -7355,8 +6923,9 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 
 	fprintf( fpout, "%d %d %d\n",	pObjIndex->weight,
 					pObjIndex->cost,
-					pObjIndex->rent ? pObjIndex->rent :
-				 (int) (pObjIndex->cost / 10)		);
+					(int) (pObjIndex->cost / 10)	);
+	if ( pObjIndex->level )
+	  fprintf( fpout, "L %d\n",	pObjIndex->level		);
 	fprintf( fpout, "T ");
 	fwrite_bitset(fpout, NULL, pObjIndex->trig_flags);
 
@@ -7371,7 +6940,7 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 	    || paf->location == APPLY_REMOVESPELL
 	    || paf->location == APPLY_STRIPSN)
 	    && IS_VALID_SN(paf->modifier))
-	    ? skill_table[paf->modifier]->slot : paf->modifier		);
+	    ? ctx->skill_table[paf->modifier]->slot : paf->modifier		);
 
 	if ( pObjIndex->mudprogs )
 	{
@@ -7388,7 +6957,7 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
     fprintf( fpout, "#ROOMS\n" );
     for ( vnum = tarea->low_r_vnum; vnum <= tarea->hi_r_vnum; vnum++ )
     {
-	if ( (room = get_room_index( vnum )) == NULL )
+	if ( (room = get_room_index( vnum )) == NULL || (room->area != NULL && room->area != tarea) )
 	  continue;
 	fprintf( fpout, "#%d\n",	vnum				);
 	fprintf( fpout, "%s~\n",	room->name			);
@@ -7410,18 +6979,20 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
 	  fprintf( fpout, "G %d\n", room->home_generation );
 	for ( xit = room->first_exit; xit; xit = xit->next )
 	{
-	   if ( IS_SET(xit->exit_info, EX_PORTAL) ) /* don't fold portals */
+	   if ( BV_IS_SET(xit->exit_info, EXFLAG_PORTAL) ) /* don't fold portals */
 		continue;
+	   FLAG_SET exit_flags = xit->exit_info;
+	   BV_REMOVE_BIT(exit_flags, EXFLAG_BASHED);
 	   fprintf( fpout, "D%d\n",		xit->vdir );
 	   fprintf( fpout, "%s~\n",		strip_cr( xit->description ) );
 	   fprintf( fpout, "%s~\n",		strip_cr( xit->keyword ) );
 	   if ( xit->distance > 1 )
-	     fprintf( fpout, "%d %d %d %d\n",	xit->exit_info & ~EX_BASHED,
+	     fprintf( fpout, "%d %d %d %d\n",	bitset_to_int(exit_flags),
 	   					xit->key,
 	   					xit->vnum,
 	   					xit->distance );
 	   else
-	     fprintf( fpout, "%d %d %d\n",	xit->exit_info & ~EX_BASHED,
+	     fprintf( fpout, "%d %d %d\n",	bitset_to_int(exit_flags),
 	   					xit->key,
 	   					xit->vnum );
 	}	
@@ -7478,7 +7049,7 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
     fprintf( fpout, "#SHOPS\n" );
     for ( vnum = tarea->low_m_vnum; vnum <= tarea->hi_m_vnum; vnum++ )
     {
-	if ( (pMobIndex = get_mob_index( vnum )) == NULL )
+	if ( (pMobIndex = get_mob_index( vnum )) == NULL || (pMobIndex->area != NULL && pMobIndex->area != tarea) )
 	  continue;
 	if ( (pShop = pMobIndex->pShop) == NULL )
 	  continue;
@@ -7506,7 +7077,7 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
     fprintf( fpout, "#SPECIALS\n" );
     for ( vnum = tarea->low_m_vnum; vnum <= tarea->hi_m_vnum; vnum++ )
     {
-	if ( (pMobIndex = get_mob_index( vnum )) == NULL )
+	if ( (pMobIndex = get_mob_index( vnum )) == NULL || (pMobIndex->area != NULL && pMobIndex->area != tarea) )
 	  continue;
 	if ( pMobIndex->spec_fun )
 	   fprintf( fpout, "M  %d %s\n",	pMobIndex->vnum,
@@ -7537,15 +7108,15 @@ static bool fold_area_file( AREA_DATA *tarea, const std::string& filename, bool 
     if ( install )
     {
         for ( vnum = tarea->low_m_vnum; vnum <= tarea->hi_m_vnum; ++vnum )
-            if ( (pMobIndex = get_mob_index( vnum )) != nullptr )
+            if ( (pMobIndex = get_mob_index( vnum )) != nullptr && (pMobIndex->area == NULL || pMobIndex->area == tarea) )
                 BV_REMOVE_BIT( pMobIndex->act, ACT_PROTOTYPE );
         for ( vnum = tarea->low_o_vnum; vnum <= tarea->hi_o_vnum; ++vnum )
-            if ( (pObjIndex = get_obj_index( vnum )) != nullptr )
+            if ( (pObjIndex = get_obj_index( vnum )) != nullptr && (pObjIndex->area == NULL || pObjIndex->area == tarea) )
                 BV_REMOVE_BIT( pObjIndex->objflags, ITEM_PROTOTYPE );
         for ( vnum = tarea->low_r_vnum; vnum <= tarea->hi_r_vnum; ++vnum )
         {
             room = get_room_index( vnum );
-            if ( !room )
+            if ( !room || (room->area != NULL && room->area != tarea) )
                 continue;
 
             BV_REMOVE_BIT( room->room_flags, ROOM_PROTOTYPE );
@@ -7594,7 +7165,7 @@ void do_savearea( CHAR_DATA *ch, char *argument )
 	    send_to_char( "You can only save your own area.\n", ch );
 	    return;
 	}
-	for ( found = FALSE, tarea = first_build; tarea; tarea = tarea->next )
+	for ( found = FALSE, tarea = resolve_game_context(ch->game)->first_build; tarea; tarea = tarea->next )
 	    if ( !str_cmp( tarea->filename, argument ) )
 	    {
 		found = TRUE;
@@ -7649,7 +7220,7 @@ void do_loadarea( CHAR_DATA *ch, char *argument )
     {
 	bool found;
 
-	for ( found = FALSE, tarea = first_build; tarea; tarea = tarea->next )
+	for ( found = FALSE, tarea = resolve_game_context(ch->game)->first_build; tarea; tarea = tarea->next )
 	    if ( !str_cmp( tarea->filename, argument ) )
 	    {
 		found = TRUE;
@@ -7717,7 +7288,7 @@ void do_unfoldarea( CHAR_DATA *ch, char *argument )
     }
 
     fBootDb = TRUE;
-    load_area_file( ch->game, last_area, argument );
+    load_area_file( ch->game, resolve_game_context(ch->game)->last_area, argument );
     fBootDb = FALSE;
     return;
 }
@@ -7736,7 +7307,7 @@ void do_foldarea( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    for ( tarea = first_area; tarea; tarea = tarea->next )
+    for ( tarea = resolve_game_context(ch->game)->first_area; tarea; tarea = tarea->next )
     {
 	if ( !str_cmp( tarea->filename, arg ) )
 	{
@@ -7769,7 +7340,7 @@ void write_area_list( GameContext *game)
  	return;
     }	  
     fprintf( fpout, "help.are\n" );
-    for ( tarea = first_area; tarea; tarea = tarea->next )
+    for ( tarea = resolve_game_context(game)->first_area; tarea; tarea = tarea->next )
 	if ( str_cmp( tarea->filename, "help.are" ) )
 	    fprintf( fpout, "%s\n", tarea->filename );
     fprintf( fpout, "$\n" );
@@ -7802,7 +7373,8 @@ void do_installarea( CHAR_DATA *ch, char *argument )
 	    return;
 	}
 
-    for ( tarea = first_build; tarea; tarea = tarea->next )
+    GameContext *ctx = resolve_game_context(ch->game);
+    for ( tarea = ctx->first_build; tarea; tarea = tarea->next )
     {
 	if ( !str_cmp( tarea->filename, arg ) )
 	{
@@ -7826,13 +7398,13 @@ void do_installarea( CHAR_DATA *ch, char *argument )
 	    STR_DISPOSE( old_name );
 
 	  /* Remove from prototype area list */
-	  UNLINK( tarea, first_build, last_build, next, prev );
+	  UNLINK( tarea, ctx->first_build, ctx->last_build, next, prev );
 
 	  /* Add to real area list */
-	  LINK( tarea, first_area, last_area, next, prev );
+	  LINK( tarea, ctx->first_area, ctx->last_area, next, prev );
 
 	  /* Fix up author if online */
-	  for ( d = first_descriptor; d; d = d->next )
+	  for ( d = ctx->first_descriptor; d; d = d->next )
 	    if ( d->character
 	    &&   d->character->pcdata
 	    &&   d->character->pcdata->area == tarea )
@@ -7890,6 +7462,7 @@ void add_reset_nested( AREA_DATA *tarea, OBJ_DATA *obj )
  */
 RESET_DATA *parse_reset( AREA_DATA *tarea, const std::string& argument, CHAR_DATA *ch )
 {
+	(void)tarea;
 	std::string arg1;
 	std::string arg2;
 	std::string arg3;
@@ -8044,7 +7617,7 @@ RESET_DATA *parse_reset( AREA_DATA *tarea, const std::string& argument, CHAR_DAT
 		return NULL;
 	    }
 	    if ( (pexit = get_exit(room, val2)) == NULL
-	    ||   !IS_SET( pexit->exit_info, EX_ISDOOR ) )
+	    ||   !BV_IS_SET( pexit->exit_info, EXFLAG_ISDOOR ) )
 	    {
 		send_to_char( "Reset: DOOR: no such door\n", ch );
 		return NULL;
@@ -8137,11 +7710,11 @@ void do_astat( CHAR_DATA *ch, char *argument )
 {
     AREA_DATA *tarea;
     bool proto, found;
-    int count;
  
 
+    GameContext *ctx = resolve_game_context(ch->game);
     found = FALSE; proto = FALSE;
-    for ( tarea = first_area; tarea; tarea = tarea->next )
+    for ( tarea = ctx->first_area; tarea; tarea = tarea->next )
 	if ( !str_cmp( tarea->filename, argument ) )
 	{
 	  found = TRUE;
@@ -8149,7 +7722,7 @@ void do_astat( CHAR_DATA *ch, char *argument )
 	}
 
     if ( !found )
-      for ( tarea = first_build; tarea; tarea = tarea->next )
+      for ( tarea = ctx->first_build; tarea; tarea = tarea->next )
 	if ( !str_cmp( tarea->filename, argument ) )
 	{
 	  found = TRUE;
@@ -8188,20 +7761,6 @@ void do_astat( CHAR_DATA *ch, char *argument )
 	   ch_printf( ch, "Area economy: %d credits.\n",
 			tarea->low_economy );
 
-        send_to_char( "Production Values: ", ch );
-	for( count = 0; count < 8; count++ )
-	   ch_printf( ch, "%d ", tarea->production[count] );
-        send_to_char( "\n", ch );
-        send_to_char( "Depletion Values: ", ch );
-	for( count = 0; count < 8; count++ )
-	   ch_printf( ch, "%d ", tarea->depletion[count] );
-        send_to_char( "\n", ch );
-        send_to_char( "Current Supply Values: ", ch );
-	for( count = 0; count < 8; count++ )
-	   ch_printf( ch, "%d ", tarea->supply[count] );
-        send_to_char( "\n", ch );
-	
-	
         if ( tarea->planet )
 	   ch_printf( ch, "Planet: %s.\n",
 			tarea->planet->name );
@@ -8215,7 +7774,7 @@ void do_astat( CHAR_DATA *ch, char *argument )
 			tarea->author,
 			tarea->age,
 			tarea->nplayer );
-    ch_printf( ch, "Area flags: %s\n", flag_string(tarea->flags, area_flags) );
+    ch_printf( ch, "Area flags: %s\n", flag_string(tarea->flags, area_flags, AFLAG_MAX) );
     ch_printf( ch, "low_room: %5d  hi_room: %d\n",
 			tarea->low_r_vnum,
 			tarea->hi_r_vnum );
@@ -8245,7 +7804,7 @@ void do_aset( CHAR_DATA *ch, char *argument )
     std::string arg3;
 	std::string argstr = argument;
     bool found, proto;
-    int vnum, value, type;
+    int vnum, value;
     
     argstr = one_argument( argstr, arg1 );
     argstr = one_argument( argstr, arg2 );
@@ -8257,12 +7816,14 @@ void do_aset( CHAR_DATA *ch, char *argument )
 	send_to_char( "\nField being one of:\n", ch );
 	send_to_char( "  low_room hi_room low_obj hi_obj low_mob hi_mob\n", ch );
 	send_to_char( "  name filename low_soft hi_soft low_hard hi_hard\n", ch );
-	send_to_char( "  author resetmsg resetfreq flags planet\n", ch );
+	send_to_char( "  low_economy high_economy author resetmsg resetfreq\n", ch );
+	send_to_char( "  flags planet\n", ch );
 	return;
     }
 
+    GameContext *ctx = resolve_game_context(ch->game);
     found = FALSE; proto = FALSE;
-    for ( tarea = first_area; tarea; tarea = tarea->next )
+    for ( tarea = ctx->first_area; tarea; tarea = tarea->next )
 	if ( !str_cmp( tarea->filename, arg1 ) )
 	{
 	  found = TRUE;
@@ -8270,7 +7831,7 @@ void do_aset( CHAR_DATA *ch, char *argument )
 	}
 
     if ( !found )
-      for ( tarea = first_build; tarea; tarea = tarea->next )
+      for ( tarea = ctx->first_build; tarea; tarea = tarea->next )
 	if ( !str_cmp( tarea->filename, arg1 ) )
 	{
 	  found = TRUE;
@@ -8294,7 +7855,7 @@ void do_aset( CHAR_DATA *ch, char *argument )
          return;
       }
 
-      for( uarea = first_area; uarea; uarea = uarea->next )
+      for( uarea = ctx->first_area; uarea; uarea = uarea->next )
       {
          if( !str_cmp( uarea->name, argstr ) )
          {
@@ -8303,7 +7864,7 @@ void do_aset( CHAR_DATA *ch, char *argument )
          }
       }
 
-      for( uarea = first_build; uarea; uarea = uarea->next )
+      for( uarea = ctx->first_build; uarea; uarea = uarea->next )
       {
          if( !str_cmp( uarea->name, argstr ) )
          {
@@ -8321,20 +7882,23 @@ void do_aset( CHAR_DATA *ch, char *argument )
     {
         PLANET_DATA *planet;
         planet = get_planet(argstr);
-        if (planet)
+        if ( !planet )
         {
-           if (tarea->planet)
-           {
-               PLANET_DATA *old_planet;
-               
-               old_planet=tarea->planet;
-               UNLINK(tarea, old_planet->first_area, old_planet->last_area, next_on_planet, prev_on_planet);
-           }
-           tarea->planet=planet;
-           LINK(tarea, planet->first_area, planet->last_area, next_on_planet, prev_on_planet);
-           save_planet(planet);
+           send_to_char( "No such planet.\n", ch );
+           return;
         }
-	return;
+        if (tarea->planet)
+        {
+            PLANET_DATA *old_planet;
+
+            old_planet=tarea->planet;
+            UNLINK(tarea, old_planet->first_area, old_planet->last_area, next_on_planet, prev_on_planet);
+        }
+        tarea->planet=planet;
+        LINK(tarea, planet->first_area, planet->last_area, next_on_planet, prev_on_planet);
+        save_planet(planet);
+        send_to_char( "Done.\n", ch );
+        return;
     }
 
    if( !str_cmp( arg2, "filename" ) )
@@ -8492,54 +8056,6 @@ void do_aset( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if ( !str_cmp( arg2, "supply" ) )
-    {
-        if ( !argstr.empty() )
-          argstr = one_argument( argstr, arg3 );
-        type = strtoi(arg3);
-        vnum = strtoi(argstr);
-	if ( type > 0 && type <= 8 )
-	{
-	  tarea->supply[type-1] = vnum;
-          send_to_char( "Done.\n", ch );
-        }
-        else
-          send_to_char( "Syntax: aset <area> supply <type 1-8> <value>.\n", ch );
-        return;
-    }
-
-    if ( !str_cmp( arg2, "depletion" ) )
-    {
-        if ( !argstr.empty() )
-          argstr = one_argument( argstr, arg3 );
-        type = strtoi(arg3);
-        vnum = strtoi(argstr);
-	if ( type > 0 && type <= 8 )
-	{
-	  tarea->depletion[type-1] = vnum;
-          send_to_char( "Done.\n", ch );
-        }
-        else
-          send_to_char( "Syntax: aset <area> depletion <type 1-8> <value>.\n", ch );
-        return;
-    }
-
-    if ( !str_cmp( arg2, "production" ) )
-    {
-        if ( !argstr.empty() )
-		   argstr = one_argument( argstr, arg3 );
-        type = strtoi(arg3);
-        vnum = strtoi(argstr);
-	if ( type > 0 && type <= 8 )
-	{
-	  tarea->production[type-1] = vnum;
-          send_to_char( "Done.\n", ch );
-        }
-        else
-          send_to_char( "Syntax: aset <area> production <type 1-8> <value>.\n", ch );
-        return;
-    }
-
     if ( !str_cmp( arg2, "flags" ) )
     {
 	if ( argstr.empty() )
@@ -8555,10 +8071,10 @@ void do_aset( CHAR_DATA *ch, char *argument )
 	     ch_printf( ch, "Unknown flag: %s\n", arg3.c_str() );
 	   else
 	   {
-           if ( IS_SET( tarea->flags, 1U << value ) )
-	         REMOVE_BIT( tarea->flags, 1U << value );
+           if ( BV_IS_SET( tarea->flags, value ) )
+	         BV_REMOVE_BIT( tarea->flags, value );
 	       else
-	         SET_BIT( tarea->flags, 1U << value );
+	         BV_SET_BIT( tarea->flags, value );
 	   }
         }
         return;
@@ -9690,7 +9206,8 @@ bool is_valid_vnum( int vnum, short type )
        bug( "is_valid_vnum: bad type %d", type );
        return FALSE;
    }
-   for( area = first_area; area; area = area->next )
+   GameContext *ctx = GameContext::current();
+   for( area = ctx->first_area; area; area = area->next )
    {
         if( type == VCHECK_ROOM )
         {
@@ -9714,7 +9231,7 @@ bool is_valid_vnum( int vnum, short type )
             break;
         }
    }
-   for( area = first_build; area; area = area->next )
+   for( area = ctx->first_build; area; area = area->next )
    {
       if( type == VCHECK_ROOM )
       {
@@ -9769,7 +9286,8 @@ void do_alinks( CHAR_DATA* ch,  char* argument )
       return;
    }
 
-   for( area = first_area, target = NULL; area; area = area->next )
+   GameContext *game = resolve_game_context(ch->game);
+   for( area = game->first_area, target = NULL; area; area = area->next )
    {
       if( IS_SET( area->status, AREA_DELETED ) )
          continue;
@@ -9807,7 +9325,7 @@ void do_alinks( CHAR_DATA* ch,  char* argument )
    BV_SET_BIT( fmask, ROOM_NOFLOOR );
    BV_SET_BIT( fmask, ROOM_PROTOTYPE );
 
-   for( area = first_area; area; area = area->next )
+   for( area = game->first_area; area; area = area->next )
    {
       if( IS_SET( area->status, AREA_DELETED ) )
          continue;
@@ -9854,15 +9372,15 @@ void do_alinks( CHAR_DATA* ch,  char* argument )
                if( detail == 0 )
                   ch_printf( ch, "%s&C%s:&g%d&O%s%s%s", ex_found ? " " : "    ", dirs[dnum], rexit->vnum,
                              "", rexit->key <= 0 ? "" : "k",
-                             rexit->exit_info ? "f" : "" );
+                             rexit->exit_info.any() ? "f" : "" );
                else if( detail == 1 )
                {
                   ch_printf( ch, "    &C%-2s&c:&g%d&O%s &c- %s%s", dirs[dnum], rexit->vnum,
                              "", rev ? "&w" : "&W",
                              rev ? (rexit->to_room->name ? rexit->to_room->name : "(unnamed)")
                                  : (rexit->to_room->area->name ? rexit->to_room->area->name : "(no area)") );
-                  if( rexit->exit_info )
-                     ch_printf( ch, " &c- &O%s", flag_string( rexit->exit_info, (char* const*)(ex_flags) ) );
+                  if( rexit->exit_info.any() )
+                     ch_printf( ch, " &c- &O%s", flag_string( rexit->exit_info, ex_flags, EXFLAG_MAX ) );
                   if( rexit->key > 0 )
                      ch_printf( ch, " &ckey:&W%d", rexit->key );
                   send_to_char( "\r\n", ch );
@@ -9870,7 +9388,7 @@ void do_alinks( CHAR_DATA* ch,  char* argument )
                else
                   ch_printf( ch, "    &C%-2s&c:&g%d&O%s%s%s &c- &W%s &c- &w%s\r\n", dirs[dnum], rexit->vnum,
                              "", rexit->key <= 0 ? "" : "k",
-                             rexit->exit_info ? "f" : "",
+                             rexit->exit_info.any() ? "f" : "",
                              rexit->to_room->area->name ? rexit->to_room->area->name : "(no area)",
                              rexit->to_room->name ? rexit->to_room->name : "(unnamed)" );
                ex_found = TRUE;

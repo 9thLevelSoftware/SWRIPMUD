@@ -28,7 +28,6 @@
 #include <unordered_set>
 #include "mud.h"
 
-extern sh_int gsn_brew;
 extern void trivia_remove_char( CHAR_DATA *ch );
 extern void arena_cleanup_char( CHAR_DATA *ch );
 extern void auction_cleanup_char( CHAR_DATA *ch );
@@ -138,7 +137,7 @@ void  explode( OBJ_DATA *obj )
         while ( objcont->in_obj && !objcont->carried_by )
             objcont = objcont->in_obj;
 
-        for ( CHAR_DATA *ch_it = first_char; ch_it; ch_it = ch_it->next )
+        for ( CHAR_DATA *ch_it = resolve_game_context( obj->game )->first_char; ch_it; ch_it = ch_it->next )
         {
             if ( !IS_NPC( ch_it ) && nifty_is_name( obj->armed_by, ch_it->name ) )
             {
@@ -232,7 +231,7 @@ void room_explode_1( OBJ_DATA *obj , CHAR_DATA *xch, ROOM_INDEX_DATA *room , int
                 if ( xch != NULL )
                 {
                     bool xch_alive = false;
-                    for ( CHAR_DATA *chk = first_char; chk; chk = chk->next )
+                    for ( CHAR_DATA *chk = resolve_game_context( room->game )->first_char; chk; chk = chk->next )
                     {
                         if ( chk == xch && !char_died(chk) )
                         {
@@ -317,8 +316,6 @@ int get_exp_worth( CHAR_DATA *ch )
       exp += (int) ( exp * 1.5 );
     if ( IS_AFFECTED(ch, AFF_FIRESHIELD) )
       exp += (int) ( exp * 1.2 );
-    if( IS_AFFECTED( ch, AFF_ICESHIELD ) )
-      exp += ( int )( exp * 1.2 );     
     if ( IS_AFFECTED(ch, AFF_SHOCKSHIELD) )
       exp += (int) ( exp * 1.2 );
     exp = URANGE( MIN_EXP_WORTH, exp, MAX_EXP_WORTH );
@@ -927,26 +924,29 @@ void affect_modify( CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd )
 /* spell cast upon wear/removal of an object	-Thoric */
     case APPLY_WEARSPELL:
     case APPLY_REMOVESPELL:
+    {
+	GameContext *game = resolve_game_context( ch->game );
 	if ( !ch->in_room
 	||   BV_IS_SET(ch->in_room->room_flags, ROOM_NO_MAGIC)
 	||   BV_IS_SET(ch->immune, RIS_MAGIC)
-	||   saving_char == ch		/* so save/quit doesn't trigger */
-	||   loading_char == ch )	/* so loading doesn't trigger */
+	||   game->saving_char == ch		/* so save/quit doesn't trigger */
+	||   game->loading_char == ch )	/* so loading doesn't trigger */
 	   return;
 
 	mod = abs(mod);
 	if ( IS_VALID_SN(mod)
-	&&  (skill=skill_table[mod]) != NULL
+	&&  (skill=game->skill_table[mod]) != NULL
 	&&   skill->type == SKILL_SPELL )
 	   if ( (retcode=(*skill->spell_fun) ( mod, ch->skill_level[FORCE_ABILITY], ch, ch )) == rCHAR_DIED
 	   ||   char_died(ch) )
 	      return;
 	break;
+    }
 
 
 /* skill apply types	-Thoric */
 
-    case APPLY_PALM:     /* Reserved in saved affects; no active modifier. */ break;
+    case _RESERVED_APPLY_38: /* Reserved in saved affects; no active modifier. */ break;
     case APPLY_TRACK:    apply_skill_modifier( ch, gsn_track, mod, fAdd );     break;
     case APPLY_HIDE:     apply_skill_modifier( ch, gsn_hide, mod, fAdd );      break;
     case APPLY_STEAL:    apply_skill_modifier( ch, gsn_steal, mod, fAdd );     break;
@@ -970,7 +970,7 @@ void affect_modify( CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd )
     case APPLY_CLIMB:    apply_skill_modifier( ch, gsn_climb, mod, fAdd );     break;
     case APPLY_GRIP:     apply_skill_modifier( ch, gsn_grip, mod, fAdd );      break;
     case APPLY_SCRIBE:   apply_skill_modifier( ch, gsn_scribe, mod, fAdd );    break;
-    case APPLY_BREW:     apply_skill_modifier( ch, gsn_brew, mod, fAdd );      break;
+    case APPLY_BREW:     /* Reserved in saved affects; no active modifier. */ break;
     case APPLY_SNIPE:    apply_skill_modifier( ch, gsn_snipe, mod, fAdd );     break;
     }
 
@@ -979,7 +979,7 @@ void affect_modify( CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd )
      * Guard against recursion (for weapons with affects).
      */
     if ( !IS_NPC( ch )
-    &&   saving_char != ch
+    &&   resolve_game_context( ch->game )->saving_char != ch
     && ( wield = get_eq_char( ch, WEAR_WIELD ) ) != NULL
     &&   get_obj_weight(wield) > str_app[get_curr_str(ch)].wield )
     {
@@ -1222,8 +1222,9 @@ void char_to_room( CHAR_DATA *ch, ROOM_INDEX_DATA *pRoomIndex )
     &&	 ch->in_room->tele_delay > 0 )
     {
 	TELEPORT_DATA *tele;
+	GameContext *game = resolve_game_context( ch->game );
 
-	for ( tele = first_teleport; tele; tele = tele->next )
+	for ( tele = game->first_teleport; tele; tele = tele->next )
 	  if ( tele->room == pRoomIndex )
 	    break;
 
@@ -1231,7 +1232,7 @@ void char_to_room( CHAR_DATA *ch, ROOM_INDEX_DATA *pRoomIndex )
 	{
 	    CREATE( tele, TELEPORT_DATA, 1 );
 	    tele->game = ch->game;
-	    LINK( tele, first_teleport, last_teleport, next, prev );
+	    LINK( tele, game->first_teleport, game->last_teleport, next, prev );
 	    tele->room = pRoomIndex;
 	    tele->timer = pRoomIndex->tele_delay;
 	}
@@ -1459,7 +1460,8 @@ void equip_char( CHAR_DATA *ch, OBJ_DATA *obj, int iWear )
 	/*
 	 * Thanks to Morgenes for the bug fix here!
 	 */
-	if ( loading_char != ch )
+	GameContext *game = resolve_game_context( ch->game );
+	if ( game->loading_char != ch )
 	{
 	   act( AT_MAGIC, "You are zapped by $p and drop it.", ch, obj, NULL, TO_CHAR );
 	   act( AT_MAGIC, "$n is zapped by $p and drops it.",  ch, obj, NULL, TO_ROOM );
@@ -1472,7 +1474,7 @@ void equip_char( CHAR_DATA *ch, OBJ_DATA *obj, int iWear )
 	}
 	if ( obj )
 	   oprog_zap_trigger( ch, obj );
-	if ( loading_char != ch && saving_char != ch && ch->in_room && ch->game && BV_IS_SET(ch->game->get_sysdata()->save_flags, SV_ZAPDROP) && !char_died(ch) )
+	if ( game->loading_char != ch && game->saving_char != ch && ch->in_room && ch->game && BV_IS_SET(ch->game->get_sysdata()->save_flags, SV_ZAPDROP) && !char_died(ch) )
 	    save_char_obj( ch );
 	return;
     }
@@ -1744,19 +1746,20 @@ void extract_obj( OBJ_DATA *obj )
 	return;
     }
 
-    if ( auction && auction->item == obj )
+    GameContext *game = resolve_game_context( obj->game );
+    if ( game->auction && game->auction->item == obj )
     {
-	CHAR_DATA *buyer = auction->buyer;
-	CHAR_DATA *seller = auction->seller;
-	int bet = auction->bet;
+	CHAR_DATA *buyer = game->auction->buyer;
+	CHAR_DATA *seller = game->auction->seller;
+	int bet = game->auction->bet;
 
-	auction->item = NULL;
-	auction->seller = NULL;
-	auction->buyer = NULL;
-	auction->bet = 0;
-	auction->going = 0;
-	auction->pulse = 0;
-	auction->starting = 0;
+	game->auction->item = NULL;
+	game->auction->seller = NULL;
+	game->auction->buyer = NULL;
+	game->auction->bet = 0;
+	game->auction->going = 0;
+	game->auction->pulse = 0;
+	game->auction->starting = 0;
 
 	if ( buyer && buyer != seller && !char_died( buyer ) )
 	{
@@ -1816,7 +1819,7 @@ void extract_obj( OBJ_DATA *obj )
     if ( obj == gobj_prev )
       gobj_prev		= obj->prev;
 
-    UNLINK( obj, first_object, last_object, next, prev );
+    UNLINK( obj, game->first_object, game->last_object, next, prev );
     /* shove onto extraction queue */
     queue_extracted_obj( obj );
 
@@ -1870,7 +1873,8 @@ void extract_char( CHAR_DATA *ch, bool fPull )
 	queue_extracted_char( ch, TRUE );
     }
 
-    for ( SHIP_DATA *ship = first_ship; ship; ship = ship->next )
+    GameContext *game = resolve_game_context( ch->game );
+    for ( SHIP_DATA *ship = game->first_ship; ship; ship = ship->next )
     {
 	if ( ship->ch == ch )
 	    ship->ch = NULL;
@@ -1900,7 +1904,7 @@ void extract_char( CHAR_DATA *ch, bool fPull )
     }
 
     if ( IS_NPC(ch) )
-	for ( wch = first_char; wch; wch = wch->next )
+	for ( wch = game->first_char; wch; wch = wch->next )
 	{
 	   if ( wch->mount == ch )
 	   {
@@ -1947,9 +1951,9 @@ void extract_char( CHAR_DATA *ch, bool fPull )
 	--nummobsloaded;
     }
 
-    if ( quitting_char == ch ) quitting_char = NULL;
-    if ( loading_char == ch )  loading_char = NULL;
-    if ( saving_char == ch )   saving_char = NULL;
+    if ( game->quitting_char == ch ) game->quitting_char = NULL;
+    if ( game->loading_char == ch )  game->loading_char = NULL;
+    if ( game->saving_char == ch )   game->saving_char = NULL;
 
     if ( ch->desc && ch->desc->original && BV_IS_SET(ch->act, ACT_POLYMORPHED))
         do_revert( ch, "" );
@@ -1965,7 +1969,7 @@ void extract_char( CHAR_DATA *ch, bool fPull )
     auction_cleanup_char( ch );
 
     bool in_char_list = false;
-    for ( wch = first_char; wch; wch = wch->next )
+    for ( wch = game->first_char; wch; wch = wch->next )
     {
 	if ( wch == ch )
 	    in_char_list = true;
@@ -1983,7 +1987,7 @@ void extract_char( CHAR_DATA *ch, bool fPull )
 
     if ( in_char_list )
     {
-	UNLINK( ch, first_char, last_char, next, prev );
+	UNLINK( ch, game->first_char, game->last_char, next, prev );
 	ch->next = NULL;
 	ch->prev = NULL;
     }
@@ -2113,7 +2117,8 @@ CHAR_DATA *get_char_world(CHAR_DATA *ch, const std::string& argument_in)
     count = 0;
 
     /* check the world for an exact match */
-    for (wch = first_char; wch; wch = wch->next)
+    GameContext *game = resolve_game_context( ch->game );
+    for (wch = game->first_char; wch; wch = wch->next)
         if (((wch->name && nifty_is_name(arg, wch->name))
         || (IS_NPC(wch) && wch->pIndexData && vnum == wch->pIndexData->vnum)) && is_wizvis(ch, wch))
         {
@@ -2152,7 +2157,7 @@ CHAR_DATA *get_char_world(CHAR_DATA *ch, const std::string& argument_in)
      * Added by Narn, Sept/96
      */
     count = 0;
-    for (wch = first_char; wch; wch = wch->next)
+    for (wch = game->first_char; wch; wch = wch->next)
     {
         if (!wch->name || !nifty_is_name_prefix(arg, wch->name))
             continue;
@@ -2174,8 +2179,9 @@ CHAR_DATA *get_char_world(CHAR_DATA *ch, const std::string& argument_in)
 OBJ_DATA *get_obj_type( OBJ_INDEX_DATA *pObjIndex )
 {
     OBJ_DATA *obj;
+    GameContext *game = resolve_game_context( pObjIndex ? pObjIndex->game : nullptr );
 
-    for ( obj = last_object; obj; obj = obj->prev )
+    for ( obj = game->last_object; obj; obj = obj->prev )
 	if ( obj->pIndexData == pObjIndex )
 	    return obj;
 
@@ -2401,7 +2407,8 @@ OBJ_DATA *get_obj_world(CHAR_DATA *ch, const std::string& argument)
         vnum = -1;
 
     count = 0;
-    for (obj = first_object; obj; obj = obj->next)
+    GameContext *game = resolve_game_context( ch->game );
+    for (obj = game->first_object; obj; obj = obj->next)
         if (can_see_obj(ch, obj) && ((obj->name && nifty_is_name(arg, obj->name))
         ||  (obj->pIndexData && vnum == obj->pIndexData->vnum)))
             if ((count += obj->count) >= number)
@@ -2416,7 +2423,7 @@ OBJ_DATA *get_obj_world(CHAR_DATA *ch, const std::string& argument)
        Added by Narn, Sept/96
     */
     count = 0;
-    for (obj = first_object; obj; obj = obj->next)
+    for (obj = game->first_object; obj; obj = obj->next)
         if (can_see_obj(ch, obj) && obj->name && nifty_is_name_prefix(arg, obj->name))
             if ((count += obj->count) >= number)
                 return obj;
@@ -2856,7 +2863,7 @@ const std::string affect_loc_name( int location )
     case APPLY_STEAL:		return "steal";
     case APPLY_SNEAK:		return "sneak";
     case APPLY_HIDE:		return "hide";
-    case APPLY_PALM:		return "palm";
+    case _RESERVED_APPLY_38:	return "reserved_palm";
     case APPLY_DETRAP:		return "detrap";
     case APPLY_DODGE:		return "dodge";
     case APPLY_PEEK:		return "peek";
@@ -2873,7 +2880,7 @@ const std::string affect_loc_name( int location )
     case APPLY_CLIMB:		return "climb";
     case APPLY_GRIP:		return "grip";
     case APPLY_SCRIBE:		return "scribe";
-    case APPLY_BREW:		return "brew";
+    case APPLY_BREW:		return "reserved_brew";
     case APPLY_WEAPONSPELL:	return "weapon spell";
     case APPLY_WEARSPELL:	return "wear spell";
     case APPLY_REMOVESPELL:	return "remove spell";
@@ -2891,17 +2898,6 @@ const std::string affect_loc_name( int location )
 
     bug( "Affect_location_name: unknown location %d.", location );
     return "(unknown)";
-}
-
-
-
-/*
- * Return ascii name of an affect bit vector.
- */
-const std::string affect_bit_name_obs( int vector )
-{
-    // Obsolete, use bitset_to_string.c_str()
-    return "";
 }
 
 
@@ -3245,7 +3241,6 @@ void clean_obj( OBJ_INDEX_DATA *obj )
 	obj->item_type		= 0;
 	obj->level		= 0;
 	obj->layers		= 0;
-	obj->rent		= 0;
 	obj->objflags.reset();
 	obj->wear_flags.reset();
 	obj->trig_flags.reset();
@@ -3332,13 +3327,13 @@ void clean_mob( MOB_INDEX_DATA *mob )
 	mob->resistant.reset();    mob->immune.reset();
 	mob->susceptible.reset();  mob->speaks.reset();
 	mob->vip_flags.reset();
-	mob->alignment	 = 0;	   mob->mobthac0	= 0;
+	mob->alignment	 = 0;
 	mob->ac		 = 0;	   mob->hitnodice	= 0;
 	mob->hitsizedice = 0;	   mob->hitplus		= 0;
 	mob->damnodice	 = 0;	   mob->damsizedice	= 0;
 	mob->damplus	 = 0;	   mob->gold		= 0;
-	mob->exp	 = 0;	   mob->xflags		= 0;
-	mob->attacks	 = 0;	   mob->defenses	= 0;
+	mob->exp	 = 0;	   mob->xflags.reset();
+	mob->attacks.reset();	   mob->defenses.reset();
 	mob->numattacks	 = 0;	   mob->speaking	= 0;
 	mob->race	 = 0;	   mob->hitroll		= 0;
 	mob->damroll	 = 0;
@@ -3376,11 +3371,6 @@ void clean_resets( AREA_DATA *tarea )
     }
     tarea->first_reset	= NULL;
     tarea->last_reset	= NULL;
-}
-
-/* no more silliness */
-void name_stamp_stats( CHAR_DATA *ch )
-{
 }
 
 /*
@@ -3471,7 +3461,7 @@ void showaffect( CHAR_DATA *ch, AFFECT_DATA *paf )
 	      case APPLY_WEARSPELL:
 	      case APPLY_REMOVESPELL:
 		buf = str_printf("Casts spell '%s'\n",
-			IS_VALID_SN(paf->modifier) ? skill_table[paf->modifier]->name
+			IS_VALID_SN(paf->modifier) ? resolve_game_context( ch->game )->skill_table[paf->modifier]->name
 						   : "unknown" );
 		break;
 	      case APPLY_RESISTANT:
@@ -3512,7 +3502,7 @@ bool obj_extracted( OBJ_DATA *obj )
     &&   cur_obj_extracted )
 	return TRUE;
 
-    for (cod = extracted_obj_queue; cod; cod = cod->next )
+    for (cod = resolve_game_context( obj->game )->extracted_obj_queue; cod; cod = cod->next )
 	if ( obj == cod )
 	     return TRUE;
     return FALSE;
@@ -3523,10 +3513,10 @@ bool obj_extracted( OBJ_DATA *obj )
  */
 void queue_extracted_obj( OBJ_DATA *obj )
 {
-    
+    GameContext *game = resolve_game_context( obj->game );
     ++cur_qobjs;
-    obj->next = extracted_obj_queue;
-    extracted_obj_queue = obj;
+    obj->next = game->extracted_obj_queue;
+    game->extracted_obj_queue = obj;
 }
 
 /* Deallocates the memory used by a single object after it's been extracted. FUSS/DV 3-13-26*/
@@ -3603,11 +3593,12 @@ void free_obj( OBJ_DATA * obj )
 void clean_obj_queue( GameContext *game)
 {
     OBJ_DATA *obj;
+    GameContext *ctx = resolve_game_context( game );
 
-    while ( extracted_obj_queue )
+    while ( ctx->extracted_obj_queue )
     {
-    	obj = extracted_obj_queue;
-    	extracted_obj_queue = extracted_obj_queue->next;
+    	obj = ctx->extracted_obj_queue;
+    	ctx->extracted_obj_queue = ctx->extracted_obj_queue->next;
 /*    	STRFREE( obj->name        );
     	STRFREE( obj->description );
 	    STRFREE( obj->short_descr );
@@ -3638,7 +3629,7 @@ bool char_died( CHAR_DATA *ch )
     if ( ch == cur_char && cur_char_died )
 	return TRUE;
 
-    for (ccd = extracted_char_queue; ccd; ccd = ccd->next )
+    for (ccd = resolve_game_context( ch ? ch->game : nullptr )->extracted_char_queue; ccd; ccd = ccd->next )
 	if ( ccd->ch == ch && ccd->extract )
 	     return TRUE;
     return FALSE;
@@ -3656,6 +3647,7 @@ void queue_extracted_char( CHAR_DATA *ch, bool extract )
 	bug( "queue_extracted char: ch = NULL" );
 	return;
     }
+    GameContext *game = resolve_game_context( ch->game );
     CREATE( ccd, EXTRACT_CHAR_DATA, 1 );
     ccd->ch			= ch;
     ccd->room			= ch->in_room;
@@ -3664,8 +3656,8 @@ void queue_extracted_char( CHAR_DATA *ch, bool extract )
       ccd->retcode		= global_retcode;
     else
       ccd->retcode		= rCHAR_DIED;
-    ccd->next			= extracted_char_queue;
-    extracted_char_queue	= ccd;
+    ccd->next			= game->extracted_char_queue;
+    game->extracted_char_queue	= ccd;
     cur_qchars++;
 }
 
@@ -3675,10 +3667,11 @@ void queue_extracted_char( CHAR_DATA *ch, bool extract )
 void clean_char_queue( GameContext *game)
 {
     EXTRACT_CHAR_DATA *ccd;
+    GameContext *ctx = resolve_game_context( game );
 
-    for ( ccd = extracted_char_queue; ccd; ccd = extracted_char_queue )
+    for ( ccd = ctx->extracted_char_queue; ccd; ccd = ctx->extracted_char_queue )
     {
-	extracted_char_queue = ccd->next;
+	ctx->extracted_char_queue = ccd->next;
 	if ( ccd->extract )
 	  free_char( ccd->ch );
 	DISPOSE( ccd );
@@ -3896,7 +3889,8 @@ OBJ_DATA *clone_object( OBJ_DATA *obj )
     ++physicalobjects;
     cur_obj_serial = UMAX((cur_obj_serial + 1 ) & (BV30-1), 1);
     clone->serial = clone->pIndexData->serial = cur_obj_serial;
-    LINK( clone, first_object, last_object, next, prev );
+    GameContext *game = resolve_game_context( clone->game );
+    LINK( clone, game->first_object, game->last_object, next, prev );
     return clone;
 }
 
@@ -4269,7 +4263,7 @@ void check_switches( bool possess ) // switches from Valcados/Samson/FUSS - DV A
 {
    CHAR_DATA *ch;
 
-   for( ch = first_char; ch; ch = ch->next )
+   for( ch = GameContext::current()->first_char; ch; ch = ch->next )
       check_switch( ch, possess );
 }
 
@@ -4278,6 +4272,7 @@ void check_switch( CHAR_DATA *ch, bool possess )
    AFFECT_DATA *paf;
    CMDTYPE *cmd;
    int hash, trust = get_trust(ch);
+   GameContext *game = resolve_game_context( ch->game );
 
    if( !ch->switched )
       return;
@@ -4288,14 +4283,14 @@ void check_switch( CHAR_DATA *ch, bool possess )
       {
          if( paf->duration == -1 )
             continue;
-         if( paf->type != -1 && skill_table[paf->type]->spell_fun == spell_possess )
+         if( paf->type != -1 && game->skill_table[paf->type]->spell_fun == spell_possess )
             return;
       }
    }
 
    for( hash = 0; hash < 126; hash++ )
    {
-      for( cmd = command_hash[hash]; cmd; cmd = cmd->next )
+      for( cmd = game->command_hash[hash]; cmd; cmd = cmd->next )
       {
          if( cmd->do_fun != do_switch )
             continue;

@@ -956,7 +956,7 @@ End
 Name        cargo~
 Code        do_cargo
 Position    0
-Level       110
+Level       1
 Log         0
 CommandGroupEx -1
 End
@@ -2717,6 +2717,15 @@ CommandGroupEx -1
 End
 
 #COMMAND
+Name        newzones~
+Code        do_newzones
+Position    0
+Level       102
+Log         0
+CommandGroupEx 3 8 -1
+End
+
+#COMMAND
 Name        nohelps~
 Code        do_nohelps
 Position    0
@@ -3419,15 +3428,6 @@ CommandGroupEx -1
 End
 
 #COMMAND
-Name        rip~
-Code        do_rip
-Position    0
-Level       0
-Log         0
-CommandGroupEx -1
-End
-
-#COMMAND
 Name        rlist~
 Code        do_rlist
 Position    0
@@ -3563,6 +3563,15 @@ CommandGroupEx -1
 End
 
 #COMMAND
+Name        repair_module~
+Code        do_repair_module
+Position    5
+Level       1
+Log         0
+CommandGroupEx -1
+End
+
+#COMMAND
 Name        redit2~
 Code        do_redit2
 Position    0
@@ -3603,6 +3612,15 @@ Name        sw~
 Code        do_southwest
 Position    8
 Level       0
+Log         0
+CommandGroupEx -1
+End
+
+#COMMAND
+Name        sabotage~
+Code        do_sabotage
+Position    8
+Level       1
 Log         0
 CommandGroupEx -1
 End
@@ -3905,15 +3923,6 @@ CommandGroupEx 8 -1
 End
 
 #COMMAND
-Name        smoke~
-Code        do_smoke
-Position    5
-Level       0
-Log         0
-CommandGroupEx -1
-End
-
-#COMMAND
 Name        snoop~
 Code        do_snoop
 Position    0
@@ -4097,9 +4106,9 @@ End
 Name        stun~
 Code        do_stun
 Position    0
-Level       101
+Level       1
 Log         0
-CommandGroupEx 8 -1
+CommandGroupEx -1
 End
 
 #COMMAND
@@ -4160,9 +4169,9 @@ End
 Name        study~
 Code        do_study
 Position    0
-Level       105
+Level       1
 Log         0
-CommandGroupEx 0 -1
+CommandGroupEx -1
 End
 
 #COMMAND
@@ -4197,15 +4206,6 @@ Name        takedrug~
 Code        do_takedrug
 Position    5
 Level       0
-Log         0
-CommandGroupEx -1
-End
-
-#COMMAND
-Name        tamp~
-Code        do_tamp
-Position    5
-Level       105
 Log         0
 CommandGroupEx -1
 End
@@ -4562,6 +4562,15 @@ CommandGroupEx 2 -1
 End
 
 #COMMAND
+Name        vnums~
+Code        do_vnums
+Position    0
+Level       102
+Log         0
+CommandGroupEx 3 8 -1
+End
+
+#COMMAND
 Name        velocity~
 Code        do_accelerate
 Position    5
@@ -4801,6 +4810,96 @@ Position    0
 Level       105
 Log         1
 CommandGroupEx 4 -1
+End
+
+#COMMAND
+Name        punch~
+Code        do_punch
+Position    7
+Level       1
+Log         0
+CommandGroupEx -1
+End
+
+#COMMAND
+Name        aedit~
+Code        do_aedit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 2 3 -1
+End
+
+#COMMAND
+Name        rsedit~
+Code        do_rsedit
+Position    0
+Level       102
+Log         1
+CommandGroupEx 0 2 3 8 -1
+End
+
+#COMMAND
+Name        progedit~
+Code        do_progedit
+Position    0
+Level       102
+Log         1
+CommandGroupEx 0 2 3 -1
+End
+
+#COMMAND
+Name        pedit~
+Code        do_pedit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 2 7 -1
+End
+
+#COMMAND
+Name        shedit~
+Code        do_shedit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 4 7 -1
+End
+
+#COMMAND
+Name        cledit~
+Code        do_cledit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 5 6 7 -1
+End
+
+#COMMAND
+Name        skedit~
+Code        do_skedit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 1 7 -1
+End
+
+#COMMAND
+Name        cmdedit~
+Code        do_cmdedit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 1 -1
+End
+
+#COMMAND
+Name        hlpedit~
+Code        do_hlpedit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 1 2 3 8 -1
 End
 
 

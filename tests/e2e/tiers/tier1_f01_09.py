@@ -1,4 +1,4 @@
-"""Tier 1 (Happy-Path) E2E Tests for SWRIPMUD Features F01..F09 (45 test cases)."""
+"""Tier 1 (Happy-Path) E2E Tests for SWRIPMUD Features F01..F09 (44 test cases)."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from tests.e2e.telnet_client import (
     TelnetClient,
     strip_ansi,
 )
-from tests.e2e.wsl_env import SwripProcess, des_crypt, sha256_hash
+from tests.e2e.wsl_env import SwripProcess, des_crypt, seed_des_legacy_fixture, sha256_hash
 
 IMM_NAME = "Immtest"
 IMM_PASS = "E2eImmPass1"
@@ -963,34 +963,47 @@ def test_t1_f04_02(ctx: E2EContext) -> None:
     c1: TelnetClient | None = None
     c2: TelnetClient | None = None
     try:
+        # Also seed a second DES crypt(3) account with a distinct salt ("Xz").
+        pfile2 = seed_des_legacy_fixture(
+            proc.work_dir, name="Legacytwo", password="SecondPass2", level=10, salt="Xz"
+        )
+        assert pfile2.is_file()
+        assert f"Password     {des_crypt('SecondPass2', 'Xz')}~" in pfile2.read_text(
+            encoding="utf-8", errors="replace"
+        )
+
         pfile = proc.work_dir / "player" / "l" / "Legacydes"
         assert pfile.is_file()
         pre_text = pfile.read_text(encoding="utf-8", errors="replace")
         expected_des = des_crypt("LegacyPass1", "Da")
         assert f"Password     {expected_des}~" in pre_text
 
-        c1 = ctx.make_client(port=proc.port)
-        tr1 = _assert_login(c1, "Legacydes", "LegacyPass1")
-        assert "Welcome to Rise in Power" in strip_ansi(tr1) or DEFAULT_PROMPT_RE.search(strip_ansi(tr1))
-        save_out = c1.cmd("save")
-        assert "Ok." in save_out, f"save failed: {save_out!r}"
-        _clean_quit(c1)
-        c1 = None
+        for uname, upass, pf in (
+            ("Legacydes", "LegacyPass1", pfile),
+            ("Legacytwo", "SecondPass2", pfile2),
+        ):
+            c1 = ctx.make_client(port=proc.port)
+            tr1 = _assert_login(c1, uname, upass)
+            assert "Welcome to Rise in Power" in strip_ansi(tr1) or DEFAULT_PROMPT_RE.search(strip_ansi(tr1))
+            save_out = c1.cmd("save")
+            assert "Ok." in save_out, f"save failed for {uname}: {save_out!r}"
+            _clean_quit(c1)
+            c1 = None
 
-        post_text = pfile.read_text(encoding="utf-8", errors="replace")
-        m_pw = re.search(r"Password\s+([^\s~]+)~", post_text)
-        assert m_pw is not None, f"Password line missing in {pfile}"
-        expected_sha = sha256_hash("LegacyPass1")
-        assert m_pw.group(1) == expected_sha, (
-            f"Expected DES upgrade to SHA-256 ({expected_sha}), got {m_pw.group(1)!r}"
-        )
+            post_text = pf.read_text(encoding="utf-8", errors="replace")
+            m_pw = re.search(r"Password\s+([^\s~]+)~", post_text)
+            assert m_pw is not None, f"Password line missing in {pf}"
+            expected_sha = sha256_hash(upass)
+            assert m_pw.group(1) == expected_sha, (
+                f"Expected DES upgrade to SHA-256 ({expected_sha}) for {uname}, got {m_pw.group(1)!r}"
+            )
 
-        c2 = ctx.make_client(port=proc.port)
-        _assert_login(c2, "Legacydes", "LegacyPass1")
-        look2 = c2.cmd("look")
-        assert len(look2.strip()) > 0
-        _clean_quit(c2)
-        c2 = None
+            c2 = ctx.make_client(port=proc.port)
+            _assert_login(c2, uname, upass)
+            look2 = c2.cmd("look")
+            assert len(look2.strip()) > 0
+            _clean_quit(c2)
+            c2 = None
 
         _shutdown_and_assert_clean(ctx, proc)
     finally:
@@ -1438,9 +1451,34 @@ def test_t1_f06_05(ctx: E2EContext) -> None:
         c.drain(0.2)
         assert _count_gmcp(c, "Room.Info") == room_cnt_1, "Room.Info still emitted after removing Room"
 
-        c.send_gmcp("Core.Supports.Set", ["Room 1", "Char 1"])
-        c.drain(0.2)
-        _goto_checked(c, 10300)
+        c.send_gmcp(
+            "Core.Supports.Set",
+            ["Room 1", "Char 1", "Char.Affects 1", "Combat.Target 1", "Ship.Status 1"],
+        )
+        c.drain(0.25)
+        _assert_all_gmcp_valid(c)
+        assert _latest_gmcp(c, "Char.Affects") is not None, (
+            f"Char.Affects missing after Core.Supports.Set: {[e.module for e in c.gmcp_events]}"
+        )
+        assert _latest_gmcp(c, "Combat.Target") is not None, (
+            f"Combat.Target missing after Core.Supports.Set: {[e.module for e in c.gmcp_events]}"
+        )
+        ship_ground = _latest_gmcp(c, "Ship.Status")
+        assert ship_ground is not None and ship_ground.data.get("aboard") == 0, (
+            f"Expected Ship.Status aboard=0 on ground: {ship_ground}"
+        )
+
+        # Entering a ship cockpit (Pluogus #32140) pushes Ship.Status aboard=1.
+        _goto_checked(c, 32140)
+        c.drain(0.25)
+        _assert_all_gmcp_valid(c)
+        ship_aboard = _latest_gmcp(c, "Ship.Status")
+        assert ship_aboard is not None and ship_aboard.data.get("aboard") == 1, (
+            f"Expected Ship.Status aboard=1 inside ship #32140: {ship_aboard}"
+        )
+        assert isinstance(ship_aboard.data.get("name"), str) and ship_aboard.data["name"]
+
+        _goto_checked(c, 100)
         c.drain(0.2)
         assert _count_gmcp(c, "Room.Info") > room_cnt_1, (
             "Room.Info failed to resume after Core.Supports.Set ['Room 1', 'Char 1'] (gmcp_caps/subs split-brain)"
@@ -1667,6 +1705,135 @@ def test_t1_f08_01(ctx: E2EContext) -> None:
         for cli in clients:
             _clean_quit(cli)
         _clean_quit(imm)
+        _safe_stop_proc(proc)
+        _safe_stop_proc(proc2)
+
+
+@test_case(
+    "T1-F08-02",
+    1,
+    "F08",
+    "Synthetic Version-1 pfile with Nest 1 container and legacy Flags/WearFlags loads, upgrades, and persists",
+    requires_server=True,
+    fresh_server=True,
+)
+def test_t1_f08_02(ctx: E2EContext) -> None:
+    proc = ctx.start_fresh_server("f08-v1-legacy")
+    proc2: SwripProcess | None = None
+    cli: TelnetClient | None = None
+    cli2: TelnetClient | None = None
+    try:
+        name = "Legacyvone"
+        pwd = "LegacyV1Pass"
+        pwd_hash = sha256_hash(pwd)
+        now_ts = int(time.time())
+        pfile = proc.work_dir / "player" / "l" / name
+        pfile.parent.mkdir(parents=True, exist_ok=True)
+        # Version 1 pfile: legacy numeric Flags, WearFlags, ExtraFlags, WearLoc=5, and Nest 0/1 container.
+        v1_content = "\n".join(
+            [
+                "#PLAYER",
+                "Version      1",
+                f"Name         {name}~",
+                "Sex          1",
+                "Race         0",
+                "MainAbility  0",
+                "Languages    -1 1",
+                "Toplevel     10",
+                "Played       120",
+                "Room         10300",
+                "HpManaMove   500 500 0 0 500 500",
+                "Force        0 0 0 0",
+                "Gold         2500",
+                "Bank         0",
+                "ActEx        3 9 10 -1",
+                "Position     8",
+                "SavingThrows 0 0 0 0 0",
+                "Alignment    0",
+                "Armor        100",
+                f"Password     {pwd_hash}~",
+                f"Lastplayed   {now_ts}",
+                f"Title         {name} the Relic~",
+                "AuthedBy     professor~",
+                "Flags        0",
+                "AttrPerm     12 12 12 12 12 12 12",
+                "AttrMod      0 0 0 0 0 0 0",
+                "Condition    0 48 48 10",
+                "Site         localhost",
+                "Tongue       100 'common'",
+                "End",
+                "",
+                "#OBJECT",
+                "Nest         0",
+                "Vnum         10308",
+                "WearFlags    9",
+                "ExtraFlags   0",
+                "WearLoc      5",
+                "Cost         50",
+                "End",
+                "",
+                "#OBJECT",
+                "Nest         0",
+                "Vnum         10317",
+                "WearFlags    16385",
+                "ExtraFlags   0",
+                "WearLoc      -1",
+                "Cost         20",
+                "End",
+                "",
+                "#OBJECT",
+                "Nest         1",
+                "Vnum         10311",
+                "WearFlags    16385",
+                "ExtraFlags   1",
+                "WearLoc      -1",
+                "Cost         10",
+                "End",
+                "",
+                "#END",
+                "",
+            ]
+        )
+        pfile.write_text(v1_content, encoding="utf-8")
+
+        cli = ctx.make_client(port=proc.port)
+        _assert_login(cli, name, pwd)
+        inv = strip_ansi(cli.cmd("inventory"))
+        eq = strip_ansi(cli.cmd("eq"))
+        ex = strip_ansi(cli.cmd("examine backpack"))
+        assert "backpack" in inv.lower(), f"Version-1 Nest 0 backpack missing from inventory:\n{inv}"
+        assert "vest" in eq.lower(), f"Version-1 WearLoc 5 vest missing from eq:\n{eq}"
+        assert "glowrod" in ex.lower(), f"Version-1 Nest 1 glowrod missing inside backpack:\n{ex}"
+        assert "Ok." in cli.cmd("save")
+        _clean_quit(cli)
+        cli = None
+
+        saved_text = pfile.read_text(encoding="utf-8", errors="replace")
+        assert "Version      3" in saved_text, f"Expected Version 1 -> 3 upgrade on save:\n{saved_text}"
+        assert "WearFlagsEx" in saved_text, f"Expected WearFlagsEx in upgraded save:\n{saved_text}"
+
+        _shutdown_and_assert_clean(ctx, proc)
+
+        proc2 = SwripProcess(proc.work_dir)
+        proc2.start()
+        ctx._processes.append(proc2)
+        bm2 = proc2.wait_ready(15.0)
+        assert bm2.ready is True, f"Reboot after Version-1 save failed:\n{bm2.log_tail}"
+
+        cli2 = ctx.make_client(port=proc2.port)
+        _assert_login(cli2, name, pwd)
+        inv2 = strip_ansi(cli2.cmd("inventory"))
+        eq2 = strip_ansi(cli2.cmd("eq"))
+        ex2 = strip_ansi(cli2.cmd("examine backpack"))
+        assert "backpack" in inv2.lower() and "vest" in eq2.lower() and "glowrod" in ex2.lower(), (
+            f"Upgraded Version-1 inventory/eq/nest lost after reboot: inv={inv2!r} eq={eq2!r} ex={ex2!r}"
+        )
+        _clean_quit(cli2)
+        cli2 = None
+        _shutdown_and_assert_clean(ctx, proc2)
+    finally:
+        _clean_quit(cli)
+        _clean_quit(cli2)
         _safe_stop_proc(proc)
         _safe_stop_proc(proc2)
 

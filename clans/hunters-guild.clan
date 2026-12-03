@@ -3,6 +3,8 @@ Name         The Bounty Hunter's Guild~
 Filename     hunters-guild.clan~
 Description  An association of bounty hunters bound by the Guild creed.~
 Type         2
+Board        6615
+Enlist1      6616
 End
 
 #END

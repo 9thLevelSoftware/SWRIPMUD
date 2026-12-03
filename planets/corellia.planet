@@ -3,6 +3,9 @@ Name         Corellia~
 Filename     corellia.planet~
 Spaceobject  Corellia~
 Area         corellia.are~
+BaseValue    50000
+Flags        0
+PopSupport   0.0
 End
 
 #END

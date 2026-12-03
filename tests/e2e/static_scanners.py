@@ -80,7 +80,214 @@ DEAD_FILES_TO_REMOVE: tuple[str, ...] = (
     "src/smalloc.c",
     "src/requests.c",
     "src/objflags",
+    "src/Makefile-win",
 )
+
+# Purged SMAUG/Diku/Merc fantasy symbols (Wave M1) and retired Wave M2-M7
+# symbols that must never be reintroduced into active sources or DAT catalogs.
+RETIRED_FANTASY_SYMBOLS: tuple[str, ...] = (
+    # Retired commands & craft handlers
+    *RETIRED_DO_MAKE_NAMES,
+    "do_make",
+    "do_rip",
+    "do_smoke",
+    "do_tamp",
+    # 43 purged dormant / fantasy spell_* handlers (Wave M1.2)
+    "spell_acid_blast",
+    "spell_animate_dead",
+    "spell_burning_hands",
+    "spell_call_lightning",
+    "spell_change_sex",
+    "spell_chill_touch",
+    "spell_colour_spray",
+    "spell_control_weather",
+    "spell_create_food",
+    "spell_create_water",
+    "spell_curse",
+    "spell_enchant_weapon",
+    "spell_faerie_fire",
+    "spell_faerie_fog",
+    "spell_knock",
+    "spell_locate_object",
+    "spell_magic_missile",
+    "spell_pass_door",
+    "spell_polymorph",
+    "spell_recharge",
+    "spell_word_of_recall",
+    "spell_acid_breath",
+    "spell_fire_breath",
+    "spell_frost_breath",
+    "spell_gas_breath",
+    "spell_lightning_breath",
+    "spell_spiral_blast",
+    "spell_ethereal_fist",
+    "spell_spectral_furor",
+    "spell_disruption",
+    "spell_sonic_resonance",
+    "spell_mind_wrack",
+    "spell_mind_wrench",
+    "spell_revive",
+    "spell_sulfurous_spray",
+    "spell_caustic_fount",
+    "spell_acetum_primus",
+    "spell_galvanic_whip",
+    "spell_magnetic_thrust",
+    "spell_quantum_spike",
+    "spell_black_hand",
+    "spell_black_fist",
+    "spell_midas_touch",
+    # 6 purged inert GSNs (Wave M1.2)
+    "gsn_gemcutting",
+    "gsn_bite",
+    "gsn_claw",
+    "gsn_sting",
+    "gsn_tail",
+    "gsn_brew",
+    # Purged fantasy affect / attack / defense bitflags (Wave M1.2)
+    "AFF_ICESHIELD",
+    "ATCK_BITE",
+    "ATCK_CLAWS",
+    "ATCK_TAIL",
+    "ATCK_STING",
+    "ATCK_BASH",
+    "ATCK_STUN",
+    "ATCK_GOUGE",
+    "ATCK_FEED",
+    "ATCK_DRAIN",
+    "ATCK_FIREBREATH",
+    "ATCK_FROSTBREATH",
+    "ATCK_ACIDBREATH",
+    "ATCK_LIGHTNBREATH",
+    "ATCK_GASBREATH",
+    "ATCK_POISON",
+    "ATCK_NASTYPOISON",
+    "ATCK_GAZE",
+    "ATCK_BLINDNESS",
+    "ATCK_CAUSESERIOUS",
+    "ATCK_EARTHQUAKE",
+    "ATCK_CAUSECRITICAL",
+    "ATCK_CURSE",
+    "ATCK_FLAMESTRIKE",
+    "ATCK_HARM",
+    "ATCK_FIREBALL",
+    "ATCK_COLORSPRAY",
+    "ATCK_WEAKEN",
+    "ATCK_SPIRALBLAST",
+    "DFND_HEAL",
+    "DFND_CURELIGHT",
+    "DFND_CURESERIOUS",
+    "DFND_CURECRITICAL",
+    "DFND_DISPELMAGIC",
+    "DFND_DISPELEVIL",
+    "DFND_SANCTUARY",
+    "DFND_FIRESHIELD",
+    "DFND_SHOCKSHIELD",
+    "DFND_SHIELD",
+    "DFND_BLESS",
+    "DFND_STONESKIN",
+    "DFND_TELEPORT",
+    "DFND_MONSUM1",
+    "DFND_MONSUM2",
+    "DFND_MONSUM3",
+    "DFND_MONSUM4",
+    "DFND_ICESHIELD",
+    # 18 purged fantasy ITEM_* + 5 unimplemented resource ITEM_* types
+    "ITEM_FIREWEAPON",
+    "ITEM_MISSILE",
+    "ITEM_OLDTRAP",
+    "ITEM_NOTE",
+    "ITEM_PIPE",
+    "ITEM_HERB_CON",
+    "ITEM_HERB",
+    "ITEM_INCENSE",
+    "ITEM_DIAL",
+    "ITEM_RUNE",
+    "ITEM_RUNEPOUCH",
+    "ITEM_MATCH",
+    "ITEM_SPIKE",
+    "ITEM_DISEASE",
+    "ITEM_SHORT_BOW",
+    "ITEM_LONG_BOW",
+    "ITEM_CROSSBOW",
+    "ITEM_QUIVER",
+    "ITEM_RESOURCE",
+    "ITEM_MATERIAL",
+    "ITEM_COMPOUND",
+    "ITEM_SPECIMEN",
+    "ITEM_SALVAGE",
+    "RESOURCE_CLASS_TYPE",
+    "RESOURCE_RARITY_TYPE",
+    "RESOURCE_SUBTYPE_TYPE",
+    "resource_class_names",
+    "resource_rarity_names",
+    "resource_subtype_names",
+    # Purged herbs, RIPscrip, retired exits/apply/mprog/connection states
+    "MAX_HERB",
+    "TYPE_HERB",
+    "HERB_FILE",
+    "IS_VALID_HERB",
+    "top_herb",
+    "herb_table",
+    "herb_lookup",
+    "load_herb_table",
+    "save_herb_table",
+    "RIPSCREEN_FILE",
+    "RIPTITLE_FILE",
+    "send_rip_screen",
+    "send_rip_title",
+    "EX_RES1",
+    "EX_RES2",
+    "EX_RES3",
+    "EX_RES4",
+    "APPLY_PALM",
+    "RANDIW_PROG",
+    "SPEECHIW_PROG",
+    "CON_GET_MSP",
+    "CON_GET_EMULATION",
+    "CON_TITLE",
+    "CON_WAIT_1",
+    "CON_WAIT_2",
+    "CON_WAIT_3",
+    "CON_ACCEPTED",
+    "CON_GET_PKILL",
+    "CON_READ_IMOTD",
+    "CON_GET_NEW_EMAIL",
+    "nanny_get_msp",
+    # Purged Wave M1-M7 dead code & retired structs/enums
+    "mobthac0",
+    "special_skills",
+    "openedtourney",
+    "attack_table",
+    "tail_chain",
+    "write_char_mobile",
+    "read_char_mobile",
+    "name_stamp_stats",
+    "affect_bit_name_obs",
+    "requip_char",
+    "spec_random_pop",
+    "process_spell_components",
+    "personal_lookup",
+    "learn_from_failure",
+    "death_cry",
+    "say_spell",
+    "SECT_SPACE",
+    "GUARD_DATA",
+    "SENATE_DATA",
+    "first_guard",
+    "last_guard",
+    "first_senator",
+    "last_senator",
+    "MAP_INDEX_DATA",
+    "PULSE_WILD",
+    "TRACKER_DATA",
+    "SHIP_REFUEL",
+    "SHIP_FLYING",
+    "HEAVY_BOMB",
+)
+
+# High-water ceiling for non-mutating do_* const call sites until DO_FUN
+# adopts `const char *argument` (gated to 0 under `--strict-const`).
+MAX_NONMUTATING_DO_CONST_CALL_SITES = 196
 
 
 @dataclass
@@ -1949,7 +2156,24 @@ def run_wiring_scanner(
     do_make_total: list[str] = []
     do_make_retired: list[str] = []
     live_not_implemented_stubs: list[dict[str, Any]] = []
+    if0_or_dead_blocks: list[dict[str, Any]] = []
+    retired_fantasy_symbols: list[dict[str, Any]] = []
     registry_targets = set(wiring["skill_fwd"].values()) | set(wiring["spell_fwd"].values())
+    retired_symbol_set = set(RETIRED_FANTASY_SYMBOLS)
+    retired_symbol_re = re.compile(
+        r"\b(" + "|".join(re.escape(s) for s in RETIRED_FANTASY_SYMBOLS) + r")\b"
+    )
+    always_stub_phrase_re = re.compile(
+        r'"[^"]*(?:not\s+implemented|not\s+yet\s+implemented|under\s+construction|coming\s+soon|placeholder)[^"]*"',
+        re.IGNORECASE,
+    )
+    short_stub_phrase_re = re.compile(
+        r'"[^"]*(?:currently\s+disabled|currently\s+unavailable|has\s+been\s+disabled|is\s+disabled|didn\'t\s+create\s+that\s+yet)[^"]*"',
+        re.IGNORECASE,
+    )
+    trivial_return_re = re.compile(
+        r"^(?:return(?:\s+(?:rNONE|FALSE|false|TRUE|true|0|1|-1|NULL|nullptr))?\s*;)?$"
+    )
 
     non_command_helpers = {
         "do_game",
@@ -1959,6 +2183,55 @@ def run_wiring_scanner(
         "do_showstatistic_web",
         "do_craft_build",
     }
+
+    if mode == "post-remediation":
+        # Check retired fantasy symbols in active headers and source files
+        for sf in files:
+            if not (sf.is_header or sf.in_makefile):
+                continue
+            masked_active = mask_string_and_char_literals(sf.active_text)
+            for m_ret in retired_symbol_re.finditer(masked_active):
+                retired_fantasy_symbols.append(
+                    {
+                        "file": sf.rel_path,
+                        "symbol": m_ret.group(1),
+                        "line": line_of_offset(sf.newline_offsets, m_ret.start()),
+                    }
+                )
+            # Also guard static-only spell_cause_critical from returning to header/tables
+            if sf.rel_path in {"src/mud.h", "src/tables.c"} and re.search(
+                r"\bspell_cause_critical\b", masked_active
+            ):
+                retired_fantasy_symbols.append(
+                    {
+                        "file": sf.rel_path,
+                        "symbol": "spell_cause_critical",
+                        "line": 1,
+                    }
+                )
+            # Check #if 0 and dead if (0) / if (false) blocks (excluding mud_fmt_check)
+            cs_offsets = make_newline_offsets(sf.comment_stripped)
+            cs_lines = sf.comment_stripped.splitlines()
+            for m_if0 in re.finditer(r"^\s*#\s*if\s+0\b", sf.comment_stripped, re.MULTILINE):
+                if0_or_dead_blocks.append(
+                    {
+                        "file": sf.rel_path,
+                        "kind": "#if 0",
+                        "line": line_of_offset(cs_offsets, m_if0.start()),
+                    }
+                )
+            for m_dead_if in re.finditer(r"\bif\s*\(\s*(0|false)\s*\)", sf.comment_stripped):
+                ln_d = line_of_offset(cs_offsets, m_dead_if.start())
+                ctx_w = " ".join(cs_lines[max(0, ln_d - 1) : min(len(cs_lines), ln_d + 2)])
+                if "mud_fmt_check" in ctx_w:
+                    continue
+                if0_or_dead_blocks.append(
+                    {
+                        "file": sf.rel_path,
+                        "kind": f"if ({m_dead_if.group(1)})",
+                        "line": ln_d,
+                    }
+                )
 
     for sf in files:
         if sf.is_header or not sf.in_makefile:
@@ -1994,14 +2267,48 @@ def run_wiring_scanner(
 
         if mode == "post-remediation":
             for fname, _, bo, bc in spans:
-                if fname in registry_targets and fname not in {"spell_null", "spell_smaug"}:
+                if fname in registry_targets and fname not in {"spell_null", "spell_smaug", "spell_notfound"}:
                     body = text[bo + 1 : bc]
-                    if not body.strip().strip(";") or re.search(r'"[^"]*Not implemented yet![^"]*"', body, re.IGNORECASE):
+                    body_ws = re.sub(r"\s+", " ", body.strip())
+                    non_empty_lines = [
+                        ln.strip()
+                        for ln in body.splitlines()
+                        if ln.strip() and not ln.strip().startswith("#")
+                    ]
+                    is_empty_or_trivial = (
+                        not body.strip().strip(";")
+                        or bool(trivial_return_re.fullmatch(body_ws))
+                    )
+                    has_always_stub = bool(always_stub_phrase_re.search(body))
+                    has_short_stub = (
+                        len(non_empty_lines) <= 12
+                        and bool(short_stub_phrase_re.search(body))
+                        and not re.search(r"\bif\s*\(", body)
+                    )
+                    # Silent-noop check for non-MUDProg commands: no function calls in body
+                    masked_body = mask_string_and_char_literals(body)
+                    has_any_call = bool(re.search(r"\b[A-Za-z_]\w*\s*\(", masked_body))
+                    is_silent_noop = (
+                        fname.startswith("do_")
+                        and not fname.startswith("do_mp")
+                        and not has_any_call
+                    )
+                    if is_empty_or_trivial or has_always_stub or has_short_stub or is_silent_noop:
+                        reason = (
+                            "empty_or_trivial_return"
+                            if is_empty_or_trivial
+                            else (
+                                "stub_message"
+                                if (has_always_stub or has_short_stub)
+                                else "silent_noop_no_calls"
+                            )
+                        )
                         live_not_implemented_stubs.append(
                             {
                                 "file": sf.rel_path,
                                 "symbol": fname,
                                 "line": line_of_offset(sf.newline_offsets, bo),
+                                "reason": reason,
                             }
                         )
 
@@ -2122,9 +2429,10 @@ def run_wiring_scanner(
         defined_object_vnums = _collect_area_object_vnums(repo, active_only=mode == "post-remediation")
 
     craft_recipes_broken: list[dict[str, Any]] = []
+    disabled_craft_recipes: list[dict[str, Any]] = []
     for cr in crafts:
         if cr.get("disabled"):
-            continue
+            disabled_craft_recipes.append({"name": cr.get("name"), "line": cr["line"]})
         gsn = cr.get("gsn", "none")
         if gsn and gsn.lower() != "none" and gsn.lower() not in skill_names_lower:
             craft_recipes_broken.append(
@@ -2137,9 +2445,18 @@ def run_wiring_scanner(
                     {"name": cr.get("name"), "line": cr["line"], "issue": "result_vnum_missing_from_areas", "result_vnum": rv}
                 )
 
+    # Also check dat_codes for retired fantasy commands/spells
+    if mode == "post-remediation":
+        for code in sorted(dat_codes):
+            if code in retired_symbol_set or code == "spell_cause_critical":
+                retired_fantasy_symbols.append(
+                    {"file": "system/{commands,skills}.dat", "symbol": code, "line": 0}
+                )
+
     # Post-remediation build/toolchain checks
     toolchain_issues: list[str] = []
     excluded_toolchain_files: list[str] = []
+    disk_c_files = {p.name for p in (repo / "src").glob("*.c")} if (repo / "src").is_dir() else set()
     if mode == "post-remediation":
         if not mk.has_d_mccp:
             toolchain_issues.append("Makefile missing -DMCCP")
@@ -2156,13 +2473,23 @@ def run_wiring_scanner(
             if (repo / dead).exists():
                 if Path(dead).name in mk.c_files:
                     toolchain_issues.append(f"Legacy file still compiled by src/Makefile: {dead}")
+                elif dead == "src/Makefile-win":
+                    toolchain_issues.append(f"Retired build shim still present: {dead}")
                 else:
                     excluded_toolchain_files.append(dead)
+        orphan_c = sorted(disk_c_files - mk.c_files)
+        missing_c = sorted(mk.c_files - disk_c_files)
+        for oc in orphan_c:
+            toolchain_issues.append(f"Uncompiled .c file in src/: {oc}")
+        for mc in missing_c:
+            toolchain_issues.append(f"Missing .c file referenced by src/Makefile: {mc}")
 
     summary = {
+        "c_files_count": len(disk_c_files),
         "commands_dat_count": len(cmds),
         "skills_dat_count": len(skills),
         "craft_recipes_count": len(crafts),
+        "disabled_craft_recipes_count": len(disabled_craft_recipes),
         "commands_broken_count": len(commands_broken),
         "skills_broken_count": len(skills_broken),
         "cpp_do_missing_from_tables_count": len(cpp_do_missing_from_tables),
@@ -2176,10 +2503,12 @@ def run_wiring_scanner(
         "do_make_total_count": len(do_make_total),
         "do_make_retired_craft_count": len(do_make_retired),
         "registered_retired_craft_count": len(registered_retired_craft),
+        "retired_fantasy_symbols_count": len(retired_fantasy_symbols),
         "registry_issues_count": len(registry_issues),
         "craft_recipes_broken_count": len(craft_recipes_broken),
         "missing_assign_gsn_count": len(missing_assign_gsns),
         "live_not_implemented_stubs_count": len(live_not_implemented_stubs),
+        "if0_or_dead_blocks_count": len(if0_or_dead_blocks),
         "toolchain_issues_count": len(toolchain_issues),
     }
 
@@ -2197,13 +2526,23 @@ def run_wiring_scanner(
         violation_count = (
             len(commands_broken)
             + len(skills_broken)
+            + len(cpp_do_missing_from_tables)
+            + len(cpp_do_missing_from_rev)
+            + len(cpp_do_missing_from_dat)
+            + len(cpp_spell_missing_from_tables)
+            + len(cpp_spell_missing_from_rev)
+            + len(cpp_spell_missing_from_dat)
             + len(registry_issues)
             + len(declared_but_undefined)
             + len(spec_missing_from_lookup)
+            + len(do_make_retired)
             + len(registered_retired_craft)
+            + len(retired_fantasy_symbols)
             + len(craft_recipes_broken)
+            + len(disabled_craft_recipes)
             + len(missing_assign_gsns)
             + len(live_not_implemented_stubs)
+            + len(if0_or_dead_blocks)
             + len(toolchain_issues)
         )
 
@@ -2225,11 +2564,14 @@ def run_wiring_scanner(
             "spec_missing_from_lookup": spec_missing_from_lookup,
             "do_make_leftovers": do_make_retired,
             "registered_retired_craft": registered_retired_craft,
+            "retired_fantasy_symbols": retired_fantasy_symbols,
             "registry_issues": registry_issues,
             "excluded_toolchain_files": excluded_toolchain_files,
             "craft_recipes_broken": craft_recipes_broken,
+            "disabled_craft_recipes": disabled_craft_recipes,
             "missing_assign_gsns": missing_assign_gsns,
             "live_not_implemented_stubs": live_not_implemented_stubs,
+            "if0_or_dead_blocks": if0_or_dead_blocks,
             "toolchain_issues": toolchain_issues,
         },
         "passed": violation_count == 0,
@@ -2447,6 +2789,8 @@ def run_const_format_scanner(
     mk: MakefileInfo,
     files: list[SourceFile],
     mode: str,
+    *,
+    strict_const: bool = False,
 ) -> dict[str, Any]:
     db = parse_struct_db(files)
     str_macros = _collect_string_macros(files)
@@ -2695,6 +3039,7 @@ def run_const_format_scanner(
     active_std_str = [x for x in std_string_in_c_varargs if x["in_makefile"]]
     active_fmt = [x for x in format_mismatches if x["in_makefile"]]
     active_nonlit = [x for x in non_literal_format_with_varargs if x["in_makefile"]]
+    nonmutating_const_casts = [x for x in nonmutating_const_calls if x["const_kind"] == "const_cast"]
 
     # Check if bug() in mud.h has __attribute__((format(printf, ...)))
     mud_h = next((f for f in files if f.rel_path == "src/mud.h"), None)
@@ -2707,6 +3052,7 @@ def run_const_format_scanner(
         "mutating_do_functions_count": len(mutating_do),
         "mutating_do_const_call_sites_count": len(mutating_const_calls),
         "nonmutating_do_const_call_sites_count": len(nonmutating_const_calls),
+        "nonmutating_do_const_cast_count": len(nonmutating_const_casts),
         "std_string_in_c_varargs_count": len(std_string_in_c_varargs),
         "format_mismatches_count": len(format_mismatches),
         "non_literal_format_with_varargs_count": len(non_literal_format_with_varargs),
@@ -2723,8 +3069,15 @@ def run_const_format_scanner(
             + len(format_mismatches)
         )
     else:
+        nonmutating_const_overage = (
+            len(nonmutating_const_calls)
+            if strict_const
+            else max(0, len(nonmutating_const_calls) - MAX_NONMUTATING_DO_CONST_CALL_SITES)
+        )
         violation_count = (
             len(mutating_const_calls)
+            + len(nonmutating_const_casts)
+            + nonmutating_const_overage
             + len(active_std_str)
             + len(active_fmt)
             + len(active_nonlit)
@@ -3459,12 +3812,23 @@ def run_persistence_vnum_scanner(
         if lb_body and re.search(r"\blog_printf\s*\(\s*notefile\b", lb_body):
             semantic_bugs.append({"id": "PERSIST-BOARDS-LOAD", "file": "src/boards.c", "detail": "load_boards calls log_printf(notefile, ...)"})
     if clans_sf and re.search(r"void\s+(?:save_senate|load_senate)\s*\(", clans_sf.active_text):
-        # Flag if save_senate or load_senate is a stub / empty body
+        # Flag if save_senate or load_senate is a stub / lacks file I/O
         clans_spans = {n: clans_sf.active_text[bo + 1 : bc] for n, _, bo, bc in extract_function_spans(clans_sf.active_text)}
         for senate_fn in ("save_senate", "load_senate"):
             ss_c = clans_spans.get(senate_fn)
-            if ss_c is not None and not ss_c.strip().strip(";"):
-                semantic_bugs.append({"id": "PERSIST-CLANS-SENATE-PLANET", "file": "src/clans.c", "detail": f"{senate_fn} empty stub"})
+            if ss_c is not None:
+                stripped_body = strip_comments(ss_c).strip()
+                has_file_io = bool(
+                    re.search(r"\b(?:fopen|FOPEN|fprintf|fread_|fwrite_|fclose|FCLOSE)\b", stripped_body)
+                )
+                if not stripped_body.strip(";") or not has_file_io:
+                    semantic_bugs.append(
+                        {
+                            "id": "PERSIST-CLANS-SENATE-PLANET",
+                            "file": "src/clans.c",
+                            "detail": f"{senate_fn} empty or non-I/O stub",
+                        }
+                    )
 
     # 3. Area files & VNUM audit
     area_dir = repo / "area"
@@ -3666,8 +4030,9 @@ def run_persistence_vnum_scanner(
         "space/space.lst": space_lst,
         "planets/planet.lst": planet_lst,
         "clans/clan.lst": clan_lst,
+        "boards/boards.txt": [s["filename"] for s in board_stanzas],
     }
-    catalogs = {**required_catalogs, "boards/boards.txt": [s["filename"] for s in board_stanzas]}
+    catalogs = dict(required_catalogs)
     manifest_issues: list[dict[str, str]] = []
     for rel, entries in catalogs.items():
         path = repo / rel
@@ -3868,6 +4233,9 @@ def run_persistence_vnum_scanner(
         "missing_template_rooms_count": len(missing_template_rooms),
         "space_ship_lst_entries_count": len(ship_lst),
         "space_space_lst_entries_count": len(space_lst),
+        "planets_lst_entries_count": len(planet_lst),
+        "clans_lst_entries_count": len(clan_lst),
+        "boards_entries_count": len(board_stanzas),
         "space_missing_from_ship_lst_count": len(missing_from_ship_lst),
         "space_missing_from_space_lst_count": len(missing_from_space_lst),
         "planets_missing_from_planet_lst_count": len(missing_from_planet_lst),
@@ -3897,7 +4265,6 @@ def run_persistence_vnum_scanner(
             + effectively_empty_count
         )
     else:
-        # Asset defects outside the loader's catalogs are still reported below.
         violation_count = (
             wo_count
             + ro_unexp_count
@@ -3905,12 +4272,17 @@ def run_persistence_vnum_scanner(
             + len(semantic_bugs)
             + len(missing_pairs)
             + len(manifest_issues)
+            + len(unreferenced_area_names)
             + len(active_area_parse_errors)
             + len(act_broken)
-            + len(active_collisions)
+            + len(unref_broken)
+            + len(all_collisions)
             + len(act_mp_broken)
+            + len(unref_mp_broken)
             + len(act_reset_doors)
+            + len(unref_reset_doors)
             + len(act_specs)
+            + len(unref_specs)
             + len(missing_template_rooms)
             + len(missing_from_ship_lst)
             + len(missing_from_space_lst)
@@ -3918,8 +4290,11 @@ def run_persistence_vnum_scanner(
             + len(missing_from_clan_lst)
             + len(missing_from_boards_txt)
             + len(active_ship_broken)
-            + len(active_spaceobj_broken)
+            + len(unref_ship_broken)
+            + len(spaceobj_broken)
             + len(active_space_file_issues)
+            + len(zero_byte_files)
+            + effectively_empty_count
             + sum(not entries for entries in required_catalogs.values())
         )
         if len(active_area_names) < 40:
@@ -4001,6 +4376,8 @@ def run_all_scanners(
     repo_path: str | Path,
     mode: str = "post-remediation",
     checks: list[str] | None = None,
+    *,
+    strict_const: bool = False,
 ) -> dict[str, Any]:
     repo = Path(repo_path)
     mk, files, _ = load_source_corpus(repo, mode=mode)
@@ -4036,7 +4413,9 @@ def run_all_scanners(
             repo, mk, files, mode, defined_object_vnums=obj_vnums_cache
         )
     if "const_and_format" in selected_keys:
-        results["const_and_format"] = run_const_format_scanner(repo, mk, files, mode)
+        results["const_and_format"] = run_const_format_scanner(
+            repo, mk, files, mode, strict_const=strict_const
+        )
     if "persistence_and_vnum" in selected_keys:
         results["persistence_and_vnum"] = run_persistence_vnum_scanner(repo, mk, files, mode)
 
@@ -4066,9 +4445,14 @@ def _main(argv: list[str] | None = None) -> int:
         default=None,
         help="Scanner check(s) to run (repeatable; defaults to all)",
     )
+    parser.add_argument(
+        "--strict-const",
+        action="store_true",
+        help="Require nonmutating_do_const_call_sites_count == 0 in const_and_format",
+    )
     args = parser.parse_args(argv)
 
-    report = run_all_scanners(args.repo, mode=args.mode, checks=args.check)
+    report = run_all_scanners(args.repo, mode=args.mode, checks=args.check, strict_const=args.strict_const)
 
     if args.json_dir:
         out_dir = Path(args.json_dir)

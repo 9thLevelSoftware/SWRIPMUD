@@ -1,14 +1,12 @@
 #SYSTEM
-Highplayers    40
-Highplayertime Sun Apr 23 22:11:23 2000~
+Highplayers    0
+Highplayertime (not recorded)~
 Nameresolving  0
 Waitforauth    1
 Readallmail    103
 Readmailfree   101
 Writemailfree  1
 Takeothersmail 102
-Muse           102
-Think          102
 Build          102
 Log            103
 Protoflag      102
@@ -22,7 +20,7 @@ Dammobvsplr    103
 Dammobvsmob    103
 Forcepc        101
 Guildoverseer  Darrik~
-Guildadvisor   Laagos~
+Guildadvisor   ~
 SaveflagsEx    0 2 3 6 7 8 9 10 11 -1
 ShipIDCurrent  4000
 Savefreq       20

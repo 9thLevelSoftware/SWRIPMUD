@@ -104,7 +104,6 @@ void do_improve_module( CHAR_DATA *ch, char *argument )
                  return;
                }
          send_to_char("&RYou can't determine what you should be doing.\n",ch);
-         learn_from_failure( ch, gsn_shipmaintenance );
          return; 
      
      case 1:
@@ -209,7 +208,6 @@ void do_reinforcements( CHAR_DATA *ch, char *argument )
             return;
          }
          send_to_char("&RYou call for reinforcements but nobody answers.\n",ch);
-         learn_from_failure( ch, gsn_reinforcements );
          return; 
      
       case 1:
@@ -306,7 +304,6 @@ void do_postguard( CHAR_DATA *ch, char *argument )
             return;
          }
          send_to_char("&RYou call for a guard but nobody answers.\n",ch);
-         learn_from_failure( ch, gsn_postguard );
          return; 
      
       case 1:
@@ -543,7 +540,7 @@ void do_torture( CHAR_DATA *ch, char *argument )
    ch->alignment -= 100;
    ch->alignment = URANGE( -1000, ch->alignment, 1000 );
    gmcp_evt_char_stats(ch);    
-   WAIT_STATE( ch, skill_table[gsn_torture]->beats );
+   WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_torture]->beats );
    
    fail = FALSE;
    chance = ris_save( victim, (ch->skill_level[LEADERSHIP_ABILITY])/10, RIS_PARALYSIS );
@@ -591,37 +588,37 @@ void do_torture( CHAR_DATA *ch, char *argument )
     
 }
 
-void do_disguise( CHAR_DATA *ch, char *argument )
+void do_cloak( CHAR_DATA *ch, char *argument )
 {
    std::string argstr = argument;
    int chance;
-   sh_int gsn;
 
-   if ( IS_NPC(ch) )
-   return;
+   if ( IS_NPC(ch) || !ch->pcdata )
+      return;
 
-   if ( BV_IS_SET( ch->pcdata->flags, PCFLAG_NOTITLE ))
+   if ( ch->pcdata->learned[gsn_cloak] <= 0 )
+   {
+      send_to_char( "You have no idea how to do that.\n", ch );
+      return;
+   }
+
+   if ( BV_IS_SET( ch->pcdata->flags, PCFLAG_NOTITLE ) )
    {
       send_to_char( "You try but the Force resists you.\n", ch );
       return;
    }
 
-   if(ch->pcdata->learned[gsn_disguise] <= 0)
-   gsn = gsn_cloak;
-   else
-   gsn = gsn_disguise;
-
    if ( argstr.empty() )
    {
-   send_to_char( "Change your title to what?\n", ch );
-   return;
+      send_to_char( "Cloak your identity as what?\n", ch );
+      return;
    }
 
-   chance = (int) (ch->pcdata->learned[gsn]);
+   chance = (int) (ch->pcdata->learned[gsn_cloak]);
 
    if ( number_percent( ) > chance )
    {
-      send_to_char( "You try to disguise yourself but fail.\n", ch );
+      send_to_char( "You try to cloak yourself in the Force, but fail.\n", ch );
       return;
    }
 
@@ -630,7 +627,96 @@ void do_disguise( CHAR_DATA *ch, char *argument )
 
    smash_tilde( argstr );
    set_title( ch, argstr );
-   learn_from_success( ch, gsn );
+   learn_from_success( ch, gsn_cloak );
+   gmcp_evt_char_status(ch);
+   send_to_char( "Ok.\n", ch );
+}
+
+void do_disguise( CHAR_DATA *ch, char *argument )
+{
+   std::string argstr = argument;
+   std::string title;
+   OBJ_DATA *dobj = NULL;
+   int chance;
+
+   if ( IS_NPC(ch) || !ch->pcdata )
+      return;
+
+   if ( ch->pcdata->learned[gsn_disguise] <= 0 )
+   {
+      send_to_char( "You have no idea how to do that.\n", ch );
+      return;
+   }
+
+   if ( BV_IS_SET( ch->pcdata->flags, PCFLAG_NOTITLE ))
+   {
+      send_to_char( "You try but the Force resists you.\n", ch );
+      return;
+   }
+
+   dobj = get_eq_char( ch, WEAR_DISGUISE );
+   if ( dobj && dobj->item_type != ITEM_DISGUISE )
+      dobj = NULL;
+
+   if ( !dobj && !argstr.empty() )
+   {
+      OBJ_DATA *carried = get_obj_carry( ch, argstr );
+      if ( carried && carried->item_type == ITEM_DISGUISE )
+         dobj = carried;
+   }
+
+   if ( !dobj )
+   {
+      for ( OBJ_DATA *obj = ch->first_carrying; obj; obj = obj->next_content )
+      {
+         if ( obj->item_type == ITEM_DISGUISE && can_see_obj( ch, obj ) )
+         {
+            dobj = obj;
+            break;
+         }
+      }
+   }
+
+   if ( !dobj )
+   {
+      send_to_char( "You need to wear or carry a disguise to disguise yourself.\n", ch );
+      return;
+   }
+
+   if ( dobj->value[0] > 0 && dobj->value[1] <= 0 )
+   {
+      send_to_char( "That disguise is too worn out to use.\n", ch );
+      return;
+   }
+
+   if ( argstr.empty() || dobj == get_obj_carry( ch, argstr ) )
+      title = (dobj->short_descr && dobj->short_descr[0] != '\0') ? dobj->short_descr : "";
+   else
+      title = argstr;
+
+   if ( title.empty() )
+   {
+      send_to_char( "Change your title to what?\n", ch );
+      return;
+   }
+
+   chance = (int) (ch->pcdata->learned[gsn_disguise]);
+
+   if ( number_percent( ) > chance )
+   {
+      send_to_char( "You try to disguise yourself but fail.\n", ch );
+      return;
+   }
+
+   if ( dobj->value[0] > 0 && dobj->value[1] > 0 )
+      dobj->value[1]--;
+
+   if ( title.length() > 50 )
+      title = title.substr(0, 50);
+
+   smash_tilde( title );
+   set_title( ch, title );
+   learn_from_success( ch, gsn_disguise );
    gmcp_evt_char_status(ch);
    send_to_char( "Ok.\n", ch );
 }
@@ -693,17 +779,29 @@ void do_mine( CHAR_DATA *ch, char *argument )
    switch( ch->in_room->sector_type )
    {
       case SECT_CITY:
+      case SECT_WORLDCITY:
+      case SECT_INDUSTRIAL:
       case SECT_INSIDE:
          send_to_char( "The floor is too hard to dig through.\n", ch );
          return;
       case SECT_WATER_SWIM:
       case SECT_WATER_NOSWIM:
+      case SECT_OCEAN:
       case SECT_UNDERWATER:
          send_to_char( "You cannot bury a mine in the water.\n", ch );
+         return;
+      case SECT_LAVA:
+         send_to_char( "You cannot bury a mine in lava.\n", ch );
          return;
       case SECT_AIR:
          send_to_char( "What?  Bury a mine in the air?!\n", ch );
          return;
+      case SECT_WASTELAND:
+      case SECT_FROZEN:
+      case SECT_SWAMP:
+      case SECT_JUNGLE:
+      default:
+         break;
    }
 
    if ( obj->weight > (UMAX(5, (can_carry_w(ch) / 10)))
@@ -787,7 +885,6 @@ void do_first_aid( CHAR_DATA *ch, char *argument )
    if ( heal > ch->pcdata->learned[gsn_first_aid]*2 )
    {
        ch_printf( ch, "You fail in your attempt at first aid.\n");     
-       learn_from_failure( ch , gsn_first_aid );
        return;
    } 
       
@@ -872,7 +969,7 @@ void do_snipe( CHAR_DATA *ch, char *argument )
       return;
    }
 
-   if ( IS_SET( pexit->exit_info, EX_CLOSED ) )
+   if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
    {
       send_to_char( "Are you expecting to fire through a door!?\n", ch );
       return;
@@ -882,7 +979,7 @@ void do_snipe( CHAR_DATA *ch, char *argument )
    
    for ( dist = 0; dist <= max_dist; dist++ )   
    {
-      if ( IS_SET( pexit->exit_info, EX_CLOSED ) )
+      if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
          break; 
       
       if ( !pexit->to_room )
@@ -1042,10 +1139,6 @@ void do_snipe( CHAR_DATA *ch, char *argument )
 
          learn_from_success( ch, gsn_snipe );
       }
-      else
-      {
-         learn_from_failure( ch, gsn_snipe );
-      }
    }
    else
    {
@@ -1079,7 +1172,6 @@ void do_snipe( CHAR_DATA *ch, char *argument )
          if ( char_died(ch) )
             return;
       }
-      learn_from_failure( ch, gsn_snipe );
    }
    if ( !char_died(ch) && ch->in_room != was_in_room && was_in_room )
    {
@@ -1200,20 +1292,14 @@ void do_throw( CHAR_DATA *ch, char *argument )
       if ( char_died(ch) )
          return;
       if ( obj_extracted(obj) )
-      {
-         learn_from_failure( ch, gsn_throw );
          return;
-      }
       if ( !char_died(victim) )
       {
          act( AT_ACTION, "$n throws $p at $N.", ch, obj, victim, TO_NOTVICT );
          if ( char_died(ch) )
             return;
          if ( obj_extracted(obj) )
-         {
-            learn_from_failure( ch, gsn_throw );
             return;
-         }
       }
       if ( !char_died(victim) )
       {
@@ -1221,10 +1307,7 @@ void do_throw( CHAR_DATA *ch, char *argument )
          if ( char_died(ch) )
             return;
          if ( obj_extracted(obj) )
-         {
-            learn_from_failure( ch, gsn_throw );
             return;
-         }
       }
    }
    else if ( arg2.empty() )
@@ -1235,10 +1318,7 @@ void do_throw( CHAR_DATA *ch, char *argument )
       if ( char_died(ch) )
          return;
       if ( obj_extracted(obj) )
-      {
-         learn_from_failure( ch, gsn_throw );
          return;
-      }
       ch_printf( ch, "You throw %s at the floor.\n", obj_short );
       
       victim = NULL;
@@ -1253,7 +1333,7 @@ void do_throw( CHAR_DATA *ch, char *argument )
       }
 
       
-      if ( IS_SET( pexit->exit_info, EX_CLOSED ) )
+      if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
       {
           send_to_char( "Are you expecting to throw it  through a door!?\n", ch );
           return;
@@ -1361,7 +1441,6 @@ void do_throw( CHAR_DATA *ch, char *argument )
          if ( obj_extracted(obj) )
          {
             restore_room();
-            learn_from_failure( ch, gsn_throw );
             return;
          }
          if ( !char_died(victim) )
@@ -1372,7 +1451,6 @@ void do_throw( CHAR_DATA *ch, char *argument )
             if ( obj_extracted(obj) )
             {
                restore_room();
-               learn_from_failure( ch, gsn_throw );
                return;
             }
          }
@@ -1384,7 +1462,6 @@ void do_throw( CHAR_DATA *ch, char *argument )
          if ( obj_extracted(obj) )
          {
             restore_room();
-            learn_from_failure( ch, gsn_throw );
             return;
          }
          if ( ch->in_room )
@@ -1410,7 +1487,6 @@ void do_throw( CHAR_DATA *ch, char *argument )
          if ( obj_extracted(obj) )
          {
             restore_room();
-            learn_from_failure( ch, gsn_throw );
             return;
          }
          if ( ch->in_room )
@@ -1453,7 +1529,6 @@ void do_throw( CHAR_DATA *ch, char *argument )
    if ( obj_extracted(obj) )
    {
       restore_room();
-      learn_from_failure( ch, gsn_throw );
       return;
    }
 
@@ -1485,22 +1560,17 @@ void do_throw( CHAR_DATA *ch, char *argument )
 
    restore_room();
    
-   if ( !victim || char_died( victim ) )
-      learn_from_failure( ch, gsn_throw );
-   else
+   if ( victim && !char_died( victim ) )
    {
 
-      WAIT_STATE( ch, skill_table[gsn_throw]->beats );
+      WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_throw]->beats );
       if ( IS_NPC(ch) || number_percent( ) < ch->pcdata->learned[gsn_throw] )
       {
          learn_from_success( ch, gsn_throw );
          global_retcode = damage( ch, victim, number_range( obj_weight*2 , (obj_weight*2 + ch->perm_str) ), TYPE_HIT );
       }
       else
-      {
-         learn_from_failure( ch, gsn_throw );
          global_retcode = damage( ch, victim, 0, TYPE_HIT );
-      }
    
       if ( char_died( ch ) )
          return;
@@ -1602,7 +1672,7 @@ void do_beg( CHAR_DATA *ch, char *argument )
       return;
    }
    
-   WAIT_STATE( ch, skill_table[gsn_beg]->beats );
+   WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_beg]->beats );
    percent  = number_percent( ) + ch->skill_level[SMUGGLING_ABILITY] + victim->top_level;
 
    if ( percent > ch->pcdata->learned[gsn_beg]  ) 
@@ -1621,8 +1691,6 @@ void do_beg( CHAR_DATA *ch, char *argument )
                global_retcode = multi_hit( victim, ch, TYPE_UNDEFINED );
       }
 
-      learn_from_failure( ch, gsn_beg );
-
       return;
    }
 
@@ -1635,7 +1703,6 @@ void do_beg( CHAR_DATA *ch, char *argument )
    {
       do_look( victim , ch->name );
       do_say(victim, "Sorry I have nothing to spare.");
-      learn_from_failure( ch, gsn_beg );
       return;
    }
 
@@ -1729,7 +1796,6 @@ void do_hijack( CHAR_DATA *ch, char *argument )
    if ( number_percent( ) > chance )
    {  
       send_to_char("You fail to figure out the correct launch code.\n",ch);
-      learn_from_failure( ch, gsn_hijack );
       return;
    }
                 
@@ -1768,7 +1834,8 @@ void do_hijack( CHAR_DATA *ch, char *argument )
 
       learn_from_success( ch, gsn_hijack );
 
-      for (p = last_char; p ; p = p_prev )
+      GameContext *ctx = resolve_game_context(ch->game);
+      for (p = ctx->last_char; p ; p = p_prev )
       {
          p_prev = p->prev;  /* TRI */
          if (!IS_NPC(p) && get_trust(p) >= LEVEL_GOD)
@@ -1782,7 +1849,7 @@ void do_hijack( CHAR_DATA *ch, char *argument )
             return;
       if ( !str_cmp("Public",ship->owner) )
          return;
-      for ( victim = first_char; victim; victim = victim->next )
+      for ( victim = ctx->first_char; victim; victim = victim->next )
       {
          bool victim_comlink;
          OBJ_DATA *obj;
@@ -1815,12 +1882,6 @@ void do_hijack( CHAR_DATA *ch, char *argument )
    }
    set_char_color( AT_RED, ch );
    send_to_char("You fail to work the controls properly!\n",ch);
-   if ( ship->shipclass == FIGHTER_SHIP )
-      learn_from_failure( ch, gsn_starfighters );
-   if ( ship->shipclass == MIDSIZE_SHIP )
-   learn_from_failure( ch, gsn_midships );
-   if ( ship->shipclass == CAPITAL_SHIP )
-      learn_from_failure( ch, gsn_capitalships );
    return; 
      
 }
@@ -1869,7 +1930,6 @@ void do_add_patrol ( CHAR_DATA *ch , char *argument )
             return;
          }
          send_to_char("&RYou call for a guard but nobody answers.\n",ch);
-         learn_from_failure( ch, gsn_addpatrol );
          return;
      
       case 1:
@@ -1967,7 +2027,6 @@ void do_special_forces ( CHAR_DATA *ch , char *argument )
             return;
          }
          send_to_char("&RYou call for reinforcements but nobody answers.\n",ch);
-         learn_from_failure( ch, gsn_specialforces );
          return;
 
       case 1:
@@ -2065,7 +2124,6 @@ void do_elite_guard ( CHAR_DATA *ch , char *argument )
             return;
          }
          send_to_char("&RYou call for a guard but nobody answers.\n",ch);
-         learn_from_failure( ch, gsn_eliteguard );
          return;
 
       case 1:
@@ -2414,7 +2472,7 @@ void do_smalltalk ( CHAR_DATA *ch , char *argument )
       return;
    }
 
-   WAIT_STATE( ch, skill_table[gsn_smalltalk]->beats );
+   WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_smalltalk]->beats );
 
    if ( number_percent() - ch->skill_level[DIPLOMACY_ABILITY] + victim->top_level > ch->pcdata->learned[gsn_smalltalk] )
    {
@@ -2550,7 +2608,7 @@ void do_propeganda ( CHAR_DATA *ch , char *argument )
         planet->governed_by == clan ? "" : buf.c_str() );
     act( AT_ACTION, "$n speaks about his organization.\n", ch, NULL, victim, TO_VICT    );
     act( AT_ACTION, "$n tells $N about their organization.\n",  ch, NULL, victim, TO_NOTVICT );
-    WAIT_STATE( ch, skill_table[gsn_propeganda]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_propeganda]->beats );
 
     if ( number_percent() + victim->top_level - get_curr_cha(ch) > ch->pcdata->learned[gsn_propeganda] )
     {
@@ -2691,7 +2749,7 @@ void do_bribe ( CHAR_DATA *ch , char *argument )
     if ( !IS_NPC( victim ) )
        return;
     
-    WAIT_STATE( ch, skill_table[gsn_bribe]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_bribe]->beats );
 
     if ( number_percent() - amount + victim->top_level > ch->pcdata->learned[gsn_bribe] )
         return;
@@ -2756,7 +2814,7 @@ void do_seduce ( CHAR_DATA *ch , char *argument )
     }
 
 
-    WAIT_STATE( ch, skill_table[gsn_seduce]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_seduce]->beats );
 
     if ( number_percent() + victim->top_level - get_curr_cha(ch) > ch->pcdata->learned[gsn_seduce] )
     {
@@ -2780,6 +2838,7 @@ void do_seduce ( CHAR_DATA *ch , char *argument )
 
 void do_mass_propeganda ( CHAR_DATA *ch , char *argument )
 {
+    (void)argument;
     std::string buf;
     CHAR_DATA *rch;
     PLANET_DATA *planet;
@@ -2827,7 +2886,7 @@ void do_mass_propeganda ( CHAR_DATA *ch , char *argument )
         planet->governed_by == clan ? "" : buf.c_str() );
     act( AT_ACTION, "$n speaks about his organization.\n", ch, NULL, NULL, TO_ROOM    );
 
-    WAIT_STATE( ch, skill_table[gsn_masspropeganda]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_masspropeganda]->beats );
 
     if ( number_percent() < ch->pcdata->learned[gsn_masspropeganda]  ) 
     {
@@ -2890,7 +2949,7 @@ void do_gather_intelligence( CHAR_DATA *ch, char *argument )
         return;
     }
 
-    WAIT_STATE(ch, skill_table[gsn_gather_intelligence]->beats);
+    WAIT_STATE(ch, resolve_game_context(ch->game)->skill_table[gsn_gather_intelligence]->beats);
     CHAR_DATA *victim = get_char_world(ch, std::string("0.") + argument);
     if ( !victim )
     {
@@ -2909,7 +2968,6 @@ void do_gather_intelligence( CHAR_DATA *ch, char *argument )
     }
     if ( !IS_NPC(ch) && number_percent() > ch->pcdata->learned[gsn_gather_intelligence] )
     {
-        learn_from_failure(ch, gsn_gather_intelligence);
         send_to_char("You fail to gather information on that individual.\n", ch);
         return;
     }
@@ -3010,18 +3068,22 @@ void do_bind ( CHAR_DATA *ch , char *argument )
  return;
     }
 
+    if ( victim->position != POS_STUNNED )
+    {
+       send_to_char( "You will have to stun them first.\n", ch );
+       return;
+    }
+
     ch->alignment -= 10;
+    ch->alignment = URANGE( -1000, ch->alignment, 1000 );
     gmcp_evt_char_stats(ch);
     WAIT_STATE( ch, 1 * PULSE_VIOLENCE );
 
-    if ( IS_NPC(victim) || number_percent( ) > ch->pcdata->learned[gsn_bind] )
+    if ( number_percent( ) > ch->pcdata->learned[gsn_bind] )
     {
- send_to_char( "You fail.\n", ch );
- return;
+       send_to_char( "You fail.\n", ch );
+       return;
     }
-
-    if( victim->position != POS_STUNNED )    
-      return;
 
     act( AT_YELLOW, "$n binds you up!",  ch, NULL, victim, TO_VICT    );
     act( AT_YELLOW, "You bind $N up.", ch, NULL, victim, TO_CHAR    );            
@@ -3097,7 +3159,7 @@ void do_cutdoor( CHAR_DATA *ch, char *argument )
  }
 
  pexit = find_door(ch, arg, FALSE);
- if ( pexit && !IS_SET(pexit->exit_info, EX_CLOSED) )
+ if ( pexit && !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
  {
      send_to_char("It is already open.\n", ch);
      return;
@@ -3118,9 +3180,9 @@ void do_cutdoor( CHAR_DATA *ch, char *argument )
      int              chance;
      char     *keyword;
 
-     WAIT_STATE( ch, skill_table[gsn_cutdoor]->beats );
+     WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_cutdoor]->beats );
 
-     if ( IS_SET( pexit->exit_info, EX_SECRET ) )
+     if ( BV_IS_SET( pexit->exit_info, EXFLAG_SECRET ) )
   keyword = "wall";
      else
   keyword = pexit->keyword;
@@ -3129,13 +3191,13 @@ void do_cutdoor( CHAR_DATA *ch, char *argument )
      else
   chance = 90;
 
-     if ( !IS_SET( pexit->exit_info, EX_BASHPROOF )
+     if ( !BV_IS_SET( pexit->exit_info, EXFLAG_BASHPROOF )
      &&   number_percent( ) < ( chance + 4 * ( get_curr_str( ch ) - 19 ) ) )
      {
-  REMOVE_BIT( pexit->exit_info, EX_CLOSED );
-  if ( IS_SET( pexit->exit_info, EX_LOCKED ) )
-  REMOVE_BIT( pexit->exit_info, EX_LOCKED );
-  SET_BIT( pexit->exit_info, EX_BASHED );
+  BV_REMOVE_BIT( pexit->exit_info, EXFLAG_CLOSED );
+  if ( BV_IS_SET( pexit->exit_info, EXFLAG_LOCKED ) )
+  BV_REMOVE_BIT( pexit->exit_info, EXFLAG_LOCKED );
+  BV_SET_BIT( pexit->exit_info, EXFLAG_BASHED );
 
   act(AT_SKILL, "You cut open the $d!", ch, NULL, keyword, TO_CHAR );
   act(AT_SKILL, "$n cuts open the $d!",          ch, NULL, keyword, TO_ROOM );
@@ -3147,10 +3209,10 @@ void do_cutdoor( CHAR_DATA *ch, char *argument )
   {
    CHAR_DATA *rch;
 
-   REMOVE_BIT( pexit_rev->exit_info, EX_CLOSED );
-   if ( IS_SET( pexit_rev->exit_info, EX_LOCKED ) )
-     REMOVE_BIT( pexit_rev->exit_info, EX_LOCKED );
-   SET_BIT( pexit_rev->exit_info, EX_BASHED );
+   BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_CLOSED );
+   if ( BV_IS_SET( pexit_rev->exit_info, EXFLAG_LOCKED ) )
+     BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_LOCKED );
+   BV_SET_BIT( pexit_rev->exit_info, EXFLAG_BASHED );
 
    for ( rch = to_room->first_person; rch; rch = rch->next_in_room )
    {
@@ -3167,7 +3229,6 @@ void do_cutdoor( CHAR_DATA *ch, char *argument )
    ch, NULL, keyword, TO_CHAR );
   act(AT_SKILL, "$n cuts at the $d, but just scores it.",
    ch, NULL, keyword, TO_ROOM );
-  learn_from_failure(ch, gsn_cutdoor);
   damage( ch, ch, ( ch->max_hit / 20 ) + 10, gsn_cutdoor );
      }
  }    
@@ -3177,7 +3238,6 @@ void do_cutdoor( CHAR_DATA *ch, char *argument )
   ch, NULL, NULL, TO_CHAR );
      act(AT_SKILL, "$n cuts at the wall, but just scores it.",
   ch, NULL, NULL, TO_ROOM );
-     learn_from_failure(ch, gsn_cutdoor);
      damage( ch, ch, ( ch->max_hit / 20 ) + 10, gsn_cutdoor );
  }
  if ( char_died(ch) || !ch->in_room )

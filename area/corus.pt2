@@ -35,7 +35,7 @@ a clerk~
 A clerk sits at his desk.
 ~
 ~
-1107296259 8 0 Z
+33554435 8 0 Z
 10 0 75 2d10+100 1d4+2
 0 0
 8 8 1
@@ -75,7 +75,7 @@ Loba Slo Ti~
 Loba Slo Ti is a middle aged verine woman.
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 5 0 87 1d10+50 0d4+2
 0 0
 8 8 0
@@ -90,7 +90,7 @@ a child~
 A child is upset about something.
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 2 0 95 0d10+20 0d4+2
 0 0
 8 8 0
@@ -148,7 +148,7 @@ the weight trainer~
 A weight trainer offers advice on training.
 ~
 ~
-1073742339 0 0 Z
+515 0 0 Z
 20 0 50 4d10+200 2d4+2
 0 0
 8 8 1
@@ -163,7 +163,7 @@ An aerobics trainer~
 A wisened old woman stands here waiting to teach you. 
 ~
 ~
-1073742339 0 0 Z
+515 0 0 Z
 20 0 50 4d10+200 2d4+2
 0 0
 8 8 2
@@ -178,7 +178,7 @@ Mrs Kooos~
 Mrs Kooos is looking for assistance.
 ~
 ~
-1073741827 40 0 Z
+3 40 0 Z
 4 0 90 0d10+40 0d4+2
 0 0
 8 8 0
@@ -230,7 +230,7 @@ The retail droid is similar in apearance to a standard proticol droid.
 It is fittened however with a crdit exchange terminal in its hip and
 is programmed to be an expert salesperson.
 ~
-1174405123 0 0 Z
+100663299 0 0 Z
 10 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -245,7 +245,7 @@ a clerk~
 A clerk sits at his desk.
 ~
 ~
-1107296259 32 0 Z
+33554435 32 0 Z
 10 0 75 2d10+100 1d4+2
 0 0
 8 8 1
@@ -340,7 +340,7 @@ mpat 10299 drop all
 mpat 10299 mppurge
 ~
 > act_prog Locke.~
-if rand(0)
+if ovnuminv(10219) >= 1
 nod $n
 say This one has eluded us for a while now.  Thank you. 
 mpwithdraw 5000
@@ -363,7 +363,7 @@ other. The bare forehead hints at balding. Middle-aged, slightly glazed
 grey eyes stare out over a flat nose and a double-chin.  His elbow joints
 are overlapped with fat, and the seems of his shirt are stretching.  
 ~
-1073741827 0 0 Z
+3 0 0 Z
 50 0 -25 10d10+500 5d4+2
 0 0
 8 8 0
@@ -391,7 +391,7 @@ Brown hair has been cropped short over a clean forehead. Brown eyes stare
 out over a clean, edged chin. tall, thin and strong, he looks like he is
 from a military recruitment poster.  
 ~
-1073741825 0 0 Z
+1 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -416,7 +416,7 @@ Mr Obliki~
 Mr Obliki is standing here, waiting for a bodyguard.
 ~
 ~
-1073741825 0 0 Z
+1 0 0 Z
 10 0 75 2d10+500 1d4+2
 0 0
 8 8 0
@@ -467,7 +467,7 @@ This small lady is here, frantically looking through her briefcase and
 other containers for some investment reports that she had lost. Helping
 her out would be a nice thing to do. 
 ~
-1073741827 0 20 Z
+3 0 20 Z
 20 0 50 4d10+200 2d4+2
 0 0
 8 8 0
@@ -492,6 +492,7 @@ give 3000 credits $n
 mpgain $n 5 100000
 mpat 10299 drop all
 mpat 10299 mppurge
+endif
 ~
 |
 #10248
@@ -503,7 +504,7 @@ A small man, he stands here with his hands in his pockets, inquiring
 everyone who enters the Service shop if they would like to help him out in
 his duties. He has lists to offer anyone that would like it. 
 ~
-1073741825 40 0 Z
+1 40 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -529,18 +530,50 @@ smile
 say Then someone else will.
 shrug
 ~
+> speech_prog exact accept mc90 delivery~
+if ovnuminv(21209) >= 1
+say You already have a delivery for the MC90 Captain.
+else
+mpoload 21209 1
+give mc90 $n
+say Please deliver that package to the MC90 Captain!
+endif
+~
 > give_prog diskstolen~
-if rand(0)
+if ovnuminv(10598) >= 1
 grin
 thank $n
 mpwithdraw 3000
 give 3000 credits $n
-mpgain $n 4 1000000
+mpgain $n 4 50000
 else
 say This isn't what I was looking for, but thanks.
 endif
 mpat 10299 drop all
 mpat 10299 mppurge
+~
+|
+#10219
+Locke~
+Locke~
+A wanted fugitive named Locke lurks in the shadows here.
+~
+A scarred street operative wanted by the Coruscant Hunters Guild office.
+~
+134217729 0 -500 Z
+65 0 -62 13d10+650 6d4+2
+1500 0
+8 8 1
+14 14 14 14 14 14 12
+0 0 0 0 0
+0 0 0 0 1 1 0
+13 13 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+> death_prog 100~
+mpmload 329
+mpforce mobslave mpoload 10219
+mpforce mobslave drop all
+mppurge mobslave
 ~
 |
 #10299
@@ -583,7 +616,7 @@ list~
 a newly created list~
 A list of repo jobs hangs on the wall.~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 1 0 0
 E
@@ -642,7 +675,7 @@ climate control monitor~
 a monitor~
 A climate control monitor is mounted on the wall here.~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 1 0 0
 #10208
@@ -676,7 +709,7 @@ list of local bounties~
 a list of local bounties~
 A list of local bounties is here.~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 E
@@ -715,7 +748,7 @@ the corpse of Pleebo~
 ooops~
 A the corpse of Pleebo is here.~
 ~
-13 1073741824 1
+13 0 1
 0 0 0 0
 1 0 0
 #10216
@@ -742,6 +775,14 @@ A bunch of pictures have been dropped here~
 13 0 1
 0 0 0 0
 1 0 0
+#10219
+corpse Locke~
+the corpse of Locke~
+The corpse of Locke lies here.~
+~
+13 0 1
+0 0 0 0
+100 0 0
 #10220
 nametag~
 a nametag saying 'Albert Clinworth' ~
@@ -788,7 +829,7 @@ dud~
 a broken lightsaber~
 Mordecai is looking really hard for this broken lightsaber.~
 ~
-13 1107296256 0
+13 33554432 0
 0 0 0 0
 1 0 0
 #0
@@ -834,7 +875,7 @@ This is the main entrance to the employment opportunities building. Inside
 many temp jobs are available for anyone who is willing to take them. They
 are all based solely on commission and paid when the work is completed.
 ~
-0 1073741836 1
+0 12 1
 D0
 ~
 ~
@@ -852,7 +893,7 @@ computer terminal in the center of the room is a galactic employment
 terminal that allows job posting for positions in other locations. It also
 provides opportunity for prospective employees to post resumes.
 ~
-0 1073741836 1
+0 12 1
 D0
 ~
 ~
@@ -868,7 +909,7 @@ This hallway is plain, consisting of a dull tiled floor and simple
 patterened wallpaper. The glow panels on the ceiling are a little too
 bright, causing you to feel a little on edge.
 ~
-0 1073741832 1
+0 8 1
 D0
 ~
 ~
@@ -888,7 +929,7 @@ This hallway is plain, consisting of a dull tiled floor and simple
 patterened wallpaper. The glow panels on the ceiling are a little too
 bright, causing you to feel a little on edge.
 ~
-0 1073741832 1
+0 8 1
 D0
 ~
 ~
@@ -908,7 +949,7 @@ This hallway is plain, consisting of a dull tiled floor and simple
 patterened wallpaper. The glow panels on the ceiling are a little too
 bright, causing you to feel a little on edge.
 ~
-0 1073741832 1
+0 8 1
 D1
 ~
 ~
@@ -928,7 +969,7 @@ This hallway is plain, consisting of a dull tiled floor and simple
 patterened wallpaper. The glow panels on the ceiling are a little too
 bright, causing you to feel a little on edge.
 ~
-0 1073741832 1
+0 8 1
 D1
 ~
 ~
@@ -948,7 +989,7 @@ This hallway is plain, consisting of a dull tiled floor and simple
 patterened wallpaper. The glow panels on the ceiling are a little too
 bright, causing you to feel a little on edge.
 ~
-0 1073741832 1
+0 8 1
 D0
 ~
 ~
@@ -972,7 +1013,7 @@ This hallway is plain, consisting of a dull tiled floor and simple
 patterened wallpaper. The glow panels on the ceiling are a little too
 bright, causing you to feel a little on edge.
 ~
-0 1073741832 1
+0 8 1
 D0
 ~
 ~
@@ -992,7 +1033,7 @@ This hallway is plain, consisting of a dull tiled floor and simple
 patterened wallpaper. The glow panels on the ceiling are a little too
 bright, causing you to feel a little on edge.
 ~
-0 1073741832 1
+0 8 1
 D0
 ~
 ~
@@ -1013,7 +1054,7 @@ citizens to reposses items for their clients. If you don't have a job you
 might be able to make a few credits here. Look at the list to see what
 jobs are available. 
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1025,7 +1066,7 @@ The apartment building lobby is small and smells of tobacco and booze. The
 paint on the walls is slowly peeling off and the floor is stained. A
 tenant "list" on the wall shows who lives here.
 ~
-0 1073741828 1
+0 4 1
 D2
 ~
 ~
@@ -1259,7 +1300,7 @@ Rows of lockers fill the walls while benches fill the center of the room.
 Public and private showers are located at the very end of the room as well
 as a small toilet room.
 ~
-0 1073741832 1
+0 8 1
 D3
 ~
 ~
@@ -1316,6 +1357,7 @@ D3
 S
 #10228
 A Small Library~
+Rows of datatape shelves and low reading desks line this quiet library off the fitness center hallway.
 ~
 0 8 1
 D1
@@ -1421,7 +1463,7 @@ This is the only part of the swimming pool where you can stand on the
 bottom with your head above water. Unless you are a very strong swimmer,
 or have a flotation device, it would be foolish to go further.
 ~
-0 1073741832 1
+0 8 1
 D2
 ~
 ~
@@ -1437,7 +1479,7 @@ Swimming can be very tiring.  Be careful! If you wish to dive, it is
 advised that you get a diving mask before you do so.  If you feel yourself
 getting tired, exit the pool quickly.
 ~
-0 1073741832 6
+0 8 6
 D0
 ~
 ~
@@ -1455,7 +1497,7 @@ S
 Under Water~
 &BBeing underwater is a wonderful thing (unless of course your drowning).&w
 ~
-0 1073741832 8
+0 8 8
 D0
 ~
 ~
@@ -1475,7 +1517,7 @@ Swimming can be very tiring.  Be careful! If you wish to dive, it is
 advised that you get a diving mask before you do so.  If you feel yourself
 getting tired, exit the pool quickly.
 ~
-0 1073741832 6
+0 8 6
 D0
 ~
 ~
@@ -1497,7 +1539,7 @@ S
 Under Water~
 &BBeing underwater is a wonderful thing (unless of course your drowning).&w
 ~
-0 1073741832 8
+0 8 8
 D2
 ~
 ~
@@ -1511,7 +1553,7 @@ S
 Under Water~
 &BBeing underwater is a wonderful thing (unless of course your drowning).&w
 ~
-0 1073741832 8
+0 8 8
 D4
 ~
 ~
@@ -1524,7 +1566,7 @@ or take them somewhere specific. If you wish to to help one of them out
 talk to them and see what it is exactly they are asking for and then offer
 your help.
 ~
-0 1073741836 1
+0 12 1
 D0
 ~
 ~
@@ -1545,7 +1587,7 @@ or take them somewhere specific. If you wish to to help one of them out
 talk to them and see what it is exactly they are asking for and then offer
 your help.
 ~
-0 1073741832 1
+0 8 1
 D3
 ~
 ~
@@ -1570,7 +1612,7 @@ packages have been left over from the normal shipments because of their
 out of the way delivery locations. Many different people come to these
 transportation services looking for odd jobs to fulfill, such as these. 
 ~
-0 1073741832 1
+0 8 1
 D0
 ~
 ~
@@ -1578,8 +1620,9 @@ D0
 S
 #10243
 Rooodan Recovery Service~
+A cluttered recovery agency office filled with bounty dossiers and holo-displays along the wall.
 ~
-0 1073741832 1
+0 8 1
 D2
 ~
 ~
@@ -1604,7 +1647,7 @@ Spaceport. There are a few people sitting here, on benches or in chairs,
 for they are all waiting for some brave soul to escort them to their
 desired location, unharmed if possible. 
 ~
-0 1073741832 1
+0 8 1
 D0
 ~
 ~
@@ -1612,8 +1655,9 @@ D0
 S
 #10246
 Freelance Technicians Cooperative~
+Workbenches, spare hydrospanners, and job dispatch terminals fill this cooperative hall.
 ~
-0 1073741832 1
+0 8 1
 D0
 ~
 ~
@@ -1627,7 +1671,7 @@ and trying to figure out some mathematics. This room is much smaller than
 the other rooms on this hallway, and you figure that this business isn't
 very profitable.  
 ~
-0 1073741832 1
+0 8 1
 D2
 ~
 ~
@@ -1641,7 +1685,7 @@ a black hood. He is asking men and women if they would please deliver the
 espionage reports to his friends or if they would recover the stolen disk
 from his enemies. 
 ~
-0 1073741832 1
+0 8 1
 D2
 ~
 ~
@@ -1649,8 +1693,9 @@ D2
 S
 #10249
 Millenium Messenger Service~
+Sorted dispatch canisters and pneumatic tubes hum steadily behind the courier counter.
 ~
-0 1073741832 1
+0 8 1
 D0
 ~
 ~
@@ -1658,8 +1703,9 @@ D0
 S
 #10250
 Entrance To SkYdome Botanical Gardens~
+Lush greenery and warm humid air drift through the arched glass entryway leading toward the gardens.
 ~
-0 1073741836 1 0 0 2
+0 12 1 0 0 2
 D1
 ~
 ~
@@ -1693,43 +1739,44 @@ D2
 S
 #10253
 Courier waiting room~
+Rows of plain plastoid benches sit beside a wall clock where off-shift clerks wait between deliveries.
 ~
 0 4 1
 S
 #10254
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10255
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10256
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10257
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10258
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10259
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10260
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10299
 THIS ROOM IS USED BY A MOB PROG DO NOT REMOVE~
@@ -1783,6 +1830,7 @@ O 1 10248 1 10207
 M 1 10247 1 10247
 M 1 10248 1 10248
 G 1 10248 1
+M 1 10219 1 10215
 S
 
 

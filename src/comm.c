@@ -38,9 +38,6 @@
 #include <openssl/crypto.h>
 
 #include "mud.h"
-#ifdef DNS_SLAVE /* DNS Slave stuff */
-#include "dns_slave.h"
-#endif
 
 #ifndef isascii
 #define isascii(c) (((unsigned char)(c)) <= 127)
@@ -120,9 +117,6 @@ void    show_condition( CHAR_DATA *ch, CHAR_DATA *victim );
 /*
  * Global variables.
  */
-int player_count = 0;
-DESCRIPTOR_DATA *   first_descriptor;	/* First descriptor		*/
-DESCRIPTOR_DATA *   last_descriptor;	/* Last descriptor		*/
 DESCRIPTOR_DATA *   d_next;		/* Next descriptor in loop	*/
 static DESCRIPTOR_DATA *s_loop_desc = nullptr;
 
@@ -131,7 +125,7 @@ static bool comm_desc_in_list(const DESCRIPTOR_DATA *d)
     if (!d)
         return false;
 
-    for (const DESCRIPTOR_DATA *cur = first_descriptor; cur; cur = cur->next)
+    for (const DESCRIPTOR_DATA *cur = resolve_game_context(d->game)->first_descriptor; cur; cur = cur->next)
     {
         if (cur == d)
             return true;
@@ -150,7 +144,7 @@ static void comm_close_failed_descriptors_internal(bool save_chars)
     do
     {
         swept = false;
-        for ( DESCRIPTOR_DATA *df = first_descriptor; df; df = df->next )
+        for ( DESCRIPTOR_DATA *df = GameContext::current()->first_descriptor; df; df = df->next )
         {
             if ( df->write_failed && !df->closing )
             {
@@ -171,7 +165,6 @@ void comm_close_failed_descriptors( void )
 {
     comm_close_failed_descriptors_internal( false );
 }
-int		    num_descriptors;
 FILE *		    fpReserve;		/* Reserved file handle		*/
 bool		    mud_down;		/* Shutdown			*/
 bool		    wizlock;		/* Game is wizlocked		*/
@@ -192,10 +185,6 @@ fd_set		    in_set;		/* Set of desc's for reading	*/
 fd_set		    out_set;		/* Set of desc's for writing	*/
 fd_set		    exc_set;		/* Set of desc's with errors	*/
 int 		    maxdesc;
-#ifdef DNS_SLAVE
-pid_t slave_pid;
-static int slave_socket = -1;
-#endif
 static volatile sig_atomic_t g_alarm_fired = 0;
 static volatile sig_atomic_t g_pending_accept_fd = -1;
 static int s_mud_port = 4000;
@@ -253,7 +242,6 @@ static void nanny_get_new_class( DESCRIPTOR_DATA *d, const std::string& argument
 static void nanny_roll_stats( DESCRIPTOR_DATA *d );
 static void nanny_stats_ok( DESCRIPTOR_DATA *d, const std::string& argument );
 static void nanny_get_want_ripansi( DESCRIPTOR_DATA *d, const std::string& argument );
-static void nanny_get_msp( DESCRIPTOR_DATA *d, const std::string& argument );
 static void nanny_press_enter( DESCRIPTOR_DATA *d, const std::string& argument );
 static void nanny_read_motd( DESCRIPTOR_DATA *d, const std::string& argument );
 
@@ -267,17 +255,9 @@ int main( int argc, char **argv )
     
     int port;
 
-    /*
-     * Memory debugging if needed.
-     */
-#if defined(MALLOC_DEBUG)
-    malloc_debug( 2 );
-#endif
     // Init the game!
     GameContext *game = new GameContext();
-    num_descriptors		= 0;
-    first_descriptor		= NULL;
-    last_descriptor		= NULL;
+    GameContext::set_current(game);
 
     /*
      * Init time.
@@ -372,8 +352,8 @@ int main( int argc, char **argv )
     log_printf( "Rise in Power ready on port %d.", port );
     bootup = FALSE;
     game_loop(game);
-    while (first_descriptor)
-        close_socket(first_descriptor, FALSE);
+    while (game->first_descriptor)
+        close_socket(game->first_descriptor, FALSE);
     close( control  );
     close( control2 );
     close( conclient);
@@ -533,11 +513,7 @@ void accept_new( GameContext *game, int ctrl )
 {
     static struct timeval null_time;
     DESCRIPTOR_DATA *d;
-
-#if defined(MALLOC_DEBUG)
-    if ( malloc_verify( ) != 1 )
-        abort( );
-#endif
+    game = resolve_game_context(game);
 
     FD_ZERO( &in_set  );
     FD_ZERO( &out_set );
@@ -546,7 +522,7 @@ void accept_new( GameContext *game, int ctrl )
     maxdesc = ctrl;
     newdesc = 0;
 
-    for ( d = first_descriptor; d; d = d_next )
+    for ( d = game->first_descriptor; d; d = d_next )
     {
         d_next = d->next;
         if ( d->descriptor < 0 )
@@ -565,7 +541,7 @@ void accept_new( GameContext *game, int ctrl )
                 FD_SET( d->auth_fd, &out_set );
         }
 
-        if ( d == last_descriptor )
+        if ( d == game->last_descriptor )
             break;
     }
 
@@ -601,6 +577,7 @@ void accept_new( GameContext *game, int ctrl )
 
 void game_loop(GameContext *game)
 {
+    game = resolve_game_context(game);
     struct timeval	  last_time;
     std::string cmdline;
     DESCRIPTOR_DATA *d;
@@ -640,18 +617,8 @@ void game_loop(GameContext *game)
 	 * Kick out descriptors with raised exceptions
 	 * or have been idle, then check for input.
 	 */
-	for ( d = first_descriptor; d; d = d_next )
+	for ( d = game->first_descriptor; d; d = d_next )
 	{
-        // Hack in game into this, just to make sure nothing is missing GameContext - DV 4-7-26
-        {
-            if (d->game == nullptr)
-                d->game = game;
-            if (d->character && d->character->game == nullptr)
-                d->character->game = game;
-            if (d->original && d->original->game == nullptr)
-                d->original->game = game;
-        }
-
 	    if ( d == d->next )
 	    {
 	      bug( "descriptor_loop: loop found & fixed" );
@@ -862,7 +829,7 @@ void game_loop(GameContext *game)
 	/*
 	 * Output.
 	 */
-	for ( d = first_descriptor; d; d = d_next )
+	for ( d = game->first_descriptor; d; d = d_next )
 	{
 	    d_next = d->next;   
 	    s_loop_desc = d;
@@ -987,6 +954,7 @@ void game_loop(GameContext *game)
 
 void new_descriptor( GameContext *game, int new_desc )
 {
+    game = resolve_game_context(game);
     std::string buf;
     DESCRIPTOR_DATA *dnew;
     BAN_DATA *pban;
@@ -996,19 +964,15 @@ void new_descriptor( GameContext *game, int new_desc )
     int desc;
     int size;
 
-    set_alarm( 20 );
     size = sizeof(sock);
     if ( check_bad_desc( new_desc ) )
     {
-      set_alarm( 0 );
       return;
     }
-    set_alarm( 20 );
     if ( ( desc = accept( new_desc, (struct sockaddr *) &sock, (socklen_t *)&size) ) < 0 )
     {
         perror( "New_descriptor: accept");
     /*	log_printf("[*****] BUG: New_descriptor: accept"); */
-        set_alarm( 0 );
         return;
     }
     g_pending_accept_fd = desc;
@@ -1016,7 +980,6 @@ void new_descriptor( GameContext *game, int new_desc )
     if ( check_bad_desc( new_desc ) )
     {
       close( desc );
-      set_alarm( 0 );
       g_pending_accept_fd = -1;
       return;
     }
@@ -1025,14 +988,12 @@ void new_descriptor( GameContext *game, int new_desc )
 #define FNDELAY O_NDELAY
 #endif
 
-    set_alarm( 20 );
     if ( fcntl( desc, F_SETFL, FNDELAY ) == -1 )
     {
         perror( "New_descriptor: fcntl: FNDELAY" );
         if ( g_pending_accept_fd >= 0 )
             close( desc );
-        g_pending_accept_fd = -1;                    
-        set_alarm( 0 );
+        g_pending_accept_fd = -1;
         return;
     }
     if ( check_bad_desc( new_desc ) )
@@ -1041,7 +1002,6 @@ void new_descriptor( GameContext *game, int new_desc )
             close( desc );
 
         g_pending_accept_fd = -1;
-        set_alarm( 0 );
         return;
     }
 
@@ -1051,7 +1011,6 @@ void new_descriptor( GameContext *game, int new_desc )
         if ( g_pending_accept_fd >= 0 )
             close( desc );
         g_pending_accept_fd = -1;
-        set_alarm( 0 );
         return;
     }
 
@@ -1080,9 +1039,6 @@ void new_descriptor( GameContext *game, int new_desc )
     dnew->pagepoint = PAGEPOINT_NULL;
     dnew->sga_enabled = false;
     dnew->eor_enabled = false;
-    dnew->ttype_count = 0;
-    dnew->supports_256color = false;
-    dnew->terminal_type[0] = '\0';    
     dnew->echo_enabled = false;
     dnew->intext_len = 0;
     dnew->intext[0] = '\0';    
@@ -1091,9 +1047,12 @@ void new_descriptor( GameContext *game, int new_desc )
     dnew->terminal_type[0] = '\0';
     dnew->last_ttype[0]    = '\0';
     dnew->client_type = CLIENT_UNKNOWN;
+    dnew->supports_256color = false;
+    dnew->supports_truecolor = false;
     dnew->supports_utf8 = false;
     dnew->supports_ansi = false;
-    dnew->ttype_count = 0;    
+    dnew->ttype_count = 0;
+    dnew->ttype_done = false;
 
 #ifdef LOGTELNET
     dnew->debug_telnet = true;
@@ -1104,26 +1063,20 @@ void new_descriptor( GameContext *game, int new_desc )
     memset(dnew->telopt_him, 0, sizeof(dnew->telopt_him));
     CREATE_ARRAY( dnew->outbuf, char, dnew->outsize );
 
-    buf = inet_ntoa( sock.sin_addr );
+    char ipbuf[INET_ADDRSTRLEN];
+    if ( inet_ntop( AF_INET, &sock.sin_addr, ipbuf, sizeof(ipbuf) ) != nullptr )
+        buf = ipbuf;
+    else
+        buf = "0.0.0.0";
 
+    dnew->hostip = STRALLOC( buf );
     dnew->host = STRALLOC( buf );
-
-    //Watchdog code -- Kre
-    /*
-    if (strcmp(dnew->host,"127.0.0.1")==0) {
-      output_to_descriptor( dnew,"@" );
-      free_desc(dnew);
-      set_alarm( 0 );
-      return;
-    }
-    */
 
     if ( g_alarm_fired )
     {
         log_string( "new_descriptor: aborted due to alarm (pre-DNS)" );
         free_desc( dnew );
         g_pending_accept_fd = -1;
-        set_alarm( 0 );
         return;
     }
 
@@ -1142,28 +1095,10 @@ void new_descriptor( GameContext *game, int new_desc )
             STRFREE( hostname );
         free_desc( dnew );
         g_pending_accept_fd = -1;
-        set_alarm( 0 );
         return;
     }
 
-/*	
-    if ( !str_prefix( dnew->host, "172.1" ) )
-    {
-//    log_string_plus( "AOL Ping!", LOG_COMM, sysdata.log_level );
-      buf = inet_ntoa( sock.sin_addr );
-      log_printf_plus( LOG_COMM, sysdata.log_level, "Sock.sinaddr: AOL Ping! %s, port %hd.",
-		buf.c_str(), dnew->port );
-      
-      output_to_descriptor( dnew,
-      "AOL users have been banned from this site.  We apologize for the inconvenience.\n");
-      flush_buffer(d, TRUE);
-      free_desc( dnew );
-      set_alarm( 0 );
-      return;
-    }
-*/
-
-    for ( pban = first_ban; pban; pban = pban->next )
+    for ( pban = game->first_ban; pban; pban = pban->next )
     {
 	if ( 
 	  ( 
@@ -1180,7 +1115,6 @@ void new_descriptor( GameContext *game, int new_desc )
 	        STRFREE( hostname );
 	    free_desc( dnew );
             g_pending_accept_fd = -1;          
-	    set_alarm( 0 );
       
 	    return;
 	}
@@ -1189,7 +1123,6 @@ void new_descriptor( GameContext *game, int new_desc )
     if ( hostname )
         STRFREE( hostname );
 
-    buf = inet_ntoa( sock.sin_addr );
     log_printf_plus( LOG_COMM, game->get_sysdata()->log_level, "Sock.sinaddr:  %s, port %d.",	buf.c_str(), dnew->port );
 
     if ( !game->get_sysdata()->no_name_resolving )
@@ -1202,17 +1135,17 @@ void new_descriptor( GameContext *game, int new_desc )
      * Init descriptor data.
      */
 
-    if ( !last_descriptor && first_descriptor )
+    if ( !game->last_descriptor && game->first_descriptor )
     {
       DESCRIPTOR_DATA *d;
 
       bug( "New_descriptor: last_desc is NULL, but first_desc is not! ...fixing" );
-      for ( d = first_descriptor; d; d = d->next )
+      for ( d = game->first_descriptor; d; d = d->next )
 	    if ( !d->next )
-		    last_descriptor = d;
+		    game->last_descriptor = d;
     }
     g_pending_accept_fd = -1;
-    LINK( dnew, first_descriptor, last_descriptor, next, prev );
+    LINK( dnew, game->first_descriptor, game->last_descriptor, next, prev );
 
 // Start Telnet Initiation
 
@@ -1248,7 +1181,7 @@ void new_descriptor( GameContext *game, int new_desc )
     const unsigned char will_gmcp[] = { IAC, WILL, TELOPT_GMCP };
     send_telnet(dnew, will_gmcp, 3);    
 
-// Temporary for testing MSSP    
+    // MSSP
     const unsigned char will_mssp[] = { IAC, WILL, TELOPT_MSSP };
     send_telnet(dnew, will_mssp, 3);    
 
@@ -1268,8 +1201,8 @@ void new_descriptor( GameContext *game, int new_desc )
     start_auth( dnew ); /* Start username authorization */
 
     dnew->counted = true;
-    if ( ++num_descriptors > game->get_sysdata()->maxplayers )
-    	game->get_sysdata()->maxplayers = num_descriptors;
+    if ( ++game->num_descriptors > game->get_sysdata()->maxplayers )
+    	game->get_sysdata()->maxplayers = game->num_descriptors;
     if ( game->get_sysdata()->maxplayers > game->get_sysdata()->alltimemax )
     {
       buf = str_printf("%24.24s", ctime(&current_time));
@@ -1280,7 +1213,6 @@ void new_descriptor( GameContext *game, int new_desc )
       to_channel( buf, CHANNEL_MONITOR, "Monitor", LEVEL_IMMORTAL );
       save_sysdata( *game->get_sysdata() );
     }
-    set_alarm(0);
 
     if ( dnew->write_failed )
     {
@@ -1333,7 +1265,7 @@ void free_desc( DESCRIPTOR_DATA *d )
 
     if ( d->counted )
     {
-        --num_descriptors;
+        --resolve_game_context(d->game)->num_descriptors;
         d->counted = false;
     }
 
@@ -1351,7 +1283,7 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
         return;
     dclose->closing = true;
 
-    GameContext *game = dclose->game;
+    GameContext *game = resolve_game_context(dclose->game);
 
     /* flush outbuf */
     if ( !force && ( dclose->outtop > 0 || has_wire_output(dclose) ) )
@@ -1365,7 +1297,7 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
     /* stop snooping everyone else */
     {
         DESCRIPTOR_DATA *d_snoop_next;
-        for ( d = first_descriptor; d; d = d_snoop_next )
+        for ( d = game->first_descriptor; d; d = d_snoop_next )
         {
             d_snoop_next = d->next;
             if ( d->snoop_by == dclose )
@@ -1390,14 +1322,14 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
     ch = dclose->character;
 
     /* sanity check :( */
-    if ( !dclose->prev && dclose != first_descriptor )
+    if ( !dclose->prev && dclose != game->first_descriptor )
     {
 	DESCRIPTOR_DATA *dp, *dn;
 	const char *dhost = dclose->host ? dclose->host : "(unknown)";
 	bug( "Close_socket: %s desc:%p != first_desc:%p and desc->prev = NULL!",
-		ch ? ch->name : dhost, dclose, first_descriptor );
+		ch ? ch->name : dhost, dclose, game->first_descriptor );
 	dp = NULL;
-	for ( d = first_descriptor; d; d = dn )
+	for ( d = game->first_descriptor; d; d = dn )
 	{
 	   dn = d->next;
 	   if ( d == dclose )
@@ -1416,14 +1348,14 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
 	    DoNotUnlink = TRUE;
 	}
     }
-    if ( !dclose->next && dclose != last_descriptor )
+    if ( !dclose->next && dclose != game->last_descriptor )
     {
 	DESCRIPTOR_DATA *dp, *dn;
 	const char *dhost = dclose->host ? dclose->host : "(unknown)";
 	bug( "Close_socket: %s desc:%p != last_desc:%p and desc->next = NULL!",
-		ch ? ch->name : dhost, dclose, last_descriptor );
+		ch ? ch->name : dhost, dclose, game->last_descriptor );
 	dn = NULL;
-	for ( d = last_descriptor; d; d = dp )
+	for ( d = game->last_descriptor; d; d = dp )
 	{
 	   dp = d->prev;
 	   if ( d == dclose )
@@ -1448,7 +1380,7 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
     if ( dclose->character )
     {
 	log_printf_plus( LOG_COMM,
-	    UMAX( game ? game->get_sysdata()->log_level : LEVEL_IMMORTAL, ch->top_level ),
+	    UMAX( game->get_sysdata()->log_level, ch->top_level ),
 	    "Closing link to %s.", ch->name ? ch->name : "(null)" );
 	if ( dclose->connected == CON_PLAYING
 	||   dclose->connected == CON_EDITING )
@@ -1473,7 +1405,7 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
 	/* make sure loop doesn't get messed up */
 	if ( d_next == dclose )
 	  d_next = d_next->next;
-	UNLINK( dclose, first_descriptor, last_descriptor, next, prev );
+	UNLINK( dclose, game->first_descriptor, game->last_descriptor, next, prev );
     }
 
 #ifdef MCCP
@@ -1527,6 +1459,7 @@ const char *telopt(unsigned char c)
         case TELOPT_EOR:        return "EOR";  
         case TELOPT_LINEMODE:   return "LINEMODE"; 
         case TELOPT_GMCP:       return "GMCP";
+        case TELOPT_MSSP:       return "MSSP";
         default:
         {
             static char buf[16];
@@ -1580,6 +1513,7 @@ bool is_known_telopt(unsigned char opt)
         case TELOPT_TTYPE:
         case TELOPT_LINEMODE:
         case TELOPT_GMCP:
+        case TELOPT_MSSP:
 #ifdef MCCP
         case TELOPT_COMPRESS:
         case TELOPT_COMPRESS2:
@@ -1593,6 +1527,7 @@ bool is_known_telopt(unsigned char opt)
 
 telnet_policy_t telnet_policy(DESCRIPTOR_DATA *d, int cmd, int opt)
 {
+    (void)d;
     switch (opt)
     {
 #ifdef MCCP
@@ -1891,17 +1826,6 @@ int telnet_process( DESCRIPTOR_DATA *d, const unsigned char *in, int in_len, uns
                     d->eor_offer_pending = false;
                     d->eor_enabled = true;
                 }
-                if (policy == TELPOLICY_ACCEPT && c == TELOPT_ECHO)
-                {
-                    d->telopt_us[c] = 1;
-
-                    const unsigned char will_echo[] = { IAC, WILL, TELOPT_ECHO };
-                    send_telnet(d, will_echo, 3);
-
-                    d->echo_enabled = true;
-
-                    TELLOG(d, "ECHO: enabled\r\n");
-                }                
                 /* MSSP */
                 if (policy == TELPOLICY_ACCEPT && c == TELOPT_MSSP)
                 {
@@ -1953,14 +1877,6 @@ int telnet_process( DESCRIPTOR_DATA *d, const unsigned char *in, int in_len, uns
                     send_telnet(d, will_sga, 3);
 
                     d->sga_enabled = true;
-                }
-                /* === POLICY CHANGE: gated NAWS === */
-                if (policy == TELPOLICY_ACCEPT && c == TELOPT_NAWS)
-                {
-                    const unsigned char will_naws[] = { IAC, WILL, TELOPT_NAWS };
-                    send_telnet(d, (const unsigned char *)will_naws, 3);
-
-                    d->naws_enabled = true;
                 }
 
                 d->telstate = TS_DATA;
@@ -2088,6 +2004,9 @@ int telnet_process( DESCRIPTOR_DATA *d, const unsigned char *in, int in_len, uns
                                 if (d->terminal_type[0] == '\0')
                                     snprintf(d->terminal_type, sizeof(d->terminal_type), "%s", tmp);
                                 d->ttype_done = true;
+                                TELLOG(d, "TTYPE DONE: client=%s type=%d term=%s ansi=%d utf8=%d 256=%d tc=%d\r\n",
+                                       d->client_name, d->client_type, d->terminal_type,
+                                       d->supports_ansi, d->supports_utf8, d->supports_256color, d->supports_truecolor);
                                 d->sb_len = 0;
                                 break;
                             }
@@ -2150,6 +2069,12 @@ int telnet_process( DESCRIPTOR_DATA *d, const unsigned char *in, int in_len, uns
 
                             d->ttype_count++;
                             d->ttype_done = d->ttype_count >= 5;
+                            if (d->ttype_done)
+                            {
+                                TELLOG(d, "TTYPE DONE: client=%s type=%d term=%s ansi=%d utf8=%d 256=%d tc=%d\r\n",
+                                       d->client_name, d->client_type, d->terminal_type,
+                                       d->supports_ansi, d->supports_utf8, d->supports_256color, d->supports_truecolor);
+                            }
 
                             /* Request next TTYPE (LIMITED) */
                             if (!d->ttype_done)
@@ -2314,27 +2239,6 @@ bool read_from_descriptor( DESCRIPTOR_DATA *d )
     d->inbuf[d->inbuf_len] = '\0';  // safe terminator AFTER binary data
 
     return TRUE;
-}
-
-void dump_bytes(const char *label, const unsigned char *buf, int len)
-{
-    printf("%s [%d]: ", label, len);
-
-    for (int i = 0; i < len; i++)
-        printf("%02X ", buf[i]);
-
-    printf(" | ");
-
-    for (int i = 0; i < len; i++)
-    {
-        unsigned char c = buf[i];
-        if (c >= 32 && c <= 126)
-            printf("%c", c);
-        else
-            printf(".");
-    }
-
-    printf("\n");
 }
 
 /*
@@ -3320,13 +3224,6 @@ void write_to_buffer( DESCRIPTOR_DATA *d, const char *txt, int length )
 }
 
 
-bool write_to_descriptor_depreciated(int desc, char *txt, int length)
-{
-    bug("write_to_descriptor: deprecated path used!");
-    return FALSE;
-}
-
-
 void show_title( DESCRIPTOR_DATA *d )
 {
     CHAR_DATA *ch;
@@ -3413,10 +3310,6 @@ void nanny( DESCRIPTOR_DATA *d, const std::string& argumentin )
             nanny_get_want_ripansi( d, argument );
             return;
 
-        case CON_GET_MSP:
-            nanny_get_msp( d, argument );
-            return;
-
         case CON_PRESS_ENTER:
             nanny_press_enter( d, argument );
             return;
@@ -3497,7 +3390,7 @@ static void nanny_get_name( DESCRIPTOR_DATA *d, const std::string& argumentin )
 
     ch = d->character;
 
-    for ( pban = first_ban; pban; pban = pban->next )
+    for ( pban = resolve_game_context(d->game)->first_ban; pban; pban = pban->next )
     {
         if ( ( !str_prefix( pban->name, d->host ) || !str_suffix( pban->name, d->host ) )
         && pban->level >= ch->top_level )
@@ -4045,53 +3938,33 @@ static void nanny_stats_ok( DESCRIPTOR_DATA *d, const std::string& argument )
 
 static void nanny_get_want_ripansi( DESCRIPTOR_DATA *d, const std::string& argument )
 {
-    CHAR_DATA *ch;
-
-    ch = d->character;
-
-    switch ( argument[0] )
-    {
-        case 'a':
-        case 'A':
-            BV_SET_BIT( ch->act, PLR_ANSI );
-            break;
-
-        case 'n':
-        case 'N':
-            break;
-
-        default:
-            output_to_descriptor( d, "Invalid selection.\nANSI or NONE? " );
-            return;
-    }
-
-    d->connected = CON_GET_MSP;
-//    output_to_descriptor( d, "Does your mud client have the Mud Sound Protocol? " );
-    nanny_get_msp( d, "n" ); /* default to no MSP, because who uses it? DV 4-8-26*/
-}
-
-static void nanny_get_msp( DESCRIPTOR_DATA *d, const std::string& argument )
-{
     std::string buf;
     CHAR_DATA *ch;
     int ability;
 
     ch = d->character;
 
-    switch ( argument[0] )
+    if ( argument.empty() && d->supports_ansi )
     {
-        case 'y':
-        case 'Y':
-            BV_SET_BIT( ch->act, PLR_SOUND );
-            break;
+        BV_SET_BIT( ch->act, PLR_ANSI );
+    }
+    else
+    {
+        switch ( argument[0] )
+        {
+            case 'a':
+            case 'A':
+                BV_SET_BIT( ch->act, PLR_ANSI );
+                break;
 
-        case 'n':
-        case 'N':
-            break;
+            case 'n':
+            case 'N':
+                break;
 
-        default:
-            output_to_descriptor( d, "Invalid selection.\nYES or NO? " );
-            return;
+            default:
+                output_to_descriptor( d, "Invalid selection.\nANSI or NONE? " );
+                return;
+        }
     }
 
     buf = str_printf( "%s@%s new %s.", ch->name, d->host,
@@ -4107,7 +3980,6 @@ static void nanny_get_msp( DESCRIPTOR_DATA *d, const std::string& argument )
     ch->top_level = 0;
     ch->position = POS_STANDING;
     d->connected = CON_PRESS_ENTER;
-    return;
 }
 
 static void nanny_press_enter( DESCRIPTOR_DATA *d, const std::string& argument )
@@ -4230,8 +4102,6 @@ static void nanny_initialize_new_character_stats( CHAR_DATA *ch )
     ch->resistant = race_table[ch->race].resist;
     ch->susceptible = race_table[ch->race].suscept;
 
-    name_stamp_stats( ch );
-
     for ( ability = 0; ability < MAX_ABILITY; ability++ )
     {
         ch->skill_level[ability] = 1;
@@ -4314,7 +4184,7 @@ static bool nanny_try_place_in_ship_room( CHAR_DATA *ch )
     if ( !ch->in_room )
         return FALSE;
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = resolve_game_context(ch->game)->first_ship; ship; ship = ship->next )
     {
         if ( ch->in_room->vnum >= ship->get_firstroom()
         &&   ch->in_room->vnum <= ship->get_lastroom() )
@@ -4555,7 +4425,7 @@ short check_reconnect( DESCRIPTOR_DATA *d, const std::string& name, bool fConn )
 {
     CHAR_DATA *ch;
 
-    for ( ch = first_char; ch; ch = ch->next )
+    for ( ch = resolve_game_context(d->game)->first_char; ch; ch = ch->next )
     {
 	if ( !IS_NPC(ch)
 	&& ( !fConn || !ch->desc )
@@ -4585,6 +4455,8 @@ short check_reconnect( DESCRIPTOR_DATA *d, const std::string& name, bool fConn )
 		/* clear descriptor pointer to get rid of bug message in log */
 		d->character->desc = NULL;
 		free_char( d->character );
+		if ( !ch->game )
+		    ch->game = d->game;
 		d->character = ch;
 		ch->desc	 = d;
 		ch->timer	 = 0;
@@ -4613,7 +4485,7 @@ bool check_multi( DESCRIPTOR_DATA *d , const std::string& name )
 {
         DESCRIPTOR_DATA *dold, *dold_next;
         
-    for ( dold = first_descriptor; dold; dold = dold_next )
+    for ( dold = resolve_game_context(d->game)->first_descriptor; dold; dold = dold_next )
     {
 	dold_next = dold->next;
 	if ( dold != d
@@ -4671,7 +4543,7 @@ short check_playing( DESCRIPTOR_DATA *d, const std::string& name, bool kick )
     DESCRIPTOR_DATA *dold, *dold_next;
     int	cstate;
 
-    for ( dold = first_descriptor; dold; dold = dold_next )
+    for ( dold = resolve_game_context(d->game)->first_descriptor; dold; dold = dold_next )
     {
 	dold_next = dold->next;
 	if ( dold != d
@@ -4706,6 +4578,8 @@ short check_playing( DESCRIPTOR_DATA *d, const std::string& name, bool kick )
 	        d->character->desc = NULL;
 	        free_char( d->character );
 	    }
+	    if ( !ch->game )
+	        ch->game = d->game;
 	    d->character = ch;
 	    ch->desc	 = d;
 	    ch->timer	 = 0;
@@ -5522,7 +5396,7 @@ void do_name( CHAR_DATA *ch, char *argument )
     return;
   }
 
-  for ( tmp = first_char; tmp; tmp = tmp->next )
+  for ( tmp = resolve_game_context(ch->game)->first_char; tmp; tmp = tmp->next )
   {
     if (!str_cmp(name, tmp->name))
     break;
@@ -5562,26 +5436,6 @@ char *default_prompt( CHAR_DATA *ch )
   STRAPP_RAW(buf, "&BHealth:&C%h&B/%H  &BMovement:&C%v&B/%V");
   STRAPP_RAW(buf, "&C >&w");
   return buf;
-}
-
-int getcolor(char clr)
-{
-  static const char colors[17] = "xrgObpcwzRGYBPCW";
-  int r;
-  
-  for ( r = 0; r < 16; r++ )
-    if ( clr == colors[r] )
-      return r;
-  return -1;
-}
-
-void send_eor(DESCRIPTOR_DATA *d)
-{
-    if (!d->eor_enabled)
-        return;
-
-    const unsigned char eor[] = { IAC, EOR };
-    send_telnet(d, eor, 2);
 }
 
 static int prompt_percent( int current, int maximum )
@@ -5640,6 +5494,7 @@ static std::string get_prompt_status_flags( CHAR_DATA *ch, CHAR_DATA *och )
 
 static std::string get_prompt_ship_name( CHAR_DATA *ch, SHIP_DATA *ship )
 {
+    (void)ch;
     if ( ship && ship->name && ship->name[0] != '\0' )
         return ship->name;
 
@@ -5648,6 +5503,7 @@ static std::string get_prompt_ship_name( CHAR_DATA *ch, SHIP_DATA *ship )
 
 static std::string get_prompt_ship_status( CHAR_DATA *ch, SHIP_DATA *ship )
 {
+    (void)ch;
     std::string flags;
 
     if ( !ship )
@@ -5671,10 +5527,6 @@ static std::string get_prompt_ship_status( CHAR_DATA *ch, SHIP_DATA *ship )
             flags.push_back( 'X' );
             break;
 
-        case SHIP_FLYING:
-            flags.push_back( 'F' );
-            break;
-
         case SHIP_READY:
             flags.push_back( 'R' );
             break;
@@ -5683,10 +5535,6 @@ static std::string get_prompt_ship_status( CHAR_DATA *ch, SHIP_DATA *ship )
         case SHIP_BUSY_2:
         case SHIP_BUSY_3:
             flags.push_back( 'B' );
-            break;
-
-        case SHIP_REFUEL:
-            flags.push_back( 'U' );
             break;
 
         case SHIP_LAUNCH:
@@ -5720,9 +5568,6 @@ static std::string get_prompt_ship_status( CHAR_DATA *ch, SHIP_DATA *ship )
 
     if ( ship->autotrack )
         flags.push_back( 'Y' );
-
-    if ( ship->autospeed )
-        flags.push_back( 'S' );
 
     if ( ship->tracking )
         flags.push_back( 't' );
@@ -5876,7 +5721,7 @@ static std::string get_prompt_token_value( DESCRIPTOR_DATA *d, CHAR_DATA *ch, CH
             }
 
         case 'u':
-            return str_printf( "%d", num_descriptors );
+            return str_printf( "%d", resolve_game_context(d ? d->game : ch->game)->num_descriptors );
 
         case 'U':
             return ( d && d->game ) ? str_printf( "%d", d->game->get_sysdata()->maxplayers ) : "0";
@@ -6232,43 +6077,12 @@ bool pager_output( DESCRIPTOR_DATA *d )
     return TRUE;
 }
 
-void whocount(struct tm tmdata)
-{
-  char datebuf[32];
-  char timebuf[32];
-  char countbuf[64];
-  int imm_count = 0;
-  int count = 0;
-  DESCRIPTOR_DATA *d;
-
-  player_count = 0;
-  count = 0;
-  SPRINTF(datebuf,"%d/%d/%d",
-	      tmdata.tm_mon+1, tmdata.tm_mday, 1900+tmdata.tm_year);
-  SPRINTF(timebuf,"%d:%d",tmdata.tm_hour, tmdata.tm_min);
-  for ( d = last_descriptor; d; d = d->prev ) {
-    count++;
-    if (d->character) {
-      if (d->character->top_level > 100)
-        imm_count++;
-      else
-        player_count++;
-    }
-  }
-  snprintf(countbuf, sizeof(countbuf),"%d %d %d",player_count,imm_count,count);
-  if (fork() == 0) { 
-    execl("../bin/scripts/whocount.pl","../bin/scripts/whocount.pl",datebuf,timebuf,countbuf,(char *)NULL);
-    _exit(0);
-  }
-}
-
 void cron()
 {
   struct tm lastTM;
   struct tm thisTM;
   static time_t lastCheck = 0;
   time_t thisCheck;
-  int status;
   if (lastCheck == 0) {
     lastCheck = time(NULL);
     return;
@@ -6288,28 +6102,10 @@ void cron()
 #ifndef _WIN32    
     //clean up dead children every 5 minutes
     if (thisTM.tm_min % 5 == 0) {
+      int status;
       while(waitpid(-1,&status,WNOHANG) > 0);
     }
 #endif  
-  }
-  //Check the hour, range 0-23 
-  //Enters once during the hour
-  if (thisTM.tm_hour != lastTM.tm_hour) {
-    
-    //Do this stuff every hour
-    whocount(thisTM);
-
-  }
-  //Check the day, range 0-31
-  //Enters once during the day
-  if (thisTM.tm_mday != lastTM.tm_mday) {
-  
-    //Do this stuff every day
-    if (fork() == 0) {
-      execl("../bin/scripts/daily.sh","../bin/scripts/daily.sh",(char *)NULL);
-      _exit(0);
-    }
-
   }
   lastCheck = thisCheck;
 }
@@ -6341,6 +6137,7 @@ void cron()
 
 void do_mccpstat(CHAR_DATA *ch, char *argument)
 {
+    (void)argument;
     if (!ch->desc || !ch->desc->out_compress)
     {
         send_to_char("MCCP is not active.\n\r", ch);
@@ -6370,11 +6167,13 @@ void do_mccpstat(CHAR_DATA *ch, char *argument)
 
 void *zlib_alloc(void *opaque, unsigned int items, unsigned int size)
 {
+    (void)opaque;
     return calloc(items, size);
 }
 
 void zlib_free(void *opaque, void *address)
 {
+    (void)opaque;
     STR_DISPOSE(address);
 }
 
@@ -6436,6 +6235,7 @@ bool compressEnd(DESCRIPTOR_DATA *d)
 
 void do_compress( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if (!ch->desc) {
         send_to_char("What descriptor?!\n", ch);
         return;
@@ -6608,105 +6408,6 @@ size_t visible_length(const char *txt)
     return txt ? visible_length_range(txt, txt + strlen(txt), WRAP_NONE) : 0;
 }
 
-bool looks_preformatted( const std::string& txt )
-{
-    if ( txt.empty() )
-        return FALSE;
-
-    if ( visible_length( txt ) == 0 )
-        return TRUE;
-
-    int lines = 0;
-    int short_lines = 0;
-    int long_lines = 0;
-    int indented_lines = 0;
-
-    const char *start = txt.c_str();
-
-    while ( *start == '\n' )
-        ++start;
-
-    const char *p = start;
-    const char *line_start = p;
-
-    while ( *p )
-    {
-        if ( *p == '\n' )
-        {
-            size_t len = visible_length_range( line_start, p, 0 );
-
-            /* Skip empty lines entirely */
-            if ( len == 0 )
-            {
-                line_start = p + 1;
-                ++p;
-                continue;
-            }
-
-            lines++;
-
-            if ( len < 60 )
-                short_lines++;
-
-            if ( len > 90 )
-                long_lines++;
-
-            /* Detect indentation (spaces at start) */
-            if ( *line_start == ' ' || *line_start == '\t' )
-                indented_lines++;
-
-            line_start = p + 1;
-        }
-
-        ++p;
-    }
-
-    /* Handle last line (no trailing newline) */
-    if ( line_start != p )
-    {
-        size_t len = visible_length_range( line_start, p, 0 );
-        lines++;
-
-        if ( len < 60 )
-            short_lines++;
-
-        if ( len > 90 )
-            long_lines++;
-
-        if ( *line_start == ' ' || *line_start == '\t' )
-            indented_lines++;
-    }
-
-    /*
-     * ============================================================
-     * Heuristics
-     * ============================================================
-     */
-
-    if ( lines <= 1 )
-        return FALSE;
-
-    /*
-     * Strong signal: lots of short lines
-     */
-    if ( lines > 3 && short_lines > lines / 2 )
-        return TRUE;
-
-    /*
-     * Strong signal: indentation present (helps, lists)
-     */
-    if ( indented_lines > 0 && lines > 3 )
-        return TRUE;
-
-    /*
-     * Mixed lengths (manual formatting)
-     */
-    if ( short_lines > 0 && long_lines > 0 )
-        return TRUE;
-
-    return FALSE;
-}
-
 bool is_structured_line( const std::string& line )
 {
     if ( line.empty() )
@@ -6813,7 +6514,7 @@ std::string wrap_text_smart( const std::string& txt, int width )
         {
             processed = format_divider_line( para, width );
         }
-        else if ( is_structured_line( para ) ) // || looks_preformatted(para)
+        else if ( is_structured_line( para ) )
         {
             /*
              * Pass through unchanged
@@ -7083,7 +6784,19 @@ void send_mssp(DESCRIPTOR_DATA *d)
     char levels[16], classes[16], races[16], skills[16];
     char helps[16];
 
-    snprintf(players, sizeof(players), "%d", player_count);
+    GameContext *game = resolve_game_context(d->game);
+    int online_players = 0;
+    for ( DESCRIPTOR_DATA *td = game->first_descriptor; td; td = td->next )
+    {
+        if ( comm_desc_alive( td )
+        &&   td->character
+        &&   ( td->connected == CON_PLAYING || td->connected == CON_EDITING ) )
+        {
+            online_players++;
+        }
+    }
+
+    snprintf(players, sizeof(players), "%d", online_players);
     snprintf(uptime, sizeof(uptime), "%ld", (long)boot_time);
     snprintf(port, sizeof(port), "%d", s_mud_port);
     snprintf(areas, sizeof(areas), "%d", top_area);
@@ -7094,7 +6807,7 @@ void send_mssp(DESCRIPTOR_DATA *d)
     snprintf(levels, sizeof(levels), "%d", MAX_LEVEL);
     snprintf(classes, sizeof(classes), "%d", MAX_RL_ABILITY);
     snprintf(races, sizeof(races), "%d", MAX_RACE);
-    snprintf(skills, sizeof(skills), "%d", top_sn);
+    snprintf(skills, sizeof(skills), "%d", game->top_sn);
 
 
     ADD("NAME", "SWRIP2");
@@ -7134,7 +6847,7 @@ void send_mssp(DESCRIPTOR_DATA *d)
 #endif
 
     /* Optional but useful */
-    ADD("CREATED", "2001?");
+    ADD("CREATED", "2001");
     ADD("LANGUAGE", "English");
     ADD("LOCATION", "USA");
     ADD("WEBSITE", "https://swrip.com");    

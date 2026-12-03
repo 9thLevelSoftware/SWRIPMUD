@@ -189,6 +189,7 @@ bool bitset_apply_from_string(BitSet& bs, const std::string& input, const flag_n
     std::istringstream iss(input);
     std::string token;
     std::vector<std::string> unknown;
+    BitSet next = bs;
     bool changed = false;
 
     while (iss >> token)
@@ -205,7 +206,10 @@ bool bitset_apply_from_string(BitSet& bs, const std::string& input, const flag_n
         }
 
         if (token.empty())
+        {
+            unknown.push_back(std::string(1, op));
             continue;
+        }
 
         const flag_name* flag = nullptr;
 
@@ -227,28 +231,27 @@ bool bitset_apply_from_string(BitSet& bs, const std::string& input, const flag_n
         switch (op)
         {
             case '-':
-                bs.clear(flag->bit);
+                next.clear(flag->bit);
                 break;
 
             case '!':
-                bs.toggle(flag->bit);
+                next.toggle(flag->bit);
                 break;
 
             case '+':
             default:
-                bs.set(flag->bit);
+                next.set(flag->bit);
                 break;
         }
 
         changed = true;
     }
 
-    if (!unknown.empty()) // Not currently handling this as there's nobody to send it to, but may change this later - DV
-    {
-        return changed;
-    }
+    if (!unknown.empty() || !changed)
+        return false;
 
-    return changed;
+    bs = next;
+    return true;
 }
 
 std::vector<std::string> flag_values_vec(const char* const* table)
@@ -725,7 +728,7 @@ std::vector<std::string> olc_format_pending_exit_side_effects(
     {
         std::string from_dir = exit_dir_label(p.from_dir);
         std::string rev_dir = exit_dir_label(get_rev_dir(p.from_dir));
-        std::string flags = flag_string(p.final_exit_info, (char * const *)ex_flags);
+        std::string flags = flag_string(p.final_exit_info, ex_flags, EXFLAG_MAX);
         if (flags.empty())
             flags = "-";
 
@@ -803,7 +806,7 @@ std::vector<std::string> olc_format_exit_list_lines(
         std::string key = std::to_string(ex->key);
 
         std::string kw = (ex->keyword && ex->keyword[0]) ? ex->keyword : "-";
-        std::string flags = flag_string(ex->exit_info, (char * const *)ex_flags);
+        std::string flags = flag_string(ex->exit_info, ex_flags, EXFLAG_MAX);
         if (flags.empty())
             flags = "-";
 
@@ -1471,7 +1474,7 @@ CMDTYPE* olc_find_command_exact_for_char(CHAR_DATA* ch, const char* command)
     if (!ch || !command || command[0] == '\0')
         return nullptr;
 
-    for (cmd = command_hash[command_hash_bucket(command[0])]; cmd; cmd = cmd->next)
+    for (cmd = resolve_game_context(ch->game)->command_hash[command_hash_bucket(command[0])]; cmd; cmd = cmd->next)
     {
         if (str_cmp(command, cmd->name))
             continue;
@@ -1682,6 +1685,8 @@ static bool olc_finish_editor_substate(CHAR_DATA* ch)
                 olc_session_working_as<CraftRecipe>(sess));
 
         default:
+            if (sess->ops && sess->ops->finish_editor)
+                return sess->ops->finish_editor(ch, sess);
             return false;
     }
 }
@@ -1707,6 +1712,9 @@ bool olc_dispatch_entry_command(CHAR_DATA* ch, const std::string& type, const st
             send_to_char("You do not have permission to edit rooms (redit2)\n", ch);
             return true;
         }
+
+        if (!rest.empty())
+            snprintf(buf, sizeof(buf), "%s", rest.c_str());
 
         do_redit2(ch, buf);
         return true;
@@ -1788,6 +1796,12 @@ bool olc_dispatch_entry_command(CHAR_DATA* ch, const std::string& type, const st
         return true;
     }
 
+    if (olc_dispatch_world_entry(ch, type, rest))
+        return true;
+
+    if (olc_dispatch_sys_entry(ch, type, rest))
+        return true;
+
     return false;
 }
 
@@ -1814,6 +1828,8 @@ bool olc_session_command_is_field_name(OlcSession* sess, const std::string& cmd)
             return olc_schema_has_field_name(get_craft_schema(), cmd);
 
         default:
+            if (sess->ops && sess->ops->is_field_name)
+                return sess->ops->is_field_name(cmd);
             return false;
     }
 }
@@ -1911,6 +1927,12 @@ bool olc_dispatch_session_command(CHAR_DATA* ch, const std::string& cmd, const s
             return true;
         }
 
+        if (sess->ops && sess->ops->revert)
+        {
+            sess->ops->revert(ch);
+            return true;
+        }
+
         send_to_char("Revert is not supported for this editor.\n", ch);
         return true;
     }
@@ -1971,11 +1993,20 @@ void olc_show_extradesc_help(CHAR_DATA* ch)
 void olc_show_main_help(CHAR_DATA* ch)
 {
     send_to_char("OLC commands:\n", ch);
-    send_to_char("  olc room              - edit current room\n", ch);
-    send_to_char("  olc object <target>   - edit object by keyword/vnum\n", ch);
-    send_to_char("  olc mobile <target>   - edit mobile by keyword/vnum\n", ch);
-    send_to_char("  olc shop <target>   - edit mobile's shop by vnum\n", ch);
-    send_to_char("  olc craft <recipe>    - edit craft recipe by name\n", ch);    
+    send_to_char("  olc room                 - edit current room\n", ch);
+    send_to_char("  olc object <target>      - edit object by keyword/vnum\n", ch);
+    send_to_char("  olc mobile <target>      - edit mobile by keyword/vnum\n", ch);
+    send_to_char("  olc shop <target>        - edit mobile's shop by vnum\n", ch);
+    send_to_char("  olc craft <recipe>       - edit craft recipe by name\n", ch);
+    send_to_char("  olc area <area|here>     - edit area settings\n", ch);
+    send_to_char("  olc reset <area|here>    - edit area reset entry\n", ch);
+    send_to_char("  olc mudprog <kind> <tgt> - edit mob/obj/room program\n", ch);
+    send_to_char("  olc planet <planet|here> - edit planet settings\n", ch);
+    send_to_char("  olc ship <ship>          - edit ship settings\n", ch);
+    send_to_char("  olc clan <clan>          - edit clan settings\n", ch);
+    send_to_char("  olc skill <skill>        - edit skill/spell entry\n", ch);
+    send_to_char("  olc command <command>    - edit command table entry\n", ch);
+    send_to_char("  olc help <topic>         - edit help entry\n", ch);
     send_to_char("\n", ch);
     send_to_char("While editing:\n", ch);
     send_to_char("  olc show [field] [value]\n", ch);
@@ -2021,6 +2052,11 @@ void olc_show_help(CHAR_DATA* ch, const std::string& field)
             return;
 
         default:
+            if (sess->ops && sess->ops->show_help)
+            {
+                sess->ops->show_help(ch, field);
+                return;
+            }
             send_to_char("You are not editing anything.\n", ch);
             return;
     }
@@ -2093,6 +2129,11 @@ void olc_show(CHAR_DATA* ch, const std::string& field, const std::string& value)
             return;
 
         default:
+            if (sess->ops && sess->ops->show)
+            {
+                sess->ops->show(ch, sess, field, value, term_width);
+                return;
+            }
             send_to_char("You are not editing anything.\n", ch);
             return;
     }
@@ -2213,6 +2254,11 @@ void olc_set(CHAR_DATA* ch, const std::string& field, const std::string& value)
 
 
         default:
+            if (sess->ops && sess->ops->set_field)
+            {
+                sess->ops->set_field(ch, sess, field, value);
+                return;
+            }
             send_to_char("You are not editing anything.\n", ch);
             return;
     }
@@ -2315,6 +2361,12 @@ void do_olc(CHAR_DATA* ch, char* argument)
             olc_show(ch, rest, "help");
         else if (olc_has_active_session(ch))
             olc_show(ch, "help", "");
+        else if (!rest.empty() && olc_matches_word(cmd, "help"))
+        {
+            if (!olc_dispatch_sys_entry(ch, "help", rest) &&
+                !olc_dispatch_sys_entry(ch, "helpfile", rest))
+                olc_show_main_help(ch);
+        }
         else
             olc_show_main_help(ch);
         return;
@@ -2340,4 +2392,23 @@ void do_olc(CHAR_DATA* ch, char* argument)
     }
 
     send_to_char("Unknown OLC command. Type 'olc help'.\n", ch);
+}
+
+CHAR_DATA* olc_find_concurrent_editor(OlcEditMode mode, const void* target, CHAR_DATA* self)
+{
+    if (!target)
+        return nullptr;
+
+    GameContext* ctx = resolve_game_context(self ? self->game : nullptr);
+    for (DESCRIPTOR_DATA* d = ctx->first_descriptor; d; d = d->next)
+    {
+        if (!d->character || d->closing || !d->olc)
+            continue;
+        if (self && d->character == self)
+            continue;
+        if (d->olc->mode == mode && d->olc->original == target)
+            return d->character;
+    }
+
+    return nullptr;
 }

@@ -62,7 +62,7 @@ galin~
 Cook Galin bakes loaves of bread here.
 ~
 ~
-1107296257 0 0 Z
+33554433 0 0 Z
 20 0 50 4d10+200 2d4+2
 0 0
 8 8 0
@@ -77,7 +77,7 @@ Minit~
 Minit the cute little tavernmaid serves drinks here
 ~
 ~
-1107296257 0 0 Z
+33554433 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -92,7 +92,7 @@ the corellian diktat~
 The Diktat of Corellia stands here giving orders.
 ~
 ~
-1073742851 4194304 0 Z
+1027 4194304 0 Z
 50 0 -25 10d10+500 5d4+2
 0 0
 8 8 0
@@ -119,7 +119,7 @@ a palace guard~
 A palace guard keeps the peace.
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 25 0 37 5d10+250 2d4+2
 0 0
 8 8 0
@@ -187,7 +187,7 @@ This old twilek woman has a booth with some incredably beautiful
 items. She is very skilled in her craft. Maybe she could teach you a
 few things.
 ~
-1107297283 0 0 Z
+33555459 0 0 Z
 100 0 -150 20d10+1000 10d4+2
 20 0
 8 8 2
@@ -301,7 +301,7 @@ a remote~
 A training remote hovers nearby.
 ~
 ~
-1157627907 0 0 Z
+83886083 0 0 Z
 5 0 87 1d10+50 0d4+2
 0 0
 8 8 0
@@ -441,7 +441,7 @@ Niku~
 Niku is here checking in weapons
 ~
 ~
-1107329095 0 0 Z
+33587271 0 0 Z
 16 0 60 3d10+160 1d4+2
 0 0
 8 8 0
@@ -593,6 +593,14 @@ A Triad Key is here.~
 13 0 1
 0 0 0 0
 1 0 0
+#10598
+diskstolen stolen disk~
+a stolen data disk~
+A stolen data disk lies discarded here.~
+~
+13 0 1
+0 0 0 0
+1 100 0
 #0
 
 
@@ -696,7 +704,7 @@ Galin bakes the best bread in the sector.  However, it is not the only
 attraction.  Womp rats are imported in from Tatooine and sold here, as
 well.
 ~
-0 1073741824 1
+0 0 1
 D2
 ~
 ~
@@ -709,7 +717,7 @@ push your way through, but the wait is well worth it when you see the
 owner... and the
 drinks
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -738,7 +746,7 @@ D2
 D8
 ~
 ~
-2063 -1 10508
+2059 -1 10508
 S
 #10508
 &c<***>&bCorellian Engineering Corp&c<***> &YMain Headquarters~
@@ -792,7 +800,7 @@ Main Street is intersected by Starlight Avenue here.   To the east and
 north, the palace seems closer.   To the west, are apartments and
 housing.
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1325,7 +1333,7 @@ S
 #10544
 Back room~
 ~
-0 1073741824 1
+0 0 1
 D9
 ~
 ~
@@ -1337,7 +1345,7 @@ A simple store, Turen's shop is bursting with things electronic.   He sells
 goods for a fair price and will give you a smile if you do the
 same.
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1346,7 +1354,7 @@ S
 #10546
 Bacta Tank~
 ~
-0 1073741824 1
+0 0 1
 D9
 ~
 ~
@@ -1480,7 +1488,7 @@ hallway that leads to a turbolift to take you to the rest of the building.
 D0
 ~
 ~
-4 -1 10555
+0 -1 10555
 D1
 ~
 ~
@@ -1782,14 +1790,13 @@ D3
 ~
 ~
 0 -1 10557
-> rand_prog 0~
-mpechoat $n Faro looks around nervously.
+> rand_prog 20~
+mpecho Faro looks around nervously.
 ~
-> greet_prog 0~
-Faro looks up from his book.
-Faro says, "Hello got something for me to
-fix?"
-Faro peers around the corner nervously.
+> greet_prog 100~
+mpecho Faro looks up from his book.
+say Hello, got something for me to fix?
+mpecho Faro peers around the corner nervously.
 ~
 |
 S
@@ -1809,7 +1816,7 @@ in the ocean breeze.  The sun beats down on you mercilessly. There are
 piles of rocks scattered all over the place, perhaps they are ancient
 markers of some sort. 
 ~
-0 1073741824 2
+0 0 2
 D0
 ~
 ~
@@ -1831,7 +1838,7 @@ water is a clear deep green, and many fish swim its depths.   Far upon the
 watery horizon, you see what appears to be perhaps an island. Are you
 brave enough to swim out and see what is there?
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1851,7 +1858,7 @@ pleasantly.  The steep wall of a cliff rises precipitously from the jungle
 immediately to your east.  The beach continues to the northeast and
 southwest.
 ~
-0 1073741828 10
+0 4 10
 D1
 ~
 ~
@@ -1879,7 +1886,7 @@ pleasantly.  The steep wall of a cliff rises precipitously from the jungle
 immediately to your south.  The beach continues to the southeast and
 southwest.
 ~
-0 1073741824 10
+0 0 10
 D2
 ~
 ~
@@ -1903,7 +1910,7 @@ pleasantly.  The steep wall of a cliff rises precipitously from the jungle
 immediately to your west. The beach continues to the northwest and
 southwest.
 ~
-0 1073741824 10
+0 0 10
 D3
 ~
 ~
@@ -1927,7 +1934,7 @@ pleasantly.  The steep wall of a cliff rises precipitously from the jungle
 immediately to your north. The beach continues to the northwest and
 northeast. 
 ~
-0 1073741824 10
+0 0 10
 D0
 ~
 ~
@@ -1948,7 +1955,7 @@ to inhibit your functioning if you do not spend too much time floating.
 The waves are high, but not periously so. At the top of each crest, the
 vision of an island appears to solidify into the real thing.
 ~
-0 1073741824 6
+0 0 6
 D1
 ~
 ~
@@ -2461,7 +2468,7 @@ S
 #10610
 Training Center~
 ~
-0 1073741884 1
+0 60 1
 S
 #10620
 Corellian Central Bank~
@@ -2546,7 +2553,7 @@ attract the eye. Several have incredible designs in various spectrums,
 invisible to the human eye.  In the plaza, each shop can be bought and 
 privately owned. 
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -2575,7 +2582,7 @@ attract the eye. Several have incredible designs in various spectrums,
 invisible to the human eye.  In the plaza, each shop can be bought and 
 privately owned. 
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -2600,7 +2607,7 @@ attract the eye. Several have incredible designs in various spectrums,
 invisible to the human eye.  In the plaza, each shop can be bought and 
 privately owned.
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -2693,7 +2700,7 @@ attract the eye. Several have incredible designs in various spectrums,
 invisible to the human eye.  In the plaza, each shop can be bought and 
 privately owned. 
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -2786,17 +2793,17 @@ S
 #10643
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10644
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10645
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10650
 Central Chamber~
@@ -2872,6 +2879,7 @@ O 1 10313 1 10571
 O 1 32208 1 10571
 D 0 10571 4 2
 M 1 10545 1 10578
+G 1 10598 1
 M 1 10500 6 10582
 O 1 32208 1 10583
 M 1 413 6 10589

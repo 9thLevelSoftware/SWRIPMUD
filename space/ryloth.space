@@ -11,6 +11,10 @@ Docc         0
 Xpos         6842
 Ypos         8430
 Zpos         -5127
+Gravity     20
+Cargo 7 12500
+Cargo 5 1100
+Cargo 8 240
 End
 
 #END

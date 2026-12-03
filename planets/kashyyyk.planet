@@ -3,6 +3,9 @@ Name         Kashyyyk~
 Filename     kashyyyk.planet~
 Spaceobject  Kashyyyk~
 Area         kashyyyk~
+BaseValue    30000
+Flags        0
+PopSupport   0.0
 End
 
 #END

@@ -32,46 +32,18 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <climits>
+#include <functional>
 #include <vector>
 
 #include "mud.h"
-
-/*
-Additional things to add:
-Character class/ability
-Character configs
-Character position/status
-Character drug/addictions
-Character languages
-Character affect data
-
-Combat data:
-Target data (name, status)
-
-Ships:
-Ship status
-Target status
-System data
-Hyperspace jump data
-
-Character Skills
-Character Items
-Room data
-People in room
-objects in room
-Ships in room
-
-*/
 
 void handle_gmcp(DESCRIPTOR_DATA *d, unsigned char *data, int len);
 void send_gmcp(DESCRIPTOR_DATA *d, const std::string &msg);
 void dispatch_gmcp(DESCRIPTOR_DATA *d, const std::string &module, const std::string &data);
 void gmcp_core_ping(DESCRIPTOR_DATA *d, const std::string &data);
 void gmcp_core_hello(DESCRIPTOR_DATA *d, const std::string &data);
+void gmcp_core_goodbye(DESCRIPTOR_DATA *d, const std::string &data);
 void gmcp_sendf(DESCRIPTOR_DATA *d, const std::string &module, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
-void gmcp_send_char_vitals(DESCRIPTOR_DATA *d);
-void gmcp_send_char_status(DESCRIPTOR_DATA *d);
-void gmcp_send_room_info(DESCRIPTOR_DATA *d);
 void gmcp_send_all(void (*func)(DESCRIPTOR_DATA *));
 void gmcp_core_supports_set(DESCRIPTOR_DATA *d, const std::string &data);
 void gmcp_core_supports_remove(DESCRIPTOR_DATA *d, const std::string &data);
@@ -90,9 +62,12 @@ bool gmcp_cache_set(DESCRIPTOR_DATA *d, const char *key, const std::string &valu
 #define GMCP_PEND_ROOM      BV01
 #define GMCP_PEND_STATUS    BV02
 #define GMCP_PEND_STATS     BV03
+#define GMCP_PEND_AFFECTS   BV04
+#define GMCP_PEND_COMBAT    BV05
+#define GMCP_PEND_SHIP      BV06
 
 
-/* === GMCP MODULE SYSTEM (NEW) =============================== */
+/* === GMCP MODULE SYSTEM =============================== */
 
 typedef void (*gmcp_handler_f)(DESCRIPTOR_DATA *d, const std::string &data);
 
@@ -102,21 +77,15 @@ typedef struct
     gmcp_handler_f handler;
 } gmcp_module_t;
 
-/* Forward declarations */
-void gmcp_core_ping(DESCRIPTOR_DATA *d, const std::string &data);
-void gmcp_core_hello(DESCRIPTOR_DATA *d, const std::string &data);
-void dispatch_gmcp(DESCRIPTOR_DATA *d, const std::string &module, const std::string &data);
-
 /* Module table */
 static const gmcp_module_t gmcp_modules[] =
 {
-    { "Core.Ping",  gmcp_core_ping  },
-    { "Core.Hello", gmcp_core_hello },
-
-    /* future modules go here */
-    { "Core.Supports.Set",  gmcp_core_supports_set },
-    { "Core.Supports.Add",    gmcp_core_supports_add },
-    { "Core.Supports.Remove", gmcp_core_supports_remove },    
+    { "Core.Ping",            gmcp_core_ping           },
+    { "Core.Hello",           gmcp_core_hello          },
+    { "Core.Goodbye",         gmcp_core_goodbye        },
+    { "Core.Supports.Set",    gmcp_core_supports_set   },
+    { "Core.Supports.Add",    gmcp_core_supports_add   },
+    { "Core.Supports.Remove", gmcp_core_supports_remove },
     { NULL, NULL }
 };
 /* === GMCP JSON BUILDER ============================ */
@@ -125,12 +94,14 @@ typedef struct
 {
     std::string buf;
     bool first;
+    bool closed;
 } gmcp_json_t;
 
 void gmcp_json_init(gmcp_json_t *j)
 {
     j->buf = "{";
     j->first = true;
+    j->closed = false;
 }
 
 // Return the width of a complete scalar, or zero for an invalid byte.
@@ -216,6 +187,25 @@ void gmcp_json_add_str(gmcp_json_t *j, const std::string &key, const std::string
     j->buf += "\"";
 }
 
+static void gmcp_json_add_raw(gmcp_json_t *j, const std::string &key, const std::string &raw_json)
+{
+    if (!j->first)
+        j->buf += ",";
+    j->first = false;
+
+    j->buf += "\"";
+    j->buf += gmcp_escape_json(key);
+    j->buf += "\":";
+    j->buf += raw_json;
+}
+
+static std::string gmcp_compact_sig(const std::string &s)
+{
+    if (s.size() < sizeof(DESCRIPTOR_DATA::gmcp_cache.entries[0].value))
+        return s;
+    return "#" + std::to_string(std::hash<std::string>{}(s));
+}
+
 const char *gmcp_cache_get(DESCRIPTOR_DATA *d, const char *key)
 {
     if (!d || !key)
@@ -236,8 +226,11 @@ const char *gmcp_cache_get(DESCRIPTOR_DATA *d, const std::string &key)
 
 const std::string &gmcp_json_close(gmcp_json_t *j)
 {
-    if (j->buf.empty() || j->buf.back() != '}')
+    if (!j->closed)
+    {
         j->buf += "}";
+        j->closed = true;
+    }
     return j->buf;
 }
 
@@ -284,17 +277,41 @@ void build_char_vitals(gmcp_json_t *j, DESCRIPTOR_DATA *d)
    
 }
 
+static std::string gmcp_build_exits_json(ROOM_INDEX_DATA *room)
+{
+    if (!room)
+        return "{}";
+
+    std::string out = "{";
+    bool first = true;
+    for (EXIT_DATA *pexit = room->first_exit; pexit; pexit = pexit->next)
+    {
+        if (!pexit->to_room || pexit->vdir < 0 || pexit->vdir > DIR_SOMEWHERE || !dir_name[pexit->vdir])
+            continue;
+        if (BV_IS_SET(pexit->exit_info, EXFLAG_SECRET) && BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED))
+            continue;
+        if (!first)
+            out += ",";
+        first = false;
+        out += "\"" + gmcp_escape_json(dir_name[pexit->vdir]) + "\":" + std::to_string(pexit->to_room->vnum);
+    }
+    out += "}";
+    return out;
+}
+
 void build_room_info(gmcp_json_t *j, DESCRIPTOR_DATA *d)
 {
-    if (!j || !d)
+    if (!j || !d || !d->character || !gmcp_cache_get(d, "Room.Info.num"))
         return;
 
-    gmcp_json_add_cache_int(j, d, "num",  "Room.Info.num");
-    gmcp_json_add_cache_str(j, d, "name", "Room.Info.name");
+    gmcp_json_add_cache_int(j, d, "num",       "Room.Info.num");
+    gmcp_json_add_cache_str(j, d, "name",      "Room.Info.name");
+    gmcp_json_add_cache_str(j, d, "area",      "Room.Info.area");
+    gmcp_json_add_cache_str(j, d, "sector",    "Room.Info.sector");
     gmcp_json_add_cache_int(j, d, "rentship",  "Room.Info.rentship");
-    gmcp_json_add_cache_int(j, d, "serinstop",  "Room.Info.serinstop");
-
-
+    gmcp_json_add_cache_int(j, d, "serinstop", "Room.Info.serinstop");
+    if (d->character->in_room)
+        gmcp_json_add_raw(j, "exits", gmcp_build_exits_json(d->character->in_room));
 }
 
 void build_char_status(gmcp_json_t *j, DESCRIPTOR_DATA *d)
@@ -354,8 +371,93 @@ void build_char_stats(gmcp_json_t *j, DESCRIPTOR_DATA *d)
     gmcp_json_add_cache_int(j, d, "maxweight",      "Char.Stats.maxweight");    
     gmcp_json_add_cache_int(j, d, "numitems",      "Char.Stats.numitems");    
     gmcp_json_add_cache_int(j, d, "maxitems",      "Char.Stats.maxnumitems");
+}
 
+static std::string gmcp_build_affects_json(CHAR_DATA *ch)
+{
+    if (!ch)
+        return "[]";
 
+    std::string out = "[";
+    bool first = true;
+    for (AFFECT_DATA *paf = ch->first_affect; paf; paf = paf->next)
+    {
+        SKILLTYPE *sk = get_skilltype(paf->type);
+        const char *name = (sk && sk->name) ? sk->name : "unknown";
+        const std::string loc = affect_loc_name(paf->location);
+
+        if (!first)
+            out += ",";
+        first = false;
+        out += "{\"name\":\"" + gmcp_escape_json(name) + "\""
+            + ",\"duration\":" + std::to_string(paf->duration)
+            + ",\"location\":\"" + gmcp_escape_json(loc) + "\""
+            + ",\"modifier\":" + std::to_string(paf->modifier) + "}";
+    }
+    out += "]";
+    return out;
+}
+
+static void build_char_affects(gmcp_json_t *j, DESCRIPTOR_DATA *d)
+{
+    if (!j || !d || !d->character || !gmcp_cache_get(d, "Char.Affects.sig"))
+        return;
+
+    gmcp_json_add_raw(j, "affects", gmcp_build_affects_json(d->character));
+}
+
+static void build_combat_target(gmcp_json_t *j, DESCRIPTOR_DATA *d)
+{
+    if (!j || !d || !d->character || !gmcp_cache_get(d, "Combat.Target.sig"))
+        return;
+
+    CHAR_DATA *victim = d->character->fighting ? d->character->fighting->who : NULL;
+    if (!victim)
+    {
+        gmcp_json_add_int(j, "active", 0);
+        return;
+    }
+
+    const int hp_pct = victim->max_hit > 0 ? (100 * victim->hit) / victim->max_hit : 0;
+    const char *vname = PERS(victim, d->character);
+    gmcp_json_add_int(j, "active", 1);
+    gmcp_json_add_str(j, "name", vname ? vname : "someone");
+    gmcp_json_add_int(j, "hp_pct", hp_pct);
+    gmcp_json_add_int(j, "position", victim->position);
+}
+
+static SHIP_DATA *gmcp_current_ship(CHAR_DATA *ch)
+{
+    if (!ch || !ch->in_room)
+        return NULL;
+    if (ch->in_room->ship)
+        return ch->in_room->ship;
+    return ship_from_cockpit(ch->game, ch->in_room->vnum);
+}
+
+static void build_ship_status(gmcp_json_t *j, DESCRIPTOR_DATA *d)
+{
+    if (!j || !d || !d->character || !gmcp_cache_get(d, "Ship.Status.sig"))
+        return;
+
+    SHIP_DATA *ship = gmcp_current_ship(d->character);
+    if (!ship)
+    {
+        gmcp_json_add_int(j, "aboard", 0);
+        return;
+    }
+
+    gmcp_json_add_int(j, "aboard", 1);
+    gmcp_json_add_str(j, "name", ship->name ? ship->name : "");
+    gmcp_json_add_int(j, "shipstate", ship->shipstate);
+    gmcp_json_add_int(j, "currspeed", ship->currspeed);
+    gmcp_json_add_int(j, "hull", ship->hull);
+    gmcp_json_add_int(j, "maxhull", ship->maxhull);
+    gmcp_json_add_int(j, "shield", ship->shield);
+    gmcp_json_add_int(j, "maxshield", ship->maxshield);
+    gmcp_json_add_int(j, "energy", ship->energy);
+    gmcp_json_add_int(j, "maxenergy", ship->maxenergy);
+    gmcp_json_add_str(j, "system", (ship->spaceobject && ship->spaceobject->name) ? ship->spaceobject->name : "");
 }
 
 void gmcp_send_from_cache(DESCRIPTOR_DATA *d, const char *module,
@@ -703,6 +805,16 @@ void gmcp_core_hello(DESCRIPTOR_DATA *d, const std::string &data)
         gmcp_cache_set(d, "Client.Version", version);
 }
 
+void gmcp_core_goodbye(DESCRIPTOR_DATA *d, const std::string &data)
+{
+    (void)data;
+    if (!d)
+        return;
+
+    d->gmcp_enabled = false;
+    d->gmcp_pending = 0;
+}
+
 void gmcp_sendf(DESCRIPTOR_DATA *d, const std::string &module, const char *fmt, ...)
 {
     if (!d || d->closing || d->descriptor < 0 || !d->gmcp_enabled || module.empty())
@@ -739,7 +851,7 @@ void gmcp_send_all(void (*func)(DESCRIPTOR_DATA *))
         return;
 
     std::vector<DESCRIPTOR_DATA *> targets;
-    for (DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+    for (DESCRIPTOR_DATA *d = GameContext::current()->first_descriptor; d; d = d->next)
     {
         if (!d->closing && !d->write_failed && d->descriptor >= 0 && d->connected == CON_PLAYING && d->gmcp_enabled)
             targets.push_back(d);
@@ -752,6 +864,75 @@ void gmcp_send_all(void (*func)(DESCRIPTOR_DATA *))
     }
 }
 
+static void gmcp_update_affects_pending(CHAR_DATA *ch)
+{
+    if (!ch || !ch->desc)
+        return;
+    DESCRIPTOR_DATA *d = ch->desc;
+    if (!gmcp_is_subscribed(d, "Char.Affects"))
+        return;
+    const std::string sig = gmcp_compact_sig(gmcp_build_affects_json(ch));
+    if (gmcp_cache_set(d, "Char.Affects.sig", sig))
+        d->gmcp_pending |= GMCP_PEND_AFFECTS;
+}
+
+static void gmcp_update_combat_pending(CHAR_DATA *ch)
+{
+    if (!ch || !ch->desc)
+        return;
+    DESCRIPTOR_DATA *d = ch->desc;
+    if (!gmcp_is_subscribed(d, "Combat.Target"))
+        return;
+    CHAR_DATA *victim = ch->fighting ? ch->fighting->who : NULL;
+    std::string sig = "none";
+    if (victim)
+    {
+        const int hp_pct = victim->max_hit > 0 ? (100 * victim->hit) / victim->max_hit : 0;
+        sig = std::to_string(reinterpret_cast<uintptr_t>(victim)) + ":"
+            + std::to_string(hp_pct) + ":" + std::to_string(victim->position);
+    }
+    if (gmcp_cache_set(d, "Combat.Target.sig", sig))
+        d->gmcp_pending |= GMCP_PEND_COMBAT;
+}
+
+static void gmcp_update_ship_pending(CHAR_DATA *ch)
+{
+    if (!ch || !ch->desc)
+        return;
+    DESCRIPTOR_DATA *d = ch->desc;
+    if (!gmcp_is_subscribed(d, "Ship.Status"))
+        return;
+    SHIP_DATA *ship = gmcp_current_ship(ch);
+    std::string sig = "none";
+    if (ship)
+    {
+        sig = std::string(ship->name ? ship->name : "") + ":"
+            + std::to_string(ship->shipstate) + ":"
+            + std::to_string(ship->currspeed) + ":"
+            + std::to_string(ship->hull) + ":"
+            + std::to_string(ship->shield) + ":"
+            + std::to_string(ship->energy);
+    }
+    if (gmcp_cache_set(d, "Ship.Status.sig", sig))
+        d->gmcp_pending |= GMCP_PEND_SHIP;
+}
+
+static void gmcp_mark_supports_pending(DESCRIPTOR_DATA *d)
+{
+    if (!d)
+        return;
+
+    if (d->character && (d->connected == CON_PLAYING || d->connected == CON_EDITING))
+    {
+        gmcp_update_affects_pending(d->character);
+        gmcp_update_combat_pending(d->character);
+        gmcp_update_ship_pending(d->character);
+    }
+
+    d->gmcp_pending |= GMCP_PEND_VITALS | GMCP_PEND_ROOM | GMCP_PEND_STATUS | GMCP_PEND_STATS
+                     | GMCP_PEND_AFFECTS | GMCP_PEND_COMBAT | GMCP_PEND_SHIP;
+}
+
 void gmcp_core_supports_set(DESCRIPTOR_DATA *d, const std::string &data)
 {
     std::vector<GmcpPackage> packages;
@@ -761,7 +942,7 @@ void gmcp_core_supports_set(DESCRIPTOR_DATA *d, const std::string &data)
     d->gmcp_cap_count = 0;
     for (const auto &package : packages)
         gmcp_subscribe(d, package.first, package.second);
-    d->gmcp_pending |= GMCP_PEND_VITALS | GMCP_PEND_ROOM | GMCP_PEND_STATUS | GMCP_PEND_STATS;
+    gmcp_mark_supports_pending(d);
 }
 
 void gmcp_force_resync(CHAR_DATA *ch)
@@ -776,7 +957,8 @@ void gmcp_force_resync(CHAR_DATA *ch)
     gmcp_evt_char_stats(ch);
     gmcp_evt_room_change(ch);
 
-    d->gmcp_pending |= GMCP_PEND_VITALS | GMCP_PEND_ROOM | GMCP_PEND_STATUS | GMCP_PEND_STATS;
+    d->gmcp_pending |= GMCP_PEND_VITALS | GMCP_PEND_ROOM | GMCP_PEND_STATUS | GMCP_PEND_STATS
+                     | GMCP_PEND_AFFECTS | GMCP_PEND_COMBAT | GMCP_PEND_SHIP;
     gmcp_flush(d);
 }
 
@@ -786,6 +968,8 @@ void gmcp_evt_char_stats(CHAR_DATA *ch)
         return;
 
     DESCRIPTOR_DATA *d = ch->desc;
+
+    gmcp_update_affects_pending(ch);
 
     bool changed = false;
 
@@ -877,6 +1061,9 @@ void gmcp_evt_char_vitals(CHAR_DATA *ch)
 
     DESCRIPTOR_DATA *d = ch->desc;
 
+    gmcp_update_combat_pending(ch);
+    gmcp_update_ship_pending(ch);
+
     bool changed = false;
 
     changed |= gmcp_cache_set_int(d, "Char.Vitals.hp", ch->hit);
@@ -893,7 +1080,6 @@ void gmcp_evt_char_vitals(CHAR_DATA *ch)
     if (!changed)
         return;
     d->gmcp_pending |= GMCP_PEND_VITALS;
-    //gmcp_send_from_cache(d, "Char.Vitals", build_char_vitals);
 }
 
 void gmcp_evt_room_change(CHAR_DATA *ch)
@@ -904,10 +1090,18 @@ void gmcp_evt_room_change(CHAR_DATA *ch)
     DESCRIPTOR_DATA *d = ch->desc;
     ROOM_INDEX_DATA *room = ch->in_room;
 
+    gmcp_update_ship_pending(ch);
+
     bool changed = false;
+    const char *area_name = (room->area && room->area->name) ? room->area->name : "";
+    const char *sector_name = get_flag_name_sparse(sect_types, room->sector_type, SECT_MAX);
+    const std::string exits_sig = gmcp_compact_sig(gmcp_build_exits_json(room));
 
     changed |= gmcp_cache_set(d, "Room.Info.num", std::to_string(room->vnum));
     changed |= gmcp_cache_set(d, "Room.Info.name", room->name ? room->name : "");
+    changed |= gmcp_cache_set(d, "Room.Info.area", area_name);
+    changed |= gmcp_cache_set(d, "Room.Info.sector", sector_name);
+    changed |= gmcp_cache_set(d, "Room.Info.exits_sig", exits_sig);
     changed |= gmcp_cache_set_int(d, "Room.Info.rentship",
         (BV_IS_SET(room->room_flags, ROOM_CAN_LAND) ? 1 : 0));
     changed |= gmcp_cache_set_int(d, "Room.Info.serinstop",
@@ -917,7 +1111,6 @@ void gmcp_evt_room_change(CHAR_DATA *ch)
         return;
 
     d->gmcp_pending |= GMCP_PEND_ROOM;
-    //gmcp_send_from_cache(d, "Room.Info", build_room_info);
 }
 
 bool gmcp_is_subscribed(DESCRIPTOR_DATA *d, const std::string &module)
@@ -943,7 +1136,7 @@ void gmcp_core_supports_add(DESCRIPTOR_DATA *d, const std::string &data)
 
     for (const auto &package : packages)
         gmcp_subscribe(d, package.first, package.second);
-    d->gmcp_pending |= GMCP_PEND_VITALS | GMCP_PEND_ROOM | GMCP_PEND_STATUS | GMCP_PEND_STATS;
+    gmcp_mark_supports_pending(d);
 }
 
 void gmcp_core_supports_remove(DESCRIPTOR_DATA *d, const std::string &data)
@@ -1007,4 +1200,13 @@ void gmcp_flush(DESCRIPTOR_DATA *d)
 
     if ((pending & GMCP_PEND_STATS) && gmcp_desc_alive(d))
         gmcp_send_from_cache(d, "Char.Stats", build_char_stats);
+
+    if ((pending & GMCP_PEND_AFFECTS) && gmcp_desc_alive(d) && gmcp_is_subscribed(d, "Char.Affects"))
+        gmcp_send_from_cache(d, "Char.Affects", build_char_affects);
+
+    if ((pending & GMCP_PEND_COMBAT) && gmcp_desc_alive(d) && gmcp_is_subscribed(d, "Combat.Target"))
+        gmcp_send_from_cache(d, "Combat.Target", build_combat_target);
+
+    if ((pending & GMCP_PEND_SHIP) && gmcp_desc_alive(d) && gmcp_is_subscribed(d, "Ship.Status"))
+        gmcp_send_from_cache(d, "Ship.Status", build_ship_status);
 }

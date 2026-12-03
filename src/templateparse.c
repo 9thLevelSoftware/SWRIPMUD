@@ -148,6 +148,37 @@ ROOM_INDEX_DATA *make_template_room(int rtype, SHIP_DATA *ship, int roomnum)
       STRFREE( room->description );
     room->description 	= templateroom->description ? STRALLOC( templateroom->description ) : STRALLOC( "" );
     room->tunnel 	= templateroom->tunnel;
+
+    extern int top_ed;
+    for ( EXTRA_DESCR_DATA *src_ed = templateroom->first_extradesc; src_ed; src_ed = src_ed->next )
+    {
+      EXTRA_DESCR_DATA *ed;
+      CREATE( ed, EXTRA_DESCR_DATA, 1 );
+      ed->keyword     = src_ed->keyword ? STRALLOC( src_ed->keyword ) : STRALLOC( "" );
+      ed->description = src_ed->description ? STRALLOC( src_ed->description ) : STRALLOC( "" );
+      LINK( ed, room->first_extradesc, room->last_extradesc, next, prev );
+      top_ed++;
+    }
+
+    MPROG_DATA *mprog_tail = NULL;
+    for ( MPROG_DATA *src_mp = templateroom->mudprogs; src_mp; src_mp = src_mp->next )
+    {
+      MPROG_DATA *mprog;
+      CREATE( mprog, MPROG_DATA, 1 );
+      mprog->next = NULL;
+      mprog->type = src_mp->type;
+      mprog->triggered = FALSE;
+      mprog->resetdelay = src_mp->resetdelay;
+      mprog->arglist = src_mp->arglist ? STRALLOC( src_mp->arglist ) : STRALLOC( "" );
+      mprog->comlist = src_mp->comlist ? STRALLOC( src_mp->comlist ) : STRALLOC( "" );
+      if ( !room->mudprogs )
+        room->mudprogs = mprog;
+      else
+        mprog_tail->next = mprog;
+      mprog_tail = mprog;
+    }
+    room->progtypes = templateroom->progtypes;
+
     if ( !setroomtoship( ship, room, strtype ) )
     {
       bug( "make_template_room: setroomtoship failed.\n" );
@@ -191,7 +222,7 @@ int create_exit( int location, int evnum, int edir )
 	    xit->keyword		= STRALLOC( "" );
 	    xit->description		= STRALLOC( "" );
 	    xit->key			= -1;
-	    xit->exit_info		= 0;
+	    xit->exit_info.reset();
 	}
 	if ( xit->to_room != tmp )
 	{
@@ -221,6 +252,7 @@ int reversedir( int dir )
     case DIR_NORTHWEST: return DIR_SOUTHEAST;
     case DIR_SOUTHEAST: return DIR_NORTHWEST;
     case DIR_SOUTHWEST: return DIR_NORTHEAST;
+    case DIR_SOMEWHERE: return DIR_SOMEWHERE;
     default: return -1;
   }
   return -1;
@@ -259,6 +291,8 @@ int join_template_rooms(int room1, ROOM_INDEX_DATA *room2, int exitType)
 	case 27: dir = DIR_SOUTHWEST; 	twoway = TRUE; break; //2-way southwest 
 	case 28: dir = DIR_UP; 		twoway = TRUE; break; //2-way up 
 	case 29: dir = DIR_DOWN; 	twoway = TRUE; break; //2-way down 
+	case 30: dir = DIR_SOMEWHERE;	twoway = FALSE; break; //1-way somewhere
+	case 31: dir = DIR_SOMEWHERE;	twoway = TRUE; break; //2-way somewhere
 	default: return 1;
     }
     
@@ -432,14 +466,22 @@ int parse_ship_template(char *string, SHIP_DATA *ship)
 
         if( i == 0 )
         {
-          ship->entrance      = ((vnumArray[i])->vnum);
-          ship->pilotseat     = ((vnumArray[i])->vnum);
-          ship->coseat        = ((vnumArray[i])->vnum);
-          ship->cockpit       = ((vnumArray[i])->vnum);
-          ship->engineroom    = ((vnumArray[i])->vnum);
-          ship->navseat       = ((vnumArray[i])->vnum);
-          ship->gunseat       = ((vnumArray[i])->vnum);
-//        ship->cockpitroom   = get_room_index((vnumArray[i])->vnum);
+          if ( ship->entrance == 0 )
+            ship->entrance    = vnumArray[i]->vnum;
+          if ( ship->pilotseat == 0 )
+            ship->pilotseat   = vnumArray[i]->vnum;
+          if ( ship->coseat == 0 )
+            ship->coseat      = vnumArray[i]->vnum;
+          if ( ship->cockpit == 0 )
+            ship->cockpit     = vnumArray[i]->vnum;
+          if ( ship->engineroom == 0 )
+            ship->engineroom  = vnumArray[i]->vnum;
+          if ( ship->navseat == 0 )
+            ship->navseat     = vnumArray[i]->vnum;
+          if ( ship->gunseat == 0 )
+            ship->gunseat     = vnumArray[i]->vnum;
+          /* cockpitroom is reserved for non-persisted virtual rental ships; save_ship_file skips non-NULL cockpitroom. */
+          ship->cockpitroom   = NULL;
         }
 
 //	printf("Make room type: %d, Vnum: %d\n",roomArray[i],vnumArray[i]->vnum);
@@ -573,9 +615,9 @@ int main()
 
     printf("Exit Types\n");
     printf("1-Way\n");
-    printf("10=north\n11=east\n12=south\n13=west\n14=northeast\n15=southeast\n16=southwest\n17=northwest\n18=up\n19=down\n");
+    printf("10=north\n11=east\n12=south\n13=west\n14=northeast\n15=northwest\n16=southeast\n17=southwest\n18=up\n19=down\n30=somewhere\n");
     printf("2-Way\n");
-    printf("20=north\n21=east\n22=south\n23=west\n24=northeast\n25=southeast\n26=southwest\n27=northwest\n28=up\n29=down\n");
+    printf("20=north\n21=east\n22=south\n23=west\n24=northeast\n25=northwest\n26=southeast\n27=southwest\n28=up\n29=down\n31=somewhere\n");
 
     printf("------\nShip 1\n");
     printf("Return: %d\n------\n",parse_ship_template("4] 100)12:101,13:102;102)10:103"));

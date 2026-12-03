@@ -1,0 +1,1936 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "mud_h": "src/mud.h",
+    "const_c": "src/const.c"
+  },
+  "counts": {
+    "item_types": 104,
+    "apply_types": 69,
+    "wear_locations": 29,
+    "affected_by_types": 34,
+    "exit_flags": 28,
+    "attack_types": 32,
+    "defense_types": 22,
+    "condition_types": 5,
+    "connection_types": 25,
+    "sector_types": 24,
+    "prog_types": 39,
+    "npc_race": 61
+  },
+  "total_constants": 472,
+  "categories": {
+    "item_types": {
+      "ITEM_NONE": {
+        "value": 0,
+        "bit_index": null
+      },
+      "ITEM_LIGHT": {
+        "value": 1,
+        "bit_index": null
+      },
+      "ITEM_SCROLL": {
+        "value": 2,
+        "bit_index": null
+      },
+      "ITEM_WAND": {
+        "value": 3,
+        "bit_index": null
+      },
+      "ITEM_STAFF": {
+        "value": 4,
+        "bit_index": null
+      },
+      "ITEM_WEAPON": {
+        "value": 5,
+        "bit_index": null
+      },
+      "ITEM_FIREWEAPON": {
+        "value": 6,
+        "bit_index": null
+      },
+      "ITEM_MISSILE": {
+        "value": 7,
+        "bit_index": null
+      },
+      "ITEM_TREASURE": {
+        "value": 8,
+        "bit_index": null
+      },
+      "ITEM_ARMOR": {
+        "value": 9,
+        "bit_index": null
+      },
+      "ITEM_POTION": {
+        "value": 10,
+        "bit_index": null
+      },
+      "ITEM_ROPE": {
+        "value": 11,
+        "bit_index": null
+      },
+      "ITEM_FURNITURE": {
+        "value": 12,
+        "bit_index": null
+      },
+      "ITEM_TRASH": {
+        "value": 13,
+        "bit_index": null
+      },
+      "ITEM_OLDTRAP": {
+        "value": 14,
+        "bit_index": null
+      },
+      "ITEM_CONTAINER": {
+        "value": 15,
+        "bit_index": null
+      },
+      "ITEM_NOTE": {
+        "value": 16,
+        "bit_index": null
+      },
+      "ITEM_DRINK_CON": {
+        "value": 17,
+        "bit_index": null
+      },
+      "ITEM_KEY": {
+        "value": 18,
+        "bit_index": null
+      },
+      "ITEM_FOOD": {
+        "value": 19,
+        "bit_index": null
+      },
+      "ITEM_MONEY": {
+        "value": 20,
+        "bit_index": null
+      },
+      "ITEM_PEN": {
+        "value": 21,
+        "bit_index": null
+      },
+      "ITEM_BOAT": {
+        "value": 22,
+        "bit_index": null
+      },
+      "ITEM_CORPSE_NPC": {
+        "value": 23,
+        "bit_index": null
+      },
+      "ITEM_CORPSE_PC": {
+        "value": 24,
+        "bit_index": null
+      },
+      "ITEM_FOUNTAIN": {
+        "value": 25,
+        "bit_index": null
+      },
+      "ITEM_PILL": {
+        "value": 26,
+        "bit_index": null
+      },
+      "ITEM_BLOOD": {
+        "value": 27,
+        "bit_index": null
+      },
+      "ITEM_BLOODSTAIN": {
+        "value": 28,
+        "bit_index": null
+      },
+      "ITEM_SCRAPS": {
+        "value": 29,
+        "bit_index": null
+      },
+      "ITEM_PIPE": {
+        "value": 30,
+        "bit_index": null
+      },
+      "ITEM_HERB_CON": {
+        "value": 31,
+        "bit_index": null
+      },
+      "ITEM_HERB": {
+        "value": 32,
+        "bit_index": null
+      },
+      "ITEM_INCENSE": {
+        "value": 33,
+        "bit_index": null
+      },
+      "ITEM_FIRE": {
+        "value": 34,
+        "bit_index": null
+      },
+      "ITEM_BOOK": {
+        "value": 35,
+        "bit_index": null
+      },
+      "ITEM_SWITCH": {
+        "value": 36,
+        "bit_index": null
+      },
+      "ITEM_LEVER": {
+        "value": 37,
+        "bit_index": null
+      },
+      "ITEM_PULLCHAIN": {
+        "value": 38,
+        "bit_index": null
+      },
+      "ITEM_BUTTON": {
+        "value": 39,
+        "bit_index": null
+      },
+      "ITEM_DIAL": {
+        "value": 40,
+        "bit_index": null
+      },
+      "ITEM_RUNE": {
+        "value": 41,
+        "bit_index": null
+      },
+      "ITEM_RUNEPOUCH": {
+        "value": 42,
+        "bit_index": null
+      },
+      "ITEM_MATCH": {
+        "value": 43,
+        "bit_index": null
+      },
+      "ITEM_TRAP": {
+        "value": 44,
+        "bit_index": null
+      },
+      "ITEM_MAP": {
+        "value": 45,
+        "bit_index": null
+      },
+      "ITEM_PORTAL": {
+        "value": 46,
+        "bit_index": null
+      },
+      "ITEM_PAPER": {
+        "value": 47,
+        "bit_index": null
+      },
+      "ITEM_TINDER": {
+        "value": 48,
+        "bit_index": null
+      },
+      "ITEM_LOCKPICK": {
+        "value": 49,
+        "bit_index": null
+      },
+      "ITEM_SPIKE": {
+        "value": 50,
+        "bit_index": null
+      },
+      "ITEM_DISEASE": {
+        "value": 51,
+        "bit_index": null
+      },
+      "ITEM_OIL": {
+        "value": 52,
+        "bit_index": null
+      },
+      "ITEM_FUEL": {
+        "value": 53,
+        "bit_index": null
+      },
+      "ITEM_SHORT_BOW": {
+        "value": 54,
+        "bit_index": null
+      },
+      "ITEM_LONG_BOW": {
+        "value": 55,
+        "bit_index": null
+      },
+      "ITEM_CROSSBOW": {
+        "value": 56,
+        "bit_index": null
+      },
+      "ITEM_AMMO": {
+        "value": 57,
+        "bit_index": null
+      },
+      "ITEM_QUIVER": {
+        "value": 58,
+        "bit_index": null
+      },
+      "ITEM_SHOVEL": {
+        "value": 59,
+        "bit_index": null
+      },
+      "ITEM_SALVE": {
+        "value": 60,
+        "bit_index": null
+      },
+      "ITEM_RAWSPICE": {
+        "value": 61,
+        "bit_index": null
+      },
+      "ITEM_LENS": {
+        "value": 62,
+        "bit_index": null
+      },
+      "ITEM_CRYSTAL": {
+        "value": 63,
+        "bit_index": null
+      },
+      "ITEM_DURAPLAST": {
+        "value": 64,
+        "bit_index": null
+      },
+      "ITEM_BATTERY": {
+        "value": 65,
+        "bit_index": null
+      },
+      "ITEM_TOOLKIT": {
+        "value": 66,
+        "bit_index": null
+      },
+      "ITEM_DURASTEEL": {
+        "value": 67,
+        "bit_index": null
+      },
+      "ITEM_OVEN": {
+        "value": 68,
+        "bit_index": null
+      },
+      "ITEM_MIRROR": {
+        "value": 69,
+        "bit_index": null
+      },
+      "ITEM_CIRCUIT": {
+        "value": 70,
+        "bit_index": null
+      },
+      "ITEM_SUPERCONDUCTOR": {
+        "value": 71,
+        "bit_index": null
+      },
+      "ITEM_COMLINK": {
+        "value": 72,
+        "bit_index": null
+      },
+      "ITEM_MEDPAC": {
+        "value": 73,
+        "bit_index": null
+      },
+      "ITEM_FABRIC": {
+        "value": 74,
+        "bit_index": null
+      },
+      "ITEM_RARE_METAL": {
+        "value": 75,
+        "bit_index": null
+      },
+      "ITEM_MAGNET": {
+        "value": 76,
+        "bit_index": null
+      },
+      "ITEM_THREAD": {
+        "value": 77,
+        "bit_index": null
+      },
+      "ITEM_SPICE": {
+        "value": 78,
+        "bit_index": null
+      },
+      "ITEM_SMUT": {
+        "value": 79,
+        "bit_index": null
+      },
+      "ITEM_DEVICE": {
+        "value": 80,
+        "bit_index": null
+      },
+      "ITEM_SPACECRAFT": {
+        "value": 81,
+        "bit_index": null
+      },
+      "ITEM_GRENADE": {
+        "value": 82,
+        "bit_index": null
+      },
+      "ITEM_LANDMINE": {
+        "value": 83,
+        "bit_index": null
+      },
+      "ITEM_GOVERNMENT": {
+        "value": 84,
+        "bit_index": null
+      },
+      "ITEM_DROID_CORPSE": {
+        "value": 85,
+        "bit_index": null
+      },
+      "ITEM_BOLT": {
+        "value": 86,
+        "bit_index": null
+      },
+      "ITEM_SCOPE": {
+        "value": 87,
+        "bit_index": null
+      },
+      "ITEM_FIGHTERCOMP": {
+        "value": 88,
+        "bit_index": null
+      },
+      "ITEM_MIDCOMP": {
+        "value": 89,
+        "bit_index": null
+      },
+      "ITEM_CAPITALCOMP": {
+        "value": 90,
+        "bit_index": null
+      },
+      "ITEM_CHEMICAL": {
+        "value": 91,
+        "bit_index": null
+      },
+      "ITEM_DISGUISE": {
+        "value": 92,
+        "bit_index": null
+      },
+      "ITEM_DIS_FABRIC": {
+        "value": 93,
+        "bit_index": null
+      },
+      "ITEM_HAIR": {
+        "value": 94,
+        "bit_index": null
+      },
+      "ITEM_STUNGRENADE": {
+        "value": 95,
+        "bit_index": null
+      },
+      "ITEM_CARGO": {
+        "value": 96,
+        "bit_index": null
+      },
+      "ITEM_TRACKINGDEVICE": {
+        "value": 97,
+        "bit_index": null
+      },
+      "ITEM_RESOURCE": {
+        "value": 98,
+        "bit_index": null
+      },
+      "ITEM_MATERIAL": {
+        "value": 99,
+        "bit_index": null
+      },
+      "ITEM_COMPOUND": {
+        "value": 100,
+        "bit_index": null
+      },
+      "ITEM_SPECIMEN": {
+        "value": 101,
+        "bit_index": null
+      },
+      "ITEM_SALVAGE": {
+        "value": 102,
+        "bit_index": null
+      },
+      "ITEMTYPE_MAX": {
+        "value": 103,
+        "bit_index": null
+      }
+    },
+    "apply_types": {
+      "APPLY_NONE": {
+        "value": 0,
+        "bit_index": null
+      },
+      "APPLY_STR": {
+        "value": 1,
+        "bit_index": null
+      },
+      "APPLY_DEX": {
+        "value": 2,
+        "bit_index": null
+      },
+      "APPLY_INT": {
+        "value": 3,
+        "bit_index": null
+      },
+      "APPLY_WIS": {
+        "value": 4,
+        "bit_index": null
+      },
+      "APPLY_CON": {
+        "value": 5,
+        "bit_index": null
+      },
+      "APPLY_SEX": {
+        "value": 6,
+        "bit_index": null
+      },
+      "APPLY_NULL": {
+        "value": 7,
+        "bit_index": null
+      },
+      "APPLY_LEVEL": {
+        "value": 8,
+        "bit_index": null
+      },
+      "APPLY_AGE": {
+        "value": 9,
+        "bit_index": null
+      },
+      "APPLY_HEIGHT": {
+        "value": 10,
+        "bit_index": null
+      },
+      "APPLY_WEIGHT": {
+        "value": 11,
+        "bit_index": null
+      },
+      "APPLY_MANA": {
+        "value": 12,
+        "bit_index": null
+      },
+      "APPLY_HIT": {
+        "value": 13,
+        "bit_index": null
+      },
+      "APPLY_MOVE": {
+        "value": 14,
+        "bit_index": null
+      },
+      "APPLY_GOLD": {
+        "value": 15,
+        "bit_index": null
+      },
+      "APPLY_EXP": {
+        "value": 16,
+        "bit_index": null
+      },
+      "APPLY_AC": {
+        "value": 17,
+        "bit_index": null
+      },
+      "APPLY_HITROLL": {
+        "value": 18,
+        "bit_index": null
+      },
+      "APPLY_DAMROLL": {
+        "value": 19,
+        "bit_index": null
+      },
+      "APPLY_SAVING_POISON": {
+        "value": 20,
+        "bit_index": null
+      },
+      "APPLY_SAVING_ROD": {
+        "value": 21,
+        "bit_index": null
+      },
+      "APPLY_SAVING_PARA": {
+        "value": 22,
+        "bit_index": null
+      },
+      "APPLY_SAVING_BREATH": {
+        "value": 23,
+        "bit_index": null
+      },
+      "APPLY_SAVING_SPELL": {
+        "value": 24,
+        "bit_index": null
+      },
+      "APPLY_CHA": {
+        "value": 25,
+        "bit_index": null
+      },
+      "APPLY_AFFECT": {
+        "value": 26,
+        "bit_index": null
+      },
+      "APPLY_RESISTANT": {
+        "value": 27,
+        "bit_index": null
+      },
+      "APPLY_IMMUNE": {
+        "value": 28,
+        "bit_index": null
+      },
+      "APPLY_SUSCEPTIBLE": {
+        "value": 29,
+        "bit_index": null
+      },
+      "APPLY_WEAPONSPELL": {
+        "value": 30,
+        "bit_index": null
+      },
+      "APPLY_LCK": {
+        "value": 31,
+        "bit_index": null
+      },
+      "APPLY_BACKSTAB": {
+        "value": 32,
+        "bit_index": null
+      },
+      "APPLY_PICK": {
+        "value": 33,
+        "bit_index": null
+      },
+      "APPLY_TRACK": {
+        "value": 34,
+        "bit_index": null
+      },
+      "APPLY_STEAL": {
+        "value": 35,
+        "bit_index": null
+      },
+      "APPLY_SNEAK": {
+        "value": 36,
+        "bit_index": null
+      },
+      "APPLY_HIDE": {
+        "value": 37,
+        "bit_index": null
+      },
+      "APPLY_PALM": {
+        "value": 38,
+        "bit_index": null
+      },
+      "APPLY_DETRAP": {
+        "value": 39,
+        "bit_index": null
+      },
+      "APPLY_DODGE": {
+        "value": 40,
+        "bit_index": null
+      },
+      "APPLY_PEEK": {
+        "value": 41,
+        "bit_index": null
+      },
+      "APPLY_SCAN": {
+        "value": 42,
+        "bit_index": null
+      },
+      "APPLY_GOUGE": {
+        "value": 43,
+        "bit_index": null
+      },
+      "APPLY_SEARCH": {
+        "value": 44,
+        "bit_index": null
+      },
+      "APPLY_MOUNT": {
+        "value": 45,
+        "bit_index": null
+      },
+      "APPLY_DISARM": {
+        "value": 46,
+        "bit_index": null
+      },
+      "APPLY_KICK": {
+        "value": 47,
+        "bit_index": null
+      },
+      "APPLY_PARRY": {
+        "value": 48,
+        "bit_index": null
+      },
+      "APPLY_BASH": {
+        "value": 49,
+        "bit_index": null
+      },
+      "APPLY_STUN": {
+        "value": 50,
+        "bit_index": null
+      },
+      "APPLY_PUNCH": {
+        "value": 51,
+        "bit_index": null
+      },
+      "APPLY_CLIMB": {
+        "value": 52,
+        "bit_index": null
+      },
+      "APPLY_GRIP": {
+        "value": 53,
+        "bit_index": null
+      },
+      "APPLY_SCRIBE": {
+        "value": 54,
+        "bit_index": null
+      },
+      "APPLY_BREW": {
+        "value": 55,
+        "bit_index": null
+      },
+      "APPLY_WEARSPELL": {
+        "value": 56,
+        "bit_index": null
+      },
+      "APPLY_REMOVESPELL": {
+        "value": 57,
+        "bit_index": null
+      },
+      "APPLY_EMOTION": {
+        "value": 58,
+        "bit_index": null
+      },
+      "APPLY_MENTALSTATE": {
+        "value": 59,
+        "bit_index": null
+      },
+      "APPLY_STRIPSN": {
+        "value": 60,
+        "bit_index": null
+      },
+      "APPLY_REMOVE": {
+        "value": 61,
+        "bit_index": null
+      },
+      "APPLY_DIG": {
+        "value": 62,
+        "bit_index": null
+      },
+      "APPLY_FULL": {
+        "value": 63,
+        "bit_index": null
+      },
+      "APPLY_THIRST": {
+        "value": 64,
+        "bit_index": null
+      },
+      "APPLY_DRUNK": {
+        "value": 65,
+        "bit_index": null
+      },
+      "APPLY_BLOOD": {
+        "value": 66,
+        "bit_index": null
+      },
+      "APPLY_SNIPE": {
+        "value": 67,
+        "bit_index": null
+      },
+      "MAX_APPLY_TYPE": {
+        "value": 68,
+        "bit_index": null
+      }
+    },
+    "wear_locations": {
+      "WEAR_NONE": {
+        "value": -1,
+        "bit_index": null
+      },
+      "WEAR_LIGHT": {
+        "value": 0,
+        "bit_index": null
+      },
+      "WEAR_FINGER_L": {
+        "value": 1,
+        "bit_index": null
+      },
+      "WEAR_FINGER_R": {
+        "value": 2,
+        "bit_index": null
+      },
+      "WEAR_NECK_1": {
+        "value": 3,
+        "bit_index": null
+      },
+      "WEAR_NECK_2": {
+        "value": 4,
+        "bit_index": null
+      },
+      "WEAR_BODY": {
+        "value": 5,
+        "bit_index": null
+      },
+      "WEAR_HEAD": {
+        "value": 6,
+        "bit_index": null
+      },
+      "WEAR_LEGS": {
+        "value": 7,
+        "bit_index": null
+      },
+      "WEAR_FEET": {
+        "value": 8,
+        "bit_index": null
+      },
+      "WEAR_HANDS": {
+        "value": 9,
+        "bit_index": null
+      },
+      "WEAR_ARMS": {
+        "value": 10,
+        "bit_index": null
+      },
+      "WEAR_SHIELD": {
+        "value": 11,
+        "bit_index": null
+      },
+      "WEAR_ABOUT": {
+        "value": 12,
+        "bit_index": null
+      },
+      "WEAR_WAIST": {
+        "value": 13,
+        "bit_index": null
+      },
+      "WEAR_WRIST_L": {
+        "value": 14,
+        "bit_index": null
+      },
+      "WEAR_WRIST_R": {
+        "value": 15,
+        "bit_index": null
+      },
+      "WEAR_WIELD": {
+        "value": 16,
+        "bit_index": null
+      },
+      "WEAR_HOLD": {
+        "value": 17,
+        "bit_index": null
+      },
+      "WEAR_DUAL_WIELD": {
+        "value": 18,
+        "bit_index": null
+      },
+      "WEAR_EARS": {
+        "value": 19,
+        "bit_index": null
+      },
+      "WEAR_EYES": {
+        "value": 20,
+        "bit_index": null
+      },
+      "WEAR_MISSILE_WIELD": {
+        "value": 21,
+        "bit_index": null
+      },
+      "WEAR_FLOATING": {
+        "value": 22,
+        "bit_index": null
+      },
+      "WEAR_OVER": {
+        "value": 23,
+        "bit_index": null
+      },
+      "WEAR_RESERVED": {
+        "value": 24,
+        "bit_index": null
+      },
+      "WEAR_DISGUISE": {
+        "value": 25,
+        "bit_index": null
+      },
+      "MAX_WEAR": {
+        "value": 26,
+        "bit_index": null
+      },
+      "WEAR_MAX": {
+        "value": 26,
+        "bit_index": null
+      }
+    },
+    "affected_by_types": {
+      "AFF_NONE": {
+        "value": -1,
+        "bit_index": null
+      },
+      "AFF_BLIND": {
+        "value": 0,
+        "bit_index": 0
+      },
+      "AFF_INVISIBLE": {
+        "value": 1,
+        "bit_index": 1
+      },
+      "AFF_DETECT_EVIL": {
+        "value": 2,
+        "bit_index": 2
+      },
+      "AFF_DETECT_INVIS": {
+        "value": 3,
+        "bit_index": 3
+      },
+      "AFF_DETECT_MAGIC": {
+        "value": 4,
+        "bit_index": 4
+      },
+      "AFF_DETECT_HIDDEN": {
+        "value": 5,
+        "bit_index": 5
+      },
+      "AFF_WEAKEN": {
+        "value": 6,
+        "bit_index": 6
+      },
+      "AFF_SANCTUARY": {
+        "value": 7,
+        "bit_index": 7
+      },
+      "AFF_FAERIE_FIRE": {
+        "value": 8,
+        "bit_index": 8
+      },
+      "AFF_INFRARED": {
+        "value": 9,
+        "bit_index": 9
+      },
+      "AFF_CURSE": {
+        "value": 10,
+        "bit_index": 10
+      },
+      "AFF_ENDURANCE": {
+        "value": 11,
+        "bit_index": 11
+      },
+      "AFF_POISON": {
+        "value": 12,
+        "bit_index": 12
+      },
+      "AFF_PROTECT": {
+        "value": 13,
+        "bit_index": 13
+      },
+      "AFF_PARALYSIS": {
+        "value": 14,
+        "bit_index": 14
+      },
+      "AFF_SNEAK": {
+        "value": 15,
+        "bit_index": 15
+      },
+      "AFF_HIDE": {
+        "value": 16,
+        "bit_index": 16
+      },
+      "AFF_SLEEP": {
+        "value": 17,
+        "bit_index": 17
+      },
+      "AFF_CHARM": {
+        "value": 18,
+        "bit_index": 18
+      },
+      "AFF_FLYING": {
+        "value": 19,
+        "bit_index": 19
+      },
+      "AFF_PASS_DOOR": {
+        "value": 20,
+        "bit_index": 20
+      },
+      "AFF_FLOATING": {
+        "value": 21,
+        "bit_index": 21
+      },
+      "AFF_TRUESIGHT": {
+        "value": 22,
+        "bit_index": 22
+      },
+      "AFF_DETECTTRAPS": {
+        "value": 23,
+        "bit_index": 23
+      },
+      "AFF_SCRYING": {
+        "value": 24,
+        "bit_index": 24
+      },
+      "AFF_FIRESHIELD": {
+        "value": 25,
+        "bit_index": 25
+      },
+      "AFF_SHOCKSHIELD": {
+        "value": 26,
+        "bit_index": 26
+      },
+      "AFF_BIND": {
+        "value": 27,
+        "bit_index": 27
+      },
+      "AFF_ICESHIELD": {
+        "value": 28,
+        "bit_index": 28
+      },
+      "AFF_POSSESS": {
+        "value": 29,
+        "bit_index": 29
+      },
+      "AFF_BERSERK": {
+        "value": 30,
+        "bit_index": 30
+      },
+      "AFF_AQUA_BREATH": {
+        "value": 31,
+        "bit_index": 31
+      },
+      "AFF_MAX": {
+        "value": 32,
+        "bit_index": null
+      }
+    },
+    "exit_flags": {
+      "EX_ISDOOR": {
+        "value": 1,
+        "bit_index": 0
+      },
+      "EX_CLOSED": {
+        "value": 2,
+        "bit_index": 1
+      },
+      "EX_LOCKED": {
+        "value": 4,
+        "bit_index": 2
+      },
+      "EX_SECRET": {
+        "value": 8,
+        "bit_index": 3
+      },
+      "EX_SWIM": {
+        "value": 16,
+        "bit_index": 4
+      },
+      "EX_PICKPROOF": {
+        "value": 32,
+        "bit_index": 5
+      },
+      "EX_FLY": {
+        "value": 64,
+        "bit_index": 6
+      },
+      "EX_CLIMB": {
+        "value": 128,
+        "bit_index": 7
+      },
+      "EX_DIG": {
+        "value": 256,
+        "bit_index": 8
+      },
+      "EX_RES1": {
+        "value": 512,
+        "bit_index": 9
+      },
+      "EX_NOPASSDOOR": {
+        "value": 1024,
+        "bit_index": 10
+      },
+      "EX_HIDDEN": {
+        "value": 2048,
+        "bit_index": 11
+      },
+      "EX_PASSAGE": {
+        "value": 4096,
+        "bit_index": 12
+      },
+      "EX_PORTAL": {
+        "value": 8192,
+        "bit_index": 13
+      },
+      "EX_RES2": {
+        "value": 16384,
+        "bit_index": 14
+      },
+      "EX_RES3": {
+        "value": 32768,
+        "bit_index": 15
+      },
+      "EX_xCLIMB": {
+        "value": 65536,
+        "bit_index": 16
+      },
+      "EX_xENTER": {
+        "value": 131072,
+        "bit_index": 17
+      },
+      "EX_xLEAVE": {
+        "value": 262144,
+        "bit_index": 18
+      },
+      "EX_xAUTO": {
+        "value": 524288,
+        "bit_index": 19
+      },
+      "EX_RES4": {
+        "value": 1048576,
+        "bit_index": 20
+      },
+      "EX_xSEARCHABLE": {
+        "value": 2097152,
+        "bit_index": 21
+      },
+      "EX_BASHED": {
+        "value": 4194304,
+        "bit_index": 22
+      },
+      "EX_BASHPROOF": {
+        "value": 8388608,
+        "bit_index": 23
+      },
+      "EX_NOMOB": {
+        "value": 16777216,
+        "bit_index": 24
+      },
+      "EX_WINDOW": {
+        "value": 33554432,
+        "bit_index": 25
+      },
+      "EX_xLOOK": {
+        "value": 67108864,
+        "bit_index": 26
+      },
+      "EX_WILDERNESS": {
+        "value": 134217728,
+        "bit_index": 27
+      }
+    },
+    "attack_types": {
+      "ATCK_BITE": {
+        "value": 1,
+        "bit_index": 0
+      },
+      "ATCK_CLAWS": {
+        "value": 2,
+        "bit_index": 1
+      },
+      "ATCK_TAIL": {
+        "value": 4,
+        "bit_index": 2
+      },
+      "ATCK_STING": {
+        "value": 8,
+        "bit_index": 3
+      },
+      "ATCK_PUNCH": {
+        "value": 16,
+        "bit_index": 4
+      },
+      "ATCK_KICK": {
+        "value": 32,
+        "bit_index": 5
+      },
+      "ATCK_TRIP": {
+        "value": 64,
+        "bit_index": 6
+      },
+      "ATCK_BASH": {
+        "value": 128,
+        "bit_index": 7
+      },
+      "ATCK_STUN": {
+        "value": 256,
+        "bit_index": 8
+      },
+      "ATCK_GOUGE": {
+        "value": 512,
+        "bit_index": 9
+      },
+      "ATCK_BACKSTAB": {
+        "value": 1024,
+        "bit_index": 10
+      },
+      "ATCK_FEED": {
+        "value": 2048,
+        "bit_index": 11
+      },
+      "ATCK_DRAIN": {
+        "value": 4096,
+        "bit_index": 12
+      },
+      "ATCK_FIREBREATH": {
+        "value": 8192,
+        "bit_index": 13
+      },
+      "ATCK_FROSTBREATH": {
+        "value": 16384,
+        "bit_index": 14
+      },
+      "ATCK_ACIDBREATH": {
+        "value": 32768,
+        "bit_index": 15
+      },
+      "ATCK_LIGHTNBREATH": {
+        "value": 65536,
+        "bit_index": 16
+      },
+      "ATCK_GASBREATH": {
+        "value": 131072,
+        "bit_index": 17
+      },
+      "ATCK_POISON": {
+        "value": 262144,
+        "bit_index": 18
+      },
+      "ATCK_NASTYPOISON": {
+        "value": 524288,
+        "bit_index": 19
+      },
+      "ATCK_GAZE": {
+        "value": 1048576,
+        "bit_index": 20
+      },
+      "ATCK_BLINDNESS": {
+        "value": 2097152,
+        "bit_index": 21
+      },
+      "ATCK_CAUSESERIOUS": {
+        "value": 4194304,
+        "bit_index": 22
+      },
+      "ATCK_EARTHQUAKE": {
+        "value": 8388608,
+        "bit_index": 23
+      },
+      "ATCK_CAUSECRITICAL": {
+        "value": 16777216,
+        "bit_index": 24
+      },
+      "ATCK_CURSE": {
+        "value": 33554432,
+        "bit_index": 25
+      },
+      "ATCK_FLAMESTRIKE": {
+        "value": 67108864,
+        "bit_index": 26
+      },
+      "ATCK_HARM": {
+        "value": 134217728,
+        "bit_index": 27
+      },
+      "ATCK_FIREBALL": {
+        "value": 268435456,
+        "bit_index": 28
+      },
+      "ATCK_COLORSPRAY": {
+        "value": 536870912,
+        "bit_index": 29
+      },
+      "ATCK_WEAKEN": {
+        "value": 1073741824,
+        "bit_index": 30
+      },
+      "ATCK_SPIRALBLAST": {
+        "value": 2147483648,
+        "bit_index": 31
+      }
+    },
+    "defense_types": {
+      "DFND_PARRY": {
+        "value": 1,
+        "bit_index": 0
+      },
+      "DFND_DODGE": {
+        "value": 2,
+        "bit_index": 1
+      },
+      "DFND_HEAL": {
+        "value": 4,
+        "bit_index": 2
+      },
+      "DFND_CURELIGHT": {
+        "value": 8,
+        "bit_index": 3
+      },
+      "DFND_CURESERIOUS": {
+        "value": 16,
+        "bit_index": 4
+      },
+      "DFND_CURECRITICAL": {
+        "value": 32,
+        "bit_index": 5
+      },
+      "DFND_DISPELMAGIC": {
+        "value": 64,
+        "bit_index": 6
+      },
+      "DFND_DISPELEVIL": {
+        "value": 128,
+        "bit_index": 7
+      },
+      "DFND_SANCTUARY": {
+        "value": 256,
+        "bit_index": 8
+      },
+      "DFND_FIRESHIELD": {
+        "value": 512,
+        "bit_index": 9
+      },
+      "DFND_SHOCKSHIELD": {
+        "value": 1024,
+        "bit_index": 10
+      },
+      "DFND_SHIELD": {
+        "value": 2048,
+        "bit_index": 11
+      },
+      "DFND_BLESS": {
+        "value": 4096,
+        "bit_index": 12
+      },
+      "DFND_STONESKIN": {
+        "value": 8192,
+        "bit_index": 13
+      },
+      "DFND_TELEPORT": {
+        "value": 16384,
+        "bit_index": 14
+      },
+      "DFND_MONSUM1": {
+        "value": 32768,
+        "bit_index": 15
+      },
+      "DFND_MONSUM2": {
+        "value": 65536,
+        "bit_index": 16
+      },
+      "DFND_MONSUM3": {
+        "value": 131072,
+        "bit_index": 17
+      },
+      "DFND_MONSUM4": {
+        "value": 262144,
+        "bit_index": 18
+      },
+      "DFND_DISARM": {
+        "value": 524288,
+        "bit_index": 19
+      },
+      "DFND_ICESHIELD": {
+        "value": 1048576,
+        "bit_index": 20
+      },
+      "DFND_GRIP": {
+        "value": 2097152,
+        "bit_index": 21
+      }
+    },
+    "condition_types": {
+      "COND_DRUNK": {
+        "value": 0,
+        "bit_index": null
+      },
+      "COND_FULL": {
+        "value": 1,
+        "bit_index": null
+      },
+      "COND_THIRST": {
+        "value": 2,
+        "bit_index": null
+      },
+      "COND_BLOODTHIRST": {
+        "value": 3,
+        "bit_index": null
+      },
+      "MAX_CONDS": {
+        "value": 4,
+        "bit_index": null
+      }
+    },
+    "connection_types": {
+      "CON_PLAYING": {
+        "value": 0,
+        "bit_index": null
+      },
+      "CON_GET_NAME": {
+        "value": 1,
+        "bit_index": null
+      },
+      "CON_GET_OLD_PASSWORD": {
+        "value": 2,
+        "bit_index": null
+      },
+      "CON_CONFIRM_NEW_NAME": {
+        "value": 3,
+        "bit_index": null
+      },
+      "CON_GET_NEW_PASSWORD": {
+        "value": 4,
+        "bit_index": null
+      },
+      "CON_CONFIRM_NEW_PASSWORD": {
+        "value": 5,
+        "bit_index": null
+      },
+      "CON_GET_NEW_SEX": {
+        "value": 6,
+        "bit_index": null
+      },
+      "CON_READ_MOTD": {
+        "value": 7,
+        "bit_index": null
+      },
+      "CON_GET_NEW_RACE": {
+        "value": 8,
+        "bit_index": null
+      },
+      "CON_GET_EMULATION": {
+        "value": 9,
+        "bit_index": null
+      },
+      "CON_EDITING": {
+        "value": 10,
+        "bit_index": null
+      },
+      "CON_GET_WANT_RIPANSI": {
+        "value": 11,
+        "bit_index": null
+      },
+      "CON_TITLE": {
+        "value": 12,
+        "bit_index": null
+      },
+      "CON_PRESS_ENTER": {
+        "value": 13,
+        "bit_index": null
+      },
+      "CON_WAIT_1": {
+        "value": 14,
+        "bit_index": null
+      },
+      "CON_WAIT_2": {
+        "value": 15,
+        "bit_index": null
+      },
+      "CON_WAIT_3": {
+        "value": 16,
+        "bit_index": null
+      },
+      "CON_ACCEPTED": {
+        "value": 17,
+        "bit_index": null
+      },
+      "CON_GET_PKILL": {
+        "value": 18,
+        "bit_index": null
+      },
+      "CON_READ_IMOTD": {
+        "value": 19,
+        "bit_index": null
+      },
+      "CON_GET_NEW_EMAIL": {
+        "value": 20,
+        "bit_index": null
+      },
+      "CON_GET_MSP": {
+        "value": 21,
+        "bit_index": null
+      },
+      "CON_GET_NEW_CLASS": {
+        "value": 22,
+        "bit_index": null
+      },
+      "CON_ROLL_STATS": {
+        "value": 23,
+        "bit_index": null
+      },
+      "CON_STATS_OK": {
+        "value": 24,
+        "bit_index": null
+      }
+    },
+    "sector_types": {
+      "SECT_INSIDE": {
+        "value": 0,
+        "bit_index": null
+      },
+      "SECT_CITY": {
+        "value": 1,
+        "bit_index": null
+      },
+      "SECT_SPACE": {
+        "value": 2,
+        "bit_index": null
+      },
+      "SECT_WORLDCITY": {
+        "value": 3,
+        "bit_index": null
+      },
+      "SECT_FIELD": {
+        "value": 4,
+        "bit_index": null
+      },
+      "SECT_INDUSTRIAL": {
+        "value": 5,
+        "bit_index": null
+      },
+      "SECT_FOREST": {
+        "value": 6,
+        "bit_index": null
+      },
+      "SECT_HILLS": {
+        "value": 7,
+        "bit_index": null
+      },
+      "SECT_MOUNTAIN": {
+        "value": 8,
+        "bit_index": null
+      },
+      "SECT_WATER_SWIM": {
+        "value": 9,
+        "bit_index": null
+      },
+      "SECT_WATER_NOSWIM": {
+        "value": 10,
+        "bit_index": null
+      },
+      "SECT_OCEAN": {
+        "value": 11,
+        "bit_index": null
+      },
+      "SECT_UNDERWATER": {
+        "value": 12,
+        "bit_index": null
+      },
+      "SECT_AIR": {
+        "value": 13,
+        "bit_index": null
+      },
+      "SECT_DESERT": {
+        "value": 14,
+        "bit_index": null
+      },
+      "SECT_WASTELAND": {
+        "value": 15,
+        "bit_index": null
+      },
+      "SECT_DUNNO": {
+        "value": 16,
+        "bit_index": null
+      },
+      "SECT_OCEANFLOOR": {
+        "value": 17,
+        "bit_index": null
+      },
+      "SECT_UNDERGROUND": {
+        "value": 18,
+        "bit_index": null
+      },
+      "SECT_FROZEN": {
+        "value": 19,
+        "bit_index": null
+      },
+      "SECT_SWAMP": {
+        "value": 20,
+        "bit_index": null
+      },
+      "SECT_JUNGLE": {
+        "value": 21,
+        "bit_index": null
+      },
+      "SECT_LAVA": {
+        "value": 22,
+        "bit_index": null
+      },
+      "SECT_MAX": {
+        "value": 23,
+        "bit_index": null
+      }
+    },
+    "prog_types": {
+      "ERROR_PROG": {
+        "value": -1,
+        "bit_index": null
+      },
+      "IN_FILE_PROG": {
+        "value": 0,
+        "bit_index": null
+      },
+      "ACT_PROG": {
+        "value": 1,
+        "bit_index": 0
+      },
+      "SPEECH_PROG": {
+        "value": 2,
+        "bit_index": 1
+      },
+      "RAND_PROG": {
+        "value": 4,
+        "bit_index": 2
+      },
+      "FIGHT_PROG": {
+        "value": 8,
+        "bit_index": 3
+      },
+      "RFIGHT_PROG": {
+        "value": 8,
+        "bit_index": 3
+      },
+      "DEATH_PROG": {
+        "value": 16,
+        "bit_index": 4
+      },
+      "RDEATH_PROG": {
+        "value": 16,
+        "bit_index": 4
+      },
+      "HITPRCNT_PROG": {
+        "value": 32,
+        "bit_index": 5
+      },
+      "ENTRY_PROG": {
+        "value": 64,
+        "bit_index": 6
+      },
+      "ENTER_PROG": {
+        "value": 64,
+        "bit_index": 6
+      },
+      "GREET_PROG": {
+        "value": 128,
+        "bit_index": 7
+      },
+      "RGREET_PROG": {
+        "value": 128,
+        "bit_index": 7
+      },
+      "OGREET_PROG": {
+        "value": 128,
+        "bit_index": 7
+      },
+      "ALL_GREET_PROG": {
+        "value": 256,
+        "bit_index": 8
+      },
+      "GIVE_PROG": {
+        "value": 512,
+        "bit_index": 9
+      },
+      "BRIBE_PROG": {
+        "value": 1024,
+        "bit_index": 10
+      },
+      "HOUR_PROG": {
+        "value": 2048,
+        "bit_index": 11
+      },
+      "TIME_PROG": {
+        "value": 4096,
+        "bit_index": 12
+      },
+      "WEAR_PROG": {
+        "value": 8192,
+        "bit_index": 13
+      },
+      "REMOVE_PROG": {
+        "value": 16384,
+        "bit_index": 14
+      },
+      "SAC_PROG": {
+        "value": 32768,
+        "bit_index": 15
+      },
+      "LOOK_PROG": {
+        "value": 65536,
+        "bit_index": 16
+      },
+      "EXA_PROG": {
+        "value": 131072,
+        "bit_index": 17
+      },
+      "ZAP_PROG": {
+        "value": 262144,
+        "bit_index": 18
+      },
+      "GET_PROG": {
+        "value": 524288,
+        "bit_index": 19
+      },
+      "DROP_PROG": {
+        "value": 1048576,
+        "bit_index": 20
+      },
+      "DAMAGE_PROG": {
+        "value": 2097152,
+        "bit_index": 21
+      },
+      "REPAIR_PROG": {
+        "value": 4194304,
+        "bit_index": 22
+      },
+      "RANDIW_PROG": {
+        "value": 8388608,
+        "bit_index": 23
+      },
+      "SPEECHIW_PROG": {
+        "value": 16777216,
+        "bit_index": 24
+      },
+      "PULL_PROG": {
+        "value": 33554432,
+        "bit_index": 25
+      },
+      "PUSH_PROG": {
+        "value": 67108864,
+        "bit_index": 26
+      },
+      "SLEEP_PROG": {
+        "value": 134217728,
+        "bit_index": 27
+      },
+      "REST_PROG": {
+        "value": 268435456,
+        "bit_index": 28
+      },
+      "LEAVE_PROG": {
+        "value": 536870912,
+        "bit_index": 29
+      },
+      "SCRIPT_PROG": {
+        "value": 1073741824,
+        "bit_index": 30
+      },
+      "USE_PROG": {
+        "value": 2147483648,
+        "bit_index": 31
+      }
+    },
+    "npc_race": {
+      "Human": {
+        "value": 0,
+        "bit_index": null
+      },
+      "Wookiee": {
+        "value": 1,
+        "bit_index": null
+      },
+      "Twi'lek": {
+        "value": 2,
+        "bit_index": null
+      },
+      "Rodian": {
+        "value": 3,
+        "bit_index": null
+      },
+      "Hutt": {
+        "value": 4,
+        "bit_index": null
+      },
+      "Mon Calamari": {
+        "value": 5,
+        "bit_index": null
+      },
+      "Shistavanen": {
+        "value": 6,
+        "bit_index": null
+      },
+      "Gamorrean": {
+        "value": 7,
+        "bit_index": null
+      },
+      "Jawa": {
+        "value": 8,
+        "bit_index": null
+      },
+      "Adarian": {
+        "value": 9,
+        "bit_index": null
+      },
+      "Ewok": {
+        "value": 10,
+        "bit_index": null
+      },
+      "Verpine": {
+        "value": 11,
+        "bit_index": null
+      },
+      "Defel": {
+        "value": 12,
+        "bit_index": null
+      },
+      "Trandoshan": {
+        "value": 13,
+        "bit_index": null
+      },
+      "Chadra-Fan": {
+        "value": 14,
+        "bit_index": null
+      },
+      "Quarren": {
+        "value": 15,
+        "bit_index": null
+      },
+      "Sullustan": {
+        "value": 16,
+        "bit_index": null
+      },
+      "Falleen": {
+        "value": 17,
+        "bit_index": null
+      },
+      "Ithorian": {
+        "value": 18,
+        "bit_index": null
+      },
+      "Devaronian": {
+        "value": 19,
+        "bit_index": null
+      },
+      "Gotal": {
+        "value": 20,
+        "bit_index": null
+      },
+      "Droid": {
+        "value": 21,
+        "bit_index": null
+      },
+      "Firrerreo": {
+        "value": 22,
+        "bit_index": null
+      },
+      "Barabel": {
+        "value": 23,
+        "bit_index": null
+      },
+      "Bothan": {
+        "value": 24,
+        "bit_index": null
+      },
+      "Togorian": {
+        "value": 25,
+        "bit_index": null
+      },
+      "Dug": {
+        "value": 26,
+        "bit_index": null
+      },
+      "Kubaz": {
+        "value": 27,
+        "bit_index": null
+      },
+      "Selonian": {
+        "value": 28,
+        "bit_index": null
+      },
+      "Gran": {
+        "value": 29,
+        "bit_index": null
+      },
+      "Yevetha": {
+        "value": 30,
+        "bit_index": null
+      },
+      "Gand": {
+        "value": 31,
+        "bit_index": null
+      },
+      "Duros": {
+        "value": 32,
+        "bit_index": null
+      },
+      "Coynite": {
+        "value": 33,
+        "bit_index": null
+      },
+      "Protocol Droid": {
+        "value": 34,
+        "bit_index": null
+      },
+      "Protocal Droid": {
+        "value": 34,
+        "bit_index": null
+      },
+      "Assassin Droid": {
+        "value": 35,
+        "bit_index": null
+      },
+      "Gladiator Droid": {
+        "value": 36,
+        "bit_index": null
+      },
+      "Astromech": {
+        "value": 37,
+        "bit_index": null
+      },
+      "Interrogation Droid": {
+        "value": 38,
+        "bit_index": null
+      },
+      "God": {
+        "value": 39,
+        "bit_index": null
+      },
+      "Noghri": {
+        "value": 40,
+        "bit_index": null
+      },
+      "Saurin": {
+        "value": 41,
+        "bit_index": null
+      },
+      "Snivvian": {
+        "value": 42,
+        "bit_index": null
+      },
+      "Gand-NPC": {
+        "value": 43,
+        "bit_index": null
+      },
+      "Gungan": {
+        "value": 44,
+        "bit_index": null
+      },
+      "Weequay": {
+        "value": 45,
+        "bit_index": null
+      },
+      "Bith": {
+        "value": 46,
+        "bit_index": null
+      },
+      "Ortolan": {
+        "value": 47,
+        "bit_index": null
+      },
+      "Snit": {
+        "value": 48,
+        "bit_index": null
+      },
+      "Cerean": {
+        "value": 49,
+        "bit_index": null
+      },
+      "Ugnaught": {
+        "value": 50,
+        "bit_index": null
+      },
+      "Taun Taun": {
+        "value": 51,
+        "bit_index": null
+      },
+      "Bantha": {
+        "value": 52,
+        "bit_index": null
+      },
+      "Tusken": {
+        "value": 53,
+        "bit_index": null
+      },
+      "Gherkin": {
+        "value": 54,
+        "bit_index": null
+      },
+      "Zabrak": {
+        "value": 55,
+        "bit_index": null
+      },
+      "Dewback": {
+        "value": 56,
+        "bit_index": null
+      },
+      "Rancor": {
+        "value": 57,
+        "bit_index": null
+      },
+      "Ronto": {
+        "value": 58,
+        "bit_index": null
+      },
+      "Noghri-NPC": {
+        "value": 59,
+        "bit_index": null
+      }
+    }
+  }
+}

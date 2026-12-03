@@ -35,9 +35,9 @@ Rockets     0
 Maxrockets  0
 Torpedos     0
 Maxtorpedos  0
-Lastdoc      222
-Firstroom    225
-Lastroom     226
+Lastdoc      10252
+Firstroom    399901
+Lastroom     399902
 Shield       0
 Maxshield    0
 Hull         1000
@@ -51,19 +51,18 @@ Sensor       0
 Astro_array  0
 Realspeed    0
 Type         2
-Cockpit      226
-Coseat       226
-Pilotseat    226
-Gunseat      226
-Navseat      226
+Cockpit      399902
+Coseat       399902
+Pilotseat    399902
+Gunseat      399902
+Navseat      399902
 Engineroom   0
-Entrance     225
+Entrance     399901
 Shipstate    0
 Missilestate 0
 Energy       1000
 Manuever     0
 Alarm        0
-UpgradeBlock 0
 Ions         0
 Maxcargo     0
 Cargo0         0
@@ -76,8 +75,11 @@ Cargo6         0
 Cargo7         0
 Cargo8         0
 Cargo9         0
-CaughtSmug     0
 Dockingports   0
 Guard   0
 Home         corperate~
+ShipID       3999
+Templatestring 2] 2)20:8~
 End
+
+#END

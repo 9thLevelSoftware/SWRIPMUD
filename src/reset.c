@@ -1120,12 +1120,13 @@ void do_reset( CHAR_DATA *ch, char *argument )
     &&   (!ch->in_room || pArea != ch->in_room->area) )
     {
       AREA_DATA *tmp;
+      GameContext *ctx = resolve_game_context(ch->game);
       
-      for ( tmp = first_build; tmp; tmp = tmp->next )
+      for ( tmp = ctx->first_build; tmp; tmp = tmp->next )
         if ( tmp == pArea )
           break;
       if ( !tmp )
-        for ( tmp = first_area; tmp; tmp = tmp->next )
+        for ( tmp = ctx->first_area; tmp; tmp = tmp->next )
           if ( tmp == pArea )
             break;
       if ( !tmp )
@@ -1151,7 +1152,7 @@ void do_reset( CHAR_DATA *ch, char *argument )
       std::string fname;
       
       fname = str_printf("%s.are", capitalize(arg).c_str());
-      for ( pArea = first_build; pArea; pArea = pArea->next )
+      for ( pArea = resolve_game_context(ch->game)->first_build; pArea; pArea = pArea->next )
         if ( !str_cmp(fname, pArea->filename) )
         {
           argstr = parg;
@@ -1204,10 +1205,10 @@ void do_rreset( CHAR_DATA *ch, char *argument )
     }
     if ( pRoom != ch->in_room )
     {
-      extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
+      GameContext *ctx = resolve_game_context(ch->game);
       ROOM_INDEX_DATA *tmp = NULL;
       for ( int iHash = 0; iHash < MAX_KEY_HASH && !tmp; iHash++ )
-        for ( ROOM_INDEX_DATA *r = room_index_hash[iHash]; r; r = r->next )
+        for ( ROOM_INDEX_DATA *r = ctx->room_index_hash[iHash]; r; r = r->next )
           if ( r == pRoom )
           {
             tmp = r;
@@ -1326,11 +1327,11 @@ void instaroom( AREA_DATA *pArea, ROOM_INDEX_DATA *pRoom, bool dodoors )
     {
       int state = 0;
     
-      if ( !IS_SET( pexit->exit_info, EX_ISDOOR ) )
+      if ( !BV_IS_SET( pexit->exit_info, EXFLAG_ISDOOR ) )
         continue;
-      if ( IS_SET( pexit->exit_info, EX_CLOSED ) )
+      if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
       {
-        if ( IS_SET( pexit->exit_info, EX_LOCKED ) )
+        if ( BV_IS_SET( pexit->exit_info, EXFLAG_LOCKED ) )
           state = 2;
         else
           state = 1;
@@ -1483,7 +1484,7 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
   EXIT_DATA *pexit;
   OBJ_DATA *to_obj = NULL;
   int level = 0;
-  int *plc = NULL;
+  EXIT_DATA *door_exit = NULL;
   FLAG_SET *fsplc = NULL;
     
   if ( !pArea )
@@ -1761,7 +1762,7 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
               break;
             
             case 'B':
-              plc = NULL;
+              door_exit = NULL;
               fsplc = NULL;
               switch(pReset->arg2 & BIT_RESET_TYPE_MASK)
               {
@@ -1779,10 +1780,10 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
                                 >> BIT_RESET_DOOR_THRESHOLD;
                         if ( !(pexit = get_exit(pRoomIndex, doornum)) )
                         {
-                            plc = NULL;
+                            door_exit = NULL;
                             break;
                         }
-                        plc = &pexit->exit_info;
+                        door_exit = pexit;
                     }
                     break;
                   case BIT_RESET_ROOM:
@@ -1793,7 +1794,7 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
                             continue;
                         }
                         fsplc = &pRoomIndex->room_flags;
-                        plc = NULL;                        
+                        door_exit = NULL;                        
                         break;
                   case BIT_RESET_OBJECT:
                     if ( pReset->arg1 > 0 )
@@ -1816,13 +1817,13 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
                         to_obj = obj;
                     }
                     fsplc = &to_obj->objflags;
-                    plc = NULL;
+                    door_exit = NULL;
                     break;
                   case BIT_RESET_MOBILE:
                       if ( !mob )
                         continue;
                       fsplc = &mob->affected_by;
-                      plc = NULL;
+                      door_exit = NULL;
                       break;
                   default:
                       bug( "%s: Reset_area: 'B': bad options %d.", pArea->filename, pReset->arg2 );
@@ -1845,15 +1846,21 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
                       BV_REMOVE_BIT(*fsplc, pReset->arg3);
                   fsplc = NULL;
               }
-              else if (plc)
+              else if (door_exit)
               {
-                  if ( IS_SET(pReset->arg2, BIT_RESET_SET) )
-                      SET_BIT(*plc, pReset->arg3);
-                  else if ( IS_SET(pReset->arg2, BIT_RESET_TOGGLE) )
-                      TOGGLE_BIT(*plc, pReset->arg3);
-                  else
-                      REMOVE_BIT(*plc, pReset->arg3);
-                  plc = NULL;
+                  const uint32_t mask = static_cast<uint32_t>(pReset->arg3);
+                  for (int bit = 0; bit < 32; ++bit)
+                  {
+                      if ((mask & (1U << bit)) == 0)
+                          continue;
+                      if ( IS_SET(pReset->arg2, BIT_RESET_SET) )
+                          BV_SET_BIT(door_exit->exit_info, bit);
+                      else if ( IS_SET(pReset->arg2, BIT_RESET_TOGGLE) )
+                          BV_TOGGLE_BIT(door_exit->exit_info, bit);
+                      else
+                          BV_REMOVE_BIT(door_exit->exit_info, bit);
+                  }
+                  door_exit = NULL;
               }
               break;
             
@@ -1869,20 +1876,20 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
               switch( pReset->arg3 )
               {
               case 0:
-                    REMOVE_BIT(pexit->exit_info, EX_CLOSED);
-                    REMOVE_BIT(pexit->exit_info, EX_LOCKED);
+                    BV_REMOVE_BIT(pexit->exit_info, EXFLAG_CLOSED);
+                    BV_REMOVE_BIT(pexit->exit_info, EXFLAG_LOCKED);
                     break;
                 case 1:
-                    SET_BIT(   pexit->exit_info, EX_CLOSED);
-                    REMOVE_BIT(pexit->exit_info, EX_LOCKED);
-                    if ( IS_SET(pexit->exit_info, EX_xSEARCHABLE) )
-                      SET_BIT( pexit->exit_info, EX_SECRET);
+                    BV_SET_BIT(   pexit->exit_info, EXFLAG_CLOSED);
+                    BV_REMOVE_BIT(pexit->exit_info, EXFLAG_LOCKED);
+                    if ( BV_IS_SET(pexit->exit_info, EXFLAG_xSEARCHABLE) )
+                      BV_SET_BIT( pexit->exit_info, EXFLAG_SECRET);
                   break;
                 case 2:
-                    SET_BIT(   pexit->exit_info, EX_CLOSED);
-                    SET_BIT(   pexit->exit_info, EX_LOCKED);
-                    if ( IS_SET(pexit->exit_info, EX_xSEARCHABLE) )
-                      SET_BIT( pexit->exit_info, EX_SECRET);
+                    BV_SET_BIT(   pexit->exit_info, EXFLAG_CLOSED);
+                    BV_SET_BIT(   pexit->exit_info, EXFLAG_LOCKED);
+                    if ( BV_IS_SET(pexit->exit_info, EXFLAG_xSEARCHABLE) )
+                      BV_SET_BIT( pexit->exit_info, EXFLAG_SECRET);
                   break;
               }
               break;
@@ -2297,14 +2304,26 @@ RESET_DATA *place_reset( AREA_DATA *tarea, char letter, int extra, int arg1, int
     }
 
     letter = UPPER(letter);
-    if ( !letter || !strchr("DROMGEPTH", letter) )
+    if ( !letter || !strchr("DROMGEPTHB", letter) )
     {
 	bug("place_reset: Bad reset type %c", letter);
 	return NULL;
     }
     pReset = make_area_reset(tarea, letter, extra, arg1, arg2, arg3);
-    if ( letter == 'M' )
-	tarea->last_mob_reset = pReset;
+    switch( letter )
+    {
+	case 'M':  tarea->last_mob_reset = pReset;	break;
+	case 'H':
+	    if ( arg1 > 0 )
+		break;
+	    [[fallthrough]];
+	case 'E':  case 'G':  case 'P':
+	case 'O':  tarea->last_obj_reset = pReset;	break;
+	case 'T':
+	    if ( IS_SET( extra, TRAP_OBJ ) && arg1 == 0 )
+		tarea->last_obj_reset = pReset;
+	    break;
+    }
 
     if ( tarea->first_reset )
     {
@@ -2323,6 +2342,92 @@ RESET_DATA *place_reset( AREA_DATA *tarea, char letter, int extra, int arg1, int
 		else
 		    LINK( pReset, tarea->first_reset, tarea->last_reset, next, prev );
 		return pReset;
+	    case 'B':
+		switch ( arg2 & BIT_RESET_TYPE_MASK )
+		{
+		    case BIT_RESET_DOOR:
+		    case BIT_RESET_ROOM:
+		    {
+			RESET_DATA *insert_before = NULL;
+			for ( tmp = tarea->last_reset; tmp; tmp = tmp->prev )
+			{
+			    const int tmp_type = tmp->arg2 & BIT_RESET_TYPE_MASK;
+			    if ( tmp->command == 'B' && (tmp_type == BIT_RESET_DOOR || tmp_type == BIT_RESET_ROOM) )
+			    {
+				if ( tmp->arg1 <= arg1 )
+				{
+				    insert_before = tmp->next;
+				    break;
+				}
+				insert_before = tmp;
+			    }
+			}
+			if ( insert_before )
+			    INSERT( pReset, insert_before, tarea->first_reset, next, prev );
+			else
+			    LINK( pReset, tarea->first_reset, tarea->last_reset, next, prev );
+			return pReset;
+		    }
+		    case BIT_RESET_MOBILE:
+			tmp = tarea->last_mob_reset;
+			if ( !tmp && arg1 > 0 )
+			{
+			    for ( tmp = tarea->last_reset; tmp; tmp = tmp->prev )
+				if ( tmp->command == 'M' && tmp->arg1 == arg1 )
+				    break;
+			}
+			if ( tmp )
+			{
+			    for ( tmp = tmp->next; tmp; tmp = tmp->next )
+			    {
+				if ( tmp->command != 'E' && tmp->command != 'G'
+				&&   !(tmp->command == 'B' && (tmp->arg2 & BIT_RESET_TYPE_MASK) == BIT_RESET_MOBILE) )
+				    break;
+			    }
+			    if ( tmp )
+				INSERT( pReset, tmp, tarea->first_reset, next, prev );
+			    else
+				LINK( pReset, tarea->first_reset, tarea->last_reset, next, prev );
+			    return pReset;
+			}
+			break;
+		    case BIT_RESET_OBJECT:
+			if ( arg1 == 0 && (tmp = tarea->last_obj_reset) != NULL )
+			{
+			    for ( tmp = tmp->next; tmp; tmp = tmp->next )
+			    {
+				if ( tmp->command != 'P' && tmp->command != 'H' && tmp->command != 'T'
+				&&   !(tmp->command == 'B' && (tmp->arg2 & BIT_RESET_TYPE_MASK) == BIT_RESET_OBJECT) )
+				    break;
+			    }
+			    if ( tmp )
+				INSERT( pReset, tmp, tarea->first_reset, next, prev );
+			    else
+				LINK( pReset, tarea->first_reset, tarea->last_reset, next, prev );
+			    return pReset;
+			}
+			for ( tmp = tarea->last_reset; tmp; tmp = tmp->prev )
+			{
+			    if ( (tmp->command == 'O' || tmp->command == 'G'
+			    ||    tmp->command == 'E' || tmp->command == 'P')
+			    &&   (arg1 == 0 || tmp->arg1 == arg1) )
+			    {
+				for ( tmp = tmp->next; tmp; tmp = tmp->next )
+				{
+				    if ( tmp->command != 'P' && tmp->command != 'H' && tmp->command != 'T'
+				    &&   !(tmp->command == 'B' && (tmp->arg2 & BIT_RESET_TYPE_MASK) == BIT_RESET_OBJECT) )
+					break;
+				}
+				if ( tmp )
+				    INSERT( pReset, tmp, tarea->first_reset, next, prev );
+				else
+				    LINK( pReset, tarea->first_reset, tarea->last_reset, next, prev );
+				return pReset;
+			    }
+			}
+			break;
+		}
+		break;
 	    case 'M':	case 'O':
 		/* find last reset of same type */
 		for ( tmp = tarea->last_reset; tmp; tmp = tmp->prev )
@@ -2346,20 +2451,22 @@ RESET_DATA *place_reset( AREA_DATA *tarea, char letter, int extra, int arg1, int
 			    }
 		    break;
 			}
-		/* skip over E or G for that mob */
+		/* skip over E, G, or B(mobile) for that mob */
 		if ( tmp2 && letter == 'M' )
 		{
 		    for ( ; tmp2; tmp2 = tmp2->next )
-			if ( tmp2->command != 'E' && tmp2->command != 'G' )
+			if ( tmp2->command != 'E' && tmp2->command != 'G'
+			&&   !(tmp2->command == 'B' && (tmp2->arg2 & BIT_RESET_TYPE_MASK) == BIT_RESET_MOBILE) )
 			    break;
 		}
 		else
-		/* skip over P, T or H for that obj */
+		/* skip over P, T, H, or B(object) for that obj */
 		if ( tmp2 && letter == 'O' )
 		{
 		    for ( ; tmp2; tmp2 = tmp2->next )
 			if ( tmp2->command != 'P' && tmp2->command != 'T'
-			&&   tmp2->command != 'H' )
+			&&   tmp2->command != 'H'
+			&&   !(tmp2->command == 'B' && (tmp2->arg2 & BIT_RESET_TYPE_MASK) == BIT_RESET_OBJECT) )
 			    break;
 		}
 		if ( tmp2 )

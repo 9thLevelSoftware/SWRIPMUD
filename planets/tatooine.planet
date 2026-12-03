@@ -3,6 +3,9 @@ Name         Tatooine~
 Filename     tatooine.planet~
 Spaceobject  Tatooine~
 Area         mosespa.are~
+BaseValue    20000
+Flags        0
+PopSupport   0.0
 End
 
 #END

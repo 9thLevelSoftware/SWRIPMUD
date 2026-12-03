@@ -100,13 +100,6 @@ static CraftExpr craft_const( int v )
     return e;
 }
 
-static CraftExpr craft_skill()
-{
-    CraftExpr e;
-    e.op = "skill";
-    return e;
-}
-
 static int craft_skill_level( CHAR_DATA *ch, int gsn )
 {
     if ( !ch )
@@ -115,7 +108,8 @@ static int craft_skill_level( CHAR_DATA *ch, int gsn )
     if ( IS_NPC(ch) )
         return ch->top_level;
 
-    if ( !ch->pcdata || gsn < 0 || gsn >= top_sn || gsn >= MAX_SKILL )
+    GameContext *ctx = resolve_game_context(ch->game);
+    if ( !ch->pcdata || gsn < 0 || gsn >= ctx->top_sn || gsn >= MAX_SKILL )
         return 0;
 
     return ch->pcdata->learned[gsn];
@@ -132,20 +126,16 @@ static bool craft_knows_recipe( CHAR_DATA *ch, const CraftRecipe *recipe )
     if ( IS_NPC(ch) )
         return true;
 
+    GameContext *ctx = resolve_game_context(ch->game);
     return ch->pcdata && ( recipe->gsn == -1 ||
-        ( recipe->gsn >= 0 && recipe->gsn < top_sn && recipe->gsn < MAX_SKILL
+        ( recipe->gsn >= 0 && recipe->gsn < ctx->top_sn && recipe->gsn < MAX_SKILL
           && ch->pcdata->learned[recipe->gsn] > 0 ) );
-}
-
-static void craft_learn_failure( CHAR_DATA *ch, int gsn )
-{
-    if ( gsn >= 0 && gsn < top_sn && gsn < MAX_SKILL && skill_table[gsn] )
-        learn_from_failure( ch, gsn );
 }
 
 static void craft_learn_success( CHAR_DATA *ch, int gsn )
 {
-    if ( gsn >= 0 && gsn < top_sn && gsn < MAX_SKILL && skill_table[gsn] )
+    GameContext *ctx = resolve_game_context(ch ? ch->game : nullptr);
+    if ( gsn >= 0 && gsn < ctx->top_sn && gsn < MAX_SKILL && ctx->skill_table[gsn] )
         learn_from_success( ch, gsn );
 }
 
@@ -524,10 +514,11 @@ static int craft_item_type_from_name( const std::string &name )
 
 static const char *craft_gsn_name( int gsn )
 {
-    if ( gsn < 0 || gsn >= top_sn || gsn >= MAX_SKILL || !skill_table[gsn] || !skill_table[gsn]->name )
+    GameContext *ctx = GameContext::current();
+    if ( gsn < 0 || gsn >= ctx->top_sn || gsn >= MAX_SKILL || !ctx->skill_table[gsn] || !ctx->skill_table[gsn]->name )
         return "none";
 
-    return skill_table[gsn]->name;
+    return ctx->skill_table[gsn]->name;
 }
 
 static int craft_gsn_from_name( const std::string &name )
@@ -677,6 +668,8 @@ static const char *read_craft_keyword( FILE *fp )
 
 static bool load_one_craft_recipe( FILE *fp, CraftRecipe &recipe )
 {
+    bool malformed = false;
+
     for ( ;; )
     {
         const char *word = read_craft_keyword( fp );
@@ -688,7 +681,14 @@ static bool load_one_craft_recipe( FILE *fp, CraftRecipe &recipe )
         }
 
         if ( !str_cmp( word, "End" ) )
+        {
+            if ( malformed )
+            {
+                recipe.disabled = true;
+                bug( "%s: disabling recipe '%s' due to malformed field(s)", __func__, recipe.name.c_str() );
+            }
             return true;
+        }
 
         if ( !str_cmp( word, "Name" ) )
             recipe.name = fread_std_string( fp );
@@ -696,15 +696,36 @@ static bool load_one_craft_recipe( FILE *fp, CraftRecipe &recipe )
             recipe.display_name = fread_std_string( fp );
         else if ( !str_cmp( word, "Gsn" ) )
         {
-            recipe.gsn = craft_gsn_from_name( fread_std_string( fp ) );
-            if ( recipe.gsn < 0 || recipe.gsn >= top_sn || recipe.gsn >= MAX_SKILL )
+            std::string gsn_name = fread_std_string( fp );
+            if ( !str_cmp( gsn_name, "none" ) )
+            {
                 recipe.gsn = -1;
+            }
+            else
+            {
+                int gsn = craft_gsn_from_name( gsn_name );
+                GameContext *ctx = GameContext::current();
+                if ( gsn < 0 || gsn >= ctx->top_sn || gsn >= MAX_SKILL )
+                {
+                    bug( "%s: invalid Gsn '%s' in recipe '%s'", __func__, gsn_name.c_str(), recipe.name.c_str() );
+                    recipe.gsn = -1;
+                    malformed = true;
+                }
+                else
+                {
+                    recipe.gsn = gsn;
+                }
+            }
         }
         else if ( !str_cmp( word, "RoomReq" ) )
         {
             std::string text = fread_std_string( fp );
             if ( !craft_room_req_from_name( text, recipe.room_req ) )
+            {
+                bug( "%s: invalid RoomReq '%s' in recipe '%s'", __func__, text.c_str(), recipe.name.c_str() );
                 recipe.room_req = CraftRoomRequirement::None;
+                malformed = true;
+            }
         }
         else if ( !str_cmp( word, "Timer" ) )
             recipe.timer_ticks = fread_number( fp );
@@ -714,31 +735,49 @@ static bool load_one_craft_recipe( FILE *fp, CraftRecipe &recipe )
         {
             std::string text = fread_std_string( fp );
             if ( !craft_output_mode_from_name( text, recipe.output_mode ) )
+            {
+                bug( "%s: invalid OutputMode '%s' in recipe '%s'", __func__, text.c_str(), recipe.name.c_str() );
                 recipe.output_mode = CraftOutputMode::CreateFromPrototype;
+                malformed = true;
+            }
         }
         else if ( !str_cmp( word, "ResultVnum" ) )
             recipe.result_vnum = fread_number( fp );
         else if ( !str_cmp( word, "ResultItemType" ) )
         {
-            int type = craft_item_type_from_name( fread_std_string( fp ) );
+            std::string type_text = fread_std_string( fp );
+            int type = craft_item_type_from_name( type_text );
             if ( type < 0 )
             {
-                bug( "%s: invalid item type in recipe '%s'", __func__, recipe.name.c_str() );
-                type = ITEM_TRASH; // or ITEM_NONE if you have it
+                bug( "%s: invalid ResultItemType '%s' in recipe '%s'", __func__, type_text.c_str(), recipe.name.c_str() );
+                type = ITEM_TRASH;
+                malformed = true;
             }
             recipe.result_item_type = type;
         }
         else if ( !str_cmp( word, "AllowCustomName" ) )
         {
+            std::string text = fread_std_string( fp );
             bool b = false;
-            if ( craft_bool_from_string( fread_std_string( fp ), b ) )
+            if ( craft_bool_from_string( text, b ) )
                 recipe.allow_custom_name = b;
+            else
+            {
+                bug( "%s: invalid AllowCustomName '%s' in recipe '%s'", __func__, text.c_str(), recipe.name.c_str() );
+                malformed = true;
+            }
         }
         else if ( !str_cmp( word, "RequiresExtraArg" ) )
         {
+            std::string text = fread_std_string( fp );
             bool b = false;
-            if ( craft_bool_from_string( fread_std_string( fp ), b ) )
+            if ( craft_bool_from_string( text, b ) )
                 recipe.requires_extra_arg = b;
+            else
+            {
+                bug( "%s: invalid RequiresExtraArg '%s' in recipe '%s'", __func__, text.c_str(), recipe.name.c_str() );
+                malformed = true;
+            }
         }
         else if ( !str_cmp( word, "ExtraArgName" ) )
             recipe.extra_arg_name = fread_std_string( fp );
@@ -772,6 +811,7 @@ static bool load_one_craft_recipe( FILE *fp, CraftRecipe &recipe )
                 bug( "%s: invalid slot item type '%s' in recipe '%s'",
                     __func__, item_type_name.c_str(), recipe.name.c_str() );
                 type = ITEM_TRASH;
+                malformed = true;
             }
             slot.item_type = type;          
             slot.min_count = fread_number( fp );
@@ -780,10 +820,21 @@ static bool load_one_craft_recipe( FILE *fp, CraftRecipe &recipe )
             consume_text = fread_std_string( fp );
             base_text = fread_std_string( fp );
             
-            if ( craft_consume_mode_from_name( consume_text, slot.consume_mode ) == false )
+            if ( !craft_consume_mode_from_name( consume_text, slot.consume_mode ) )
+            {
+                bug( "%s: invalid consume mode '%s' in slot '%s' of recipe '%s'",
+                    __func__, consume_text.c_str(), slot.name.c_str(), recipe.name.c_str() );
                 slot.consume_mode = CraftConsumeMode::Consume;
+                malformed = true;
+            }
             if ( craft_bool_from_string( base_text, b ) )
                 slot.may_be_base_material = b;
+            else
+            {
+                bug( "%s: invalid base flag '%s' in slot '%s' of recipe '%s'",
+                    __func__, base_text.c_str(), slot.name.c_str(), recipe.name.c_str() );
+                malformed = true;
+            }
 
             recipe.slots.push_back( slot );
         }
@@ -816,18 +867,36 @@ static bool load_one_craft_recipe( FILE *fp, CraftRecipe &recipe )
             temp = fread_std_string( fp );
             if ( craft_bool_from_string( temp, b ) )
                 dv.use_clamp = b;
+            else
+            {
+                bug( "%s: invalid DerivedVar use_clamp '%s' in recipe '%s'",
+                    __func__, temp.c_str(), recipe.name.c_str() );
+                malformed = true;
+            }
 
             dv.clamp_min = fread_number( fp );
 
             temp = fread_std_string( fp );
             if ( craft_bool_from_string( temp, b ) )
                 dv.clamp_max_from_skill_mult = b;
+            else
+            {
+                bug( "%s: invalid DerivedVar clamp_max_from_skill_mult '%s' in recipe '%s'",
+                    __func__, temp.c_str(), recipe.name.c_str() );
+                malformed = true;
+            }
 
             dv.clamp_max_skill_mult = fread_number( fp );
 
             temp = fread_std_string( fp );
             if ( craft_bool_from_string( temp, b ) )
                 dv.clamp_max_constant = b;
+            else
+            {
+                bug( "%s: invalid DerivedVar clamp_max_constant '%s' in recipe '%s'",
+                    __func__, temp.c_str(), recipe.name.c_str() );
+                malformed = true;
+            }
 
             dv.clamp_max_value = fread_number( fp );
 
@@ -846,6 +915,7 @@ static bool load_one_craft_recipe( FILE *fp, CraftRecipe &recipe )
             {
                 bug( "%s: bad assignment expr '%s': %s", __func__, expr_text.c_str(), err.c_str() );
                 asgn.expr = craft_const( 0 );
+                malformed = true;
             }
 
             recipe.assignments.push_back( asgn );
@@ -866,17 +936,28 @@ static bool load_one_craft_recipe( FILE *fp, CraftRecipe &recipe )
                 bool b = false;
                 if ( craft_bool_from_string( temp, b ) )
                     aff.use_duration = b;
+                else
+                {
+                    bug( "%s: invalid Affect use_duration '%s' in recipe '%s'",
+                        __func__, temp.c_str(), recipe.name.c_str() );
+                    malformed = true;
+                }
             }
 
             if ( !craft_expr_from_string( expr_text, aff.modifier_expr, err ) )
             {
                 bug( "%s: bad affect modifier expr '%s': %s", __func__, expr_text.c_str(), err.c_str() );
                 aff.modifier_expr = craft_const( 0 );
+                malformed = true;
             }
 
             expr_text = fread_std_string( fp );
             if ( !craft_expr_from_string( expr_text, aff.duration_expr, err ) )
+            {
+                bug( "%s: bad affect duration expr '%s': %s", __func__, expr_text.c_str(), err.c_str() );
                 aff.duration_expr = craft_const( 0 );
+                malformed = true;
+            }
 
             recipe.affects.push_back( aff );
         }
@@ -893,7 +974,10 @@ static bool load_all_craft_recipes( std::vector<CraftRecipe> &out )
     std::vector<CraftRecipe> loaded;
 
     if ( !fp )
+    {
+        bug( "%s: cannot open %s for reading", __func__, CRAFT_RECIPE_FILE );
         return false;
+    }
 
     for ( ;; )
     {
@@ -923,13 +1007,37 @@ static bool load_all_craft_recipes( std::vector<CraftRecipe> &out )
             return false;
         }
 
+        if ( recipe.name.empty() )
+        {
+            bug( "%s: skipping recipe with missing Name in %s", __func__, CRAFT_RECIPE_FILE );
+            continue;
+        }
+
+        bool duplicate = false;
+        for ( const auto &existing : loaded )
+        {
+            if ( !str_cmp( existing.name, recipe.name ) )
+            {
+                duplicate = true;
+                break;
+            }
+        }
+        if ( duplicate )
+        {
+            bug( "%s: duplicate recipe Name '%s' in %s (skipping)", __func__, recipe.name.c_str(), CRAFT_RECIPE_FILE );
+            continue;
+        }
+
         loaded.push_back( std::move(recipe) );
     }
 
     fclose( fp );
 
     if ( loaded.empty() )
+    {
+        bug( "%s: no valid recipes loaded from %s", __func__, CRAFT_RECIPE_FILE );
         return false;
+    }
 
     out = std::move( loaded );
     return true;
@@ -962,7 +1070,7 @@ CraftRecipe *craft_append_recipe_for_olc( const CraftRecipe &recipe )
     auto &list = craft_get_recipes();
     std::vector<std::pair<DESCRIPTOR_DATA *, size_t>> active_craft_sessions;
 
-    for ( DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next )
+    for ( DESCRIPTOR_DATA *d = GameContext::current()->first_descriptor; d; d = d->next )
     {
         if ( !d->olc || d->olc->mode != OlcEditMode::CRAFT_INLINE || !d->olc->original )
             continue;
@@ -1527,23 +1635,6 @@ static bool craft_selected_items_still_valid( CHAR_DATA *ch, CraftSession *sess,
     return true;
 }
 
-static CraftExpr craft_var( const std::string &name )
-{
-    CraftExpr e;
-    e.op = "var";
-    e.var_name = name;
-    return e;
-}
-
-static CraftExpr craft_binop( const std::string &op, CraftExpr left, CraftExpr right )
-{
-    CraftExpr e;
-    e.op = op;
-    e.left = std::make_shared<CraftExpr>( std::move(left) );
-    e.right = std::make_shared<CraftExpr>( std::move(right) );
-    return e;
-}
-
 static bool craft_apply_one_affect( CHAR_DATA *ch, CraftSession *sess, OBJ_DATA *result,
                                     const CraftAffectDef &def, std::string &err )
 {
@@ -1595,22 +1686,30 @@ static bool craft_apply_affects( CHAR_DATA *ch, CraftSession *sess, OBJ_DATA *re
     return true;
 }
 
-static void craft_apply_extra_wearloc( CraftSession *sess, OBJ_DATA *result )
+static bool craft_apply_extra_wearloc( CraftSession *sess, OBJ_DATA *result, std::string &err )
 {
     int value;
 
     const CraftRecipe *recipe = craft_get_session_recipe( sess );
     if ( !sess || !recipe || !result )
-        return;
+    {
+        err = "Cannot apply wear location.";
+        return false;
+    }
 
     if ( !recipe->requires_extra_arg || str_cmp( recipe->extra_arg_name, "wearloc" ) )
-        return;
+        return true;
 
     value = get_wflag( sess->extra_arg );
-    if ( value < 0 )
-        BV_SET_BIT( result->wear_flags, ITEM_WEAR_BODY );
-    else
-        BV_SET_BIT( result->wear_flags, value );
+    if ( value < 0 || value >= ITEM_WEAR_MAX || value == ITEM_TAKE
+    ||   craft_recipe_blocks_wearloc( recipe, value ) )
+    {
+        err = "That wear location is not allowed for this recipe.";
+        return false;
+    }
+
+    BV_SET_BIT( result->wear_flags, value );
+    return true;
 }
 
 static void craft_apply_assignment( CHAR_DATA *ch, CraftSession *sess, OBJ_DATA *result, const CraftAssignment &asgn )
@@ -1744,7 +1843,15 @@ static bool craft_create_result_object( CHAR_DATA *ch, CraftSession *sess, OBJ_D
     for ( int flag : recipe->set_wear_flags )
         BV_SET_BIT( result->wear_flags, flag );
 
-    craft_apply_extra_wearloc(sess, result);
+    if ( !craft_apply_extra_wearloc( sess, result, err ) )
+    {
+        if ( recipe->output_mode == CraftOutputMode::CreateFromPrototype && result )
+        {
+            extract_obj( result );
+            result = nullptr;
+        }
+        return false;
+    }
 
     for ( int flag : recipe->set_objflags )
         BV_SET_BIT( result->objflags, flag );
@@ -1870,6 +1977,17 @@ static bool craft_validate_session( CHAR_DATA *ch, CraftSession *sess, std::stri
         return false;
     }
 
+    if ( recipe->requires_extra_arg && !str_cmp( recipe->extra_arg_name, "wearloc" ) )
+    {
+        int wearflag = get_wflag( sess->extra_arg );
+        if ( wearflag < 0 || wearflag >= ITEM_WEAR_MAX || wearflag == ITEM_TAKE
+        ||   craft_recipe_blocks_wearloc( recipe, wearflag ) )
+        {
+            err = "Set wearloc to a valid wear location for this recipe.";
+            return false;
+        }
+    }
+
     if ( recipe->requires_extra_arg && !str_cmp( recipe->extra_arg_name, "sexrace" ) )
     {
         int sex = 0;
@@ -1884,188 +2002,6 @@ static bool craft_validate_session( CHAR_DATA *ch, CraftSession *sess, std::stri
     return craft_recompute_vars( ch, sess, err );
 }
 
-static void craft_add_slot(CraftRecipe &r, const char *name, int item_type, int min_count,
-                           int max_count, CraftConsumeMode mode, bool base_ok)
-{
-    r.slots.push_back(CraftSlotDef{ name, item_type, min_count, max_count, mode, base_ok });
-}
-
-static void craft_add_assignment( CraftRecipe &r, const char *target, CraftExpr expr )
-{
-    r.assignments.push_back( CraftAssignment{ target, std::move(expr) } );
-}
-
-static void craft_add_affect( CraftRecipe &r, int location, CraftExpr modifier_expr,
-                              int bitvector = -1 )
-{
-    CraftAffectDef def;
-    def.location = location;
-    def.modifier_expr = std::move(modifier_expr);
-    def.bitvector = bitvector;
-    def.use_duration = false;
-
-    r.affects.push_back( std::move(def) );
-}
-
-static void craft_add_derived_var( CraftRecipe &r, const char *var_name, const char *slot_name,
-                                   const char *source_field, const char *aggregate_op,
-                                   bool use_clamp = false, int clamp_min = 0,
-                                   bool clamp_max_from_skill_mult = false, int clamp_max_skill_mult = 0,
-                                   bool clamp_max_constant = false, int clamp_max_value = 0 )
-{
-    CraftDerivedVarDef def;
-    def.var_name = var_name;
-    def.slot_name = slot_name;
-    def.source_field = source_field;
-    def.aggregate_op = aggregate_op;
-    def.use_clamp = use_clamp;
-    def.clamp_min = clamp_min;
-    def.clamp_max_from_skill_mult = clamp_max_from_skill_mult;
-    def.clamp_max_skill_mult = clamp_max_skill_mult;
-    def.clamp_max_constant = clamp_max_constant;
-    def.clamp_max_value = clamp_max_value;
-
-    r.derived_vars.push_back( std::move(def) );
-}
-
-static std::vector<CraftRecipe> build_craft_recipes()
-{
-    std::vector<CraftRecipe> out;
-
-    {
-        CraftRecipe armor;
-
-        armor.gsn = gsn_makearmor;
-        armor.name = "armor";
-        armor.display_name = "Armor";
-        armor.room_req = CraftRoomRequirement::Factory;
-        armor.timer_ticks = 15;
-        armor.output_mode = CraftOutputMode::TransformBaseMaterial;
-        armor.result_vnum = 0;
-        armor.result_item_type = ITEM_ARMOR;
-        armor.allow_custom_name = true;
-        armor.requires_extra_arg = true;
-        armor.extra_arg_name = "wearloc";
-
-        armor.set_wear_flags.push_back( ITEM_TAKE );
-
-        armor.name_template = "{name}";
-        armor.short_template = "{name}";
-        armor.description_template = "{name} was dropped here.";
-
-        craft_add_slot( armor, "fabric", ITEM_FABRIC, 1, 1, CraftConsumeMode::TransformBase, true );
-        craft_add_slot( armor, "thread", ITEM_THREAD, 1, 1, CraftConsumeMode::Keep, false );
-
-        craft_add_assignment( armor, "level", craft_skill() );
-        craft_add_assignment( armor, "value0", craft_var("base_value1") );
-        craft_add_assignment(
-            armor,
-            "cost",
-            craft_binop( "mul", craft_var("base_cost"), craft_const(10) ) );
-
-        out.push_back( std::move(armor) );
-    }
-
-    {
-        CraftRecipe bowcaster;
-
-        bowcaster.gsn = gsn_makebowcaster;
-        bowcaster.name = "bowcaster";
-        bowcaster.display_name = "Bowcaster";
-        bowcaster.room_req = CraftRoomRequirement::Factory;
-        bowcaster.timer_ticks = 25;
-        bowcaster.output_mode = CraftOutputMode::CreateFromPrototype;
-        bowcaster.result_vnum = 10431;
-        bowcaster.result_item_type = ITEM_WEAPON;
-        bowcaster.allow_custom_name = true;
-        bowcaster.requires_extra_arg = false;
-        bowcaster.extra_arg_name = "";
-
-        bowcaster.set_wear_flags.push_back( ITEM_WIELD );
-        bowcaster.set_wear_flags.push_back( ITEM_TAKE );
-
-        bowcaster.set_objflags.push_back( WEAPON_BOWCASTER );
-
-        bowcaster.name_template = "{name} bowcaster";
-        bowcaster.short_template = "{name}";
-        bowcaster.description_template = "{name} was carefully placed here.";
-
-        craft_add_slot( bowcaster, "toolkit",   ITEM_TOOLKIT,   1, 1, CraftConsumeMode::Keep, false );
-        craft_add_slot( bowcaster, "duraplast", ITEM_DURAPLAST, 1, 1, CraftConsumeMode::Consume, false );
-        craft_add_slot( bowcaster, "crossbow",  ITEM_CROSSBOW,  1, 1, CraftConsumeMode::Consume, false );
-        craft_add_slot( bowcaster, "oven",      ITEM_OVEN,      1, 1, CraftConsumeMode::Keep, false );
-        craft_add_slot( bowcaster, "tinder",    ITEM_TINDER,    1, 4, CraftConsumeMode::Consume, false );
-        craft_add_slot( bowcaster, "oil",       ITEM_OIL,       1, 1, CraftConsumeMode::Consume, false );
-        craft_add_slot( bowcaster, "lens",      ITEM_LENS,      0, 2, CraftConsumeMode::Consume, false );
-        craft_add_slot( bowcaster, "bolt",      ITEM_BOLT,      0, 1, CraftConsumeMode::Consume, false );
-
-        craft_add_derived_var( bowcaster, "ammo",  "bolt",   "value0", "highest" );
-        craft_add_derived_var( bowcaster, "power", "tinder", "value0", "count" );
-        craft_add_derived_var( bowcaster, "scope", "lens",   "value0", "count" );
-
-        craft_add_assignment( bowcaster, "level", craft_skill() );
-        craft_add_assignment(
-            bowcaster,
-            "weight",
-            craft_binop(
-                "add",
-                craft_const(2),
-                craft_binop( "div", craft_skill(), craft_const(7) ) ) );
-        craft_add_assignment( bowcaster, "value0", craft_const(INIT_WEAPON_CONDITION) );
-        craft_add_assignment(
-            bowcaster,
-            "value1",
-            craft_binop(
-                "add",
-                craft_binop( "div", craft_skill(), craft_const(10) ),
-                craft_const(25) ) );
-        craft_add_assignment(
-            bowcaster,
-            "value2",
-            craft_binop(
-                "add",
-                craft_binop( "div", craft_skill(), craft_const(5) ),
-                craft_const(25) ) );
-        craft_add_assignment( bowcaster, "value4", craft_var("ammo") );
-        craft_add_assignment( bowcaster, "value5", craft_const(250) );
-
-        craft_add_affect(
-            bowcaster,
-            APPLY_HITROLL,
-            craft_binop(
-                "min",
-                craft_binop(
-                    "add",
-                    craft_const(1),
-                    craft_var("scope")
-                ),
-                craft_binop(
-                    "div",
-                    craft_skill(),
-                    craft_const(30)
-                )
-            )
-        );
-
-        craft_add_affect(
-            bowcaster,
-            APPLY_DAMROLL,
-            craft_binop(
-                "min",
-                craft_var("power"),
-                craft_binop(
-                    "div",
-                    craft_skill(),
-                    craft_const(30)
-                )
-            )
-        );
-        out.push_back( std::move(bowcaster) );
-    }
-
-    return out;
-}
-
 static std::vector<CraftRecipe> &craft_get_recipes()
 {
     static std::vector<CraftRecipe> recipes;
@@ -2074,7 +2010,7 @@ static std::vector<CraftRecipe> &craft_get_recipes()
     if ( !loaded )
     {
         if ( !load_all_craft_recipes( recipes ) )
-            recipes = build_craft_recipes();
+            bug( "%s: failed to load %s; no craft recipes available", __func__, CRAFT_RECIPE_FILE );
 
         loaded = true;
     }
@@ -2189,6 +2125,27 @@ static void craft_show_session( CHAR_DATA *ch )
         else if ( slot.consume_mode == CraftConsumeMode::TransformBase )
             send_to_char( " [base]", ch );
 
+        if ( slot.item_vnum > 0 )
+            ch_printf( ch, " (type: %s, vnum: %d)", craft_item_type_name( slot.item_type ).c_str(), slot.item_vnum );
+        else
+            ch_printf( ch, " (type: %s)", craft_item_type_name( slot.item_type ).c_str() );
+
+        std::vector<OBJ_DATA*> assigned = craft_get_selected_for_slot( sess, slot.name );
+        if ( !assigned.empty() )
+        {
+            send_to_char( " -> ", ch );
+            for ( size_t idx = 0; idx < assigned.size(); ++idx )
+            {
+                OBJ_DATA *aobj = assigned[idx];
+                const char *label = ( aobj && aobj->short_descr && aobj->short_descr[0] != '\0' )
+                    ? aobj->short_descr
+                    : ( ( aobj && aobj->name ) ? aobj->name : "(unnamed)" );
+                if ( idx > 0 )
+                    send_to_char( ", ", ch );
+                send_to_char( label, ch );
+            }
+        }
+
         send_to_char( "\n", ch );
     }
 
@@ -2244,12 +2201,21 @@ static void craft_show_session( CHAR_DATA *ch )
 
 static const CraftRecipe *craft_find_recipe( const std::string &name )
 {
+    if ( name.empty() )
+        return nullptr;
+
     for ( const auto &recipe : craft_get_recipes() )
         if ( !str_cmp( name, recipe.name ) )
             return &recipe;
     for ( const auto &recipe : craft_get_recipes() )
+        if ( !recipe.display_name.empty() && !str_cmp( name, recipe.display_name ) )
+            return &recipe;
+    for ( const auto &recipe : craft_get_recipes() )
         if ( !str_prefix( name, recipe.name ) )
-            return &recipe;            
+            return &recipe;
+    for ( const auto &recipe : craft_get_recipes() )
+        if ( !recipe.display_name.empty() && !str_prefix( name, recipe.display_name ) )
+            return &recipe;
     return nullptr;
 }
 
@@ -2262,12 +2228,20 @@ static void craft_show_recipe_list( CHAR_DATA *ch )
         if ( !craft_knows_recipe( ch, &recipe ) )
             continue;
         if ( recipe.disabled )
-            continue;            
+            continue;
+
+        std::string label;
+        if ( recipe.display_name.empty() )
+            label = recipe.name;
+        else if ( !str_cmp( recipe.name, recipe.display_name ) )
+            label = recipe.display_name;
+        else
+            label = str_printf( "%s [%s]", recipe.display_name.c_str(), recipe.name.c_str() );
 
         if ( recipe.gsn == -1 )
-            ch_printf( ch, "  %-16s (no skill required)\n", recipe.display_name.c_str() );
+            ch_printf( ch, "  %-24s (no skill required)\n", label.c_str() );
         else
-            ch_printf( ch, "  %-16s (%d%%)\n", recipe.display_name.c_str(), craft_skill_level( ch, recipe.gsn ) );
+            ch_printf( ch, "  %-24s (%d%%)\n", label.c_str(), craft_skill_level( ch, recipe.gsn ) );
     }
 }
 
@@ -2290,6 +2264,7 @@ static void craft_dump_recipe( CHAR_DATA *ch, const CraftRecipe *recipe )
     ch_printf( ch, "  GSN:              %s\n", craft_gsn_name( recipe->gsn ) );
     ch_printf( ch, "  Room Req:         %s\n", craft_room_req_name( recipe->room_req ) );
     ch_printf( ch, "  Timer Ticks:      %d\n", recipe->timer_ticks );
+    ch_printf( ch, "  Disabled:         %s\n", craft_bool_word( recipe->disabled ) );
     ch_printf( ch, "  Output Mode:      %s\n", craft_output_mode_name( recipe->output_mode ) );
     ch_printf( ch, "  Result Vnum:      %d\n", recipe->result_vnum );
     ch_printf( ch, "  Result Type:      %s\n", craft_item_type_name( recipe->result_item_type ) );
@@ -2311,6 +2286,17 @@ static void craft_dump_recipe( CHAR_DATA *ch, const CraftRecipe *recipe )
         {   
             ch_printf( ch, "  %s\n",  get_flag_name(w_flags, flag, ITEM_WEAR_MAX + 1) );
         }
+    }
+
+    send_to_char( "\n&YBlocked Wear Flags:&w\n", ch );
+    if ( recipe->blocked_wear_flags.empty() )
+    {
+        send_to_char( "  (none)\n", ch );
+    }
+    else
+    {
+        for ( int flag : recipe->blocked_wear_flags )
+            ch_printf( ch, "  %s\n", get_flag_name(w_flags, flag, ITEM_WEAR_MAX + 1) );
     }
 
     send_to_char( "\n&YObject Flags:&w\n", ch );
@@ -2336,10 +2322,11 @@ static void craft_dump_recipe( CHAR_DATA *ch, const CraftRecipe *recipe )
         {
             ++i;
             ch_printf( ch,
-                "  [%d] name=%s type=%s min=%d max=%d optional=%s consume=%s base_ok=%s\n",
+                "  [%d] name=%s type=%s vnum=%d min=%d max=%d optional=%s consume=%s base_ok=%s\n",
                 i,
                 slot.name.c_str(),
                 craft_item_type_name( slot.item_type ),
+                slot.item_vnum,
                 slot.min_count,
                 slot.max_count,
                 slot.min_count == 0 ? "optional" : "required",
@@ -2653,6 +2640,7 @@ static void craft_cmd_select( CHAR_DATA *ch, const std::string &arg )
 
 static void craft_cmd_name( CHAR_DATA *ch, const std::string &arg )
 {
+    constexpr size_t CRAFT_MAX_CUSTOM_NAME_LEN = 120;
     CraftSession *sess = craft_get_session( ch );
 
     const CraftRecipe *recipe = craft_get_session_recipe( sess );
@@ -2662,18 +2650,28 @@ static void craft_cmd_name( CHAR_DATA *ch, const std::string &arg )
         return;
     }
 
-    if ( arg.empty() )
+    std::string sanitized = craft_trim_copy( arg );
+    smash_tilde( sanitized );
+
+    if ( sanitized.empty() )
     {
         send_to_char( "Name it what?\n", ch );
         return;
     }
 
-    sess->custom_name = arg;
+    if ( sanitized.size() > CRAFT_MAX_CUSTOM_NAME_LEN )
+    {
+        ch_printf( ch, "Name is too long (maximum %zu characters).\n", CRAFT_MAX_CUSTOM_NAME_LEN );
+        return;
+    }
+
+    sess->custom_name = sanitized;
     ch_printf( ch, "Name set to: %s\n", sess->custom_name.c_str() );
 }
 
 static void craft_cmd_set( CHAR_DATA *ch, const std::string &field, const std::string &value )
 {
+    constexpr size_t CRAFT_MAX_EXTRA_ARG_LEN = 120;
     CraftSession *sess = craft_get_session( ch );
 
     const CraftRecipe *recipe = craft_get_session_recipe( sess );
@@ -2683,9 +2681,18 @@ static void craft_cmd_set( CHAR_DATA *ch, const std::string &field, const std::s
         return;
     }
 
-    if ( field.empty() || value.empty() )
+    std::string sanitized_value = craft_trim_copy( value );
+    smash_tilde( sanitized_value );
+
+    if ( field.empty() || sanitized_value.empty() )
     {
         send_to_char( "Usage: set <field> <value>\n", ch );
+        return;
+    }
+
+    if ( sanitized_value.size() > CRAFT_MAX_EXTRA_ARG_LEN )
+    {
+        ch_printf( ch, "Value is too long (maximum %zu characters).\n", CRAFT_MAX_EXTRA_ARG_LEN );
         return;
     }
 
@@ -2693,15 +2700,15 @@ static void craft_cmd_set( CHAR_DATA *ch, const std::string &field, const std::s
     {
         if ( !str_cmp( recipe->extra_arg_name, "wearloc" ) )
         {
-            int wearflag = get_wflag( value );
+            int wearflag = get_wflag( sanitized_value );
 
-            if ( wearflag < 0 )
+            if ( wearflag < 0 || wearflag >= ITEM_WEAR_MAX )
             {
                 send_to_char( "Unknown wear location.\n", ch );
                 return;
             }
 
-            if ( craft_recipe_blocks_wearloc( recipe, wearflag ) )
+            if ( wearflag == ITEM_TAKE || craft_recipe_blocks_wearloc( recipe, wearflag ) )
             {
                 send_to_char( "That wear location is not allowed for this recipe.\n", ch );
                 return;
@@ -2711,14 +2718,14 @@ static void craft_cmd_set( CHAR_DATA *ch, const std::string &field, const std::s
         {
             int sex = 0, race = 0;
 
-            if ( !craft_parse_sexrace( value, sex, race ) )
+            if ( !craft_parse_sexrace( sanitized_value, sex, race ) )
             {
                 send_to_char( "Usage: set sexrace <sex 0-2> <race 0-33>\n", ch );
                 return;
             }
         }
-        sess->extra_arg = value;
-        ch_printf( ch, "%s set to %s.\n", field.c_str(), value.c_str() );
+        sess->extra_arg = sanitized_value;
+        ch_printf( ch, "%s set to %s.\n", field.c_str(), sanitized_value.c_str() );
         return;
     }
 
@@ -3012,6 +3019,8 @@ static void craft_cleanup_session_after_build( CraftSession *sess, OBJ_DATA *res
     if ( sess->base_material == result )
         sess->base_material = nullptr;
 
+    sess->custom_name.clear();
+    sess->extra_arg.clear();
     sess->vars.clear();
 }
 
@@ -3037,10 +3046,11 @@ void craft_on_obj_extracted( OBJ_DATA *obj )
     if ( !obj )
         return;
 
-    for ( CHAR_DATA *ch = first_char; ch; ch = ch->next )
+    GameContext *ctx = resolve_game_context(obj->game);
+    for ( CHAR_DATA *ch = ctx->first_char; ch; ch = ch->next )
         craft_invalidate_obj_in_session( craft_get_session( ch ), obj );
 
-    for ( DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next )
+    for ( DESCRIPTOR_DATA *d = ctx->first_descriptor; d; d = d->next )
     {
         if ( d->original )
             craft_invalidate_obj_in_session( craft_get_session( d->original ), obj );
@@ -3079,18 +3089,19 @@ static bool craft_validate_or_reset_resumed_session( CHAR_DATA *ch, CraftSession
 
 void do_craft_build( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CraftSession *sess = craft_get_session( ch );
     const CraftRecipe *recipe = craft_get_session_recipe( sess );
     std::string err;
     OBJ_DATA *result = nullptr;
     int chance;
 
-    if ( ch->substate != 1 && ch->substate != SUB_TIMER_DO_ABORT )
+    if ( ch->substate != SUB_PAUSE && ch->substate != SUB_TIMER_DO_ABORT )
         return;
 
     if ( !recipe )
     {
-        ch->substate = SUB_NONE;
+        craft_exit_mode( ch );
         send_to_char( "Your crafting session has been lost.\n", ch );
         return;
     }
@@ -3114,7 +3125,6 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
     {
         send_to_char( err, ch );
         send_to_char( "\n", ch );
-        craft_learn_failure( ch, recipe->gsn );
         craft_show_session( ch );
         return;
     }
@@ -3161,7 +3171,6 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
         send_to_char( err, ch );
         send_to_char( "\n", ch );
         craft_discard_failed_result( sess, result );
-        craft_learn_failure( ch, recipe->gsn );
         craft_show_session( ch );
         return;
     }
@@ -3171,7 +3180,6 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
     {
         send_to_char( "Your work falls apart at the last moment.\n", ch );
         craft_discard_failed_result( sess, result );
-        craft_learn_failure( ch, recipe->gsn );
         craft_show_session( ch );
         return;
     }
@@ -3182,7 +3190,6 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
         {
             send_to_char( err, ch );
             send_to_char( "\n", ch );
-            craft_learn_failure( ch, recipe->gsn );
             craft_show_session( ch );
             return;
         }
@@ -3192,7 +3199,6 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
             send_to_char( err, ch );
             send_to_char( "\n", ch );
             craft_discard_failed_result( sess, result );
-            craft_learn_failure( ch, recipe->gsn );
             craft_show_session( ch );
             return;
         }
@@ -3202,7 +3208,6 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
             send_to_char( err, ch );
             send_to_char( "\n", ch );
             craft_discard_failed_result( sess, result );
-            craft_learn_failure( ch, recipe->gsn );
             craft_show_session( ch );
             return;
         }
@@ -3255,17 +3260,16 @@ static void craft_begin_build( CHAR_DATA *ch )
     }
 
     chance = craft_skill_level( ch, recipe->gsn );
-    if ( recipe->gsn != -1 && number_percent() >= chance )
+    if ( recipe->gsn != -1 && ( chance <= 0 || number_percent() > chance ) )
     {
         send_to_char( "You cannot figure out how to fit the parts together.\n", ch );
-        craft_learn_failure( ch, recipe->gsn );
         return;
     }
 
     ch_printf( ch, "You begin working on %s.\n", recipe->display_name.c_str() );
     act( AT_PLAIN, "$n begins working carefully on a crafting project.", ch, NULL, NULL, TO_ROOM );
 
-    add_timer( ch, TIMER_DO_FUN, recipe->timer_ticks, do_craft_build, 1 );
+    add_timer( ch, TIMER_DO_FUN, recipe->timer_ticks, do_craft_build, SUB_PAUSE );
 }
 
 static void craft_pause_mode( CHAR_DATA *ch )
@@ -3286,9 +3290,10 @@ bool craft_interpret_during_build( CHAR_DATA *ch, const std::string &command, co
         return false;
 
     std::string action = command;
+    std::string rest = argument;
     const bool craft_command = !str_cmp( command, "craft" );
     if ( craft_command )
-        one_argument( argument, action );
+        rest = one_argument( argument, action );
     else if ( ch->substate != SUB_CRAFT_MENU && str_cmp( action, "cancel" ) )
         return false;
 
@@ -3322,7 +3327,28 @@ bool craft_interpret_during_build( CHAR_DATA *ch, const std::string &command, co
         return true;
     }
 
-    if ( craft_command || !str_cmp( action, "build" ) || !str_cmp( action, "select" ) )
+    if ( !str_cmp( action, "list" ) )
+    {
+        craft_show_recipe_list( ch );
+        return true;
+    }
+
+    if ( !str_cmp( action, "help" ) )
+    {
+        std::string topic;
+        one_argument( rest, topic );
+        craft_show_help( ch, topic );
+        return true;
+    }
+
+    if ( craft_command
+    ||   !str_cmp( action, "build" )
+    ||   !str_cmp( action, "select" )
+    ||   !str_cmp( action, "use" )
+    ||   !str_cmp( action, "unuse" )
+    ||   !str_cmp( action, "base" )
+    ||   !str_cmp( action, "name" )
+    ||   !str_cmp( action, "set" ) )
     {
         send_to_char( "You are already working on a crafting project.\n", ch );
         return true;

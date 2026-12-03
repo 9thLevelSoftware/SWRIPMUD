@@ -177,6 +177,16 @@ static const CHANNEL_INFO channel_table[] =
       "&W[&RICNN&W]",
       NULL,
       "$t" },
+
+    { CHANNEL_MUSIC,    F,  F,  CGROUP_NONE,         F,   F,    F,   F,   F,   T,   T,   F,   "music",        AT_GOSSIP,
+      NULL,
+      "You %s in %s, '%s'\n",
+      "$n %ss in $l, '$t'" },
+
+    { CHANNEL_QUEST,    F,  F,  CGROUP_NONE,         F,   F,    F,   F,   T,   F,   F,   T,   "quest",        AT_GOSSIP,
+      "&z&Y(&WQuest&Y)&W",
+      NULL,
+      "$n&Y: $t" },
 };
 
 static const CHANNEL_INFO *get_channel_info(int channel)
@@ -818,7 +828,7 @@ void talk_channel( CHAR_DATA *ch, const std::string &argument_in, int channel, c
     }
 
     std::vector<DESCRIPTOR_DATA *> targets;
-    for ( d = first_descriptor; d; d = d->next )
+    for ( d = resolve_game_context(ch->game)->first_descriptor; d; d = d->next )
     {
         if ( comm_desc_alive( d ) && d->connected == CON_PLAYING )
             targets.push_back( d );
@@ -866,14 +876,15 @@ void talk_channel( CHAR_DATA *ch, const std::string &argument_in, int channel, c
 void to_channel( const std::string &argument, int channel, const std::string &verb, sh_int level )
 {
     DESCRIPTOR_DATA *d;
+    GameContext *ctx = GameContext::current();
 
-    if ( !first_descriptor || argument.empty() )
+    if ( !ctx->first_descriptor || argument.empty() )
         return;
 
     std::string buf = str_printf( "%s: %s\n", verb.c_str(), argument.c_str() );
 
     std::vector<DESCRIPTOR_DATA *> targets;
-    for ( d = first_descriptor; d; d = d->next )
+    for ( d = ctx->first_descriptor; d; d = d->next )
     {
         if ( comm_desc_alive( d ) && d->connected == CON_PLAYING )
             targets.push_back( d );
@@ -1816,11 +1827,12 @@ void do_bug( CHAR_DATA *ch, char *argument )
 
 void do_ide( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch )
         return;
     send_to_char("If you want to send an idea, type 'idea <message>'.\n", ch);
-    send_to_char("If you want to identify an object and have the identify spell,\n", ch);
-    send_to_char("Type 'cast identify <object>'.\n", ch);
+    send_to_char("If you want to identify an object and have the 'know essence' Force power,\n", ch);
+    send_to_char("Type: feel 'know essence' <object>\n", ch);
     return;
 }
 
@@ -1855,19 +1867,9 @@ void do_typo( CHAR_DATA *ch, char *argument )
 }
 
 
-
-/*  Moved to space2.c for rental ships
-void do_rent( CHAR_DATA *ch, char *argument )
-{
-    set_char_color( AT_WHITE, ch );
-    send_to_char( "There is no rent here.  Just save and quit.\n", ch );
-    return;
-}
-*/ 
-
-
 void do_qui( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     set_char_color( AT_RED, ch );
     send_to_char( "If you want to QUIT, you have to spell it out.\n", ch );
     return;
@@ -1875,6 +1877,7 @@ void do_qui( CHAR_DATA *ch, char *argument )
 
 void do_quit( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
 /*  OBJ_DATA *obj; */ /* Unused */
     int cost;
 //  int level;
@@ -1909,7 +1912,8 @@ void do_quit( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if ( !linkdead_quit && auction->item != NULL && ((ch == auction->buyer) || (ch == auction->seller) ) )
+    GameContext *ctx = resolve_game_context(ch->game);
+    if ( !linkdead_quit && ctx->auction->item != NULL && ((ch == ctx->auction->buyer) || (ch == ctx->auction->seller) ) )
     {
 	send_to_char("Wait until you have bought/sold the item on auction.\n", ch);
 	return;
@@ -1974,7 +1978,7 @@ void do_quit( CHAR_DATA *ch, char *argument )
       log_printf_plus( LOG_COMM, ch->top_level, "%s has quit. (Room %d)",ch->name, ch->in_room->vnum);
     else
       log_printf_plus( LOG_COMM, ch->top_level, "%s has quit.", ch->name );
-    quitting_char = ch;
+    ctx->quitting_char = ch;
     save_char_obj( ch );
     save_home(ch);
 
@@ -1986,7 +1990,7 @@ void do_quit( CHAR_DATA *ch, char *argument )
        extract_char( ch->pcdata->pet, TRUE );
     }
 
-    saving_char = NULL;
+    ctx->saving_char = NULL;
 
 //  level = get_trust(ch);
     /*
@@ -2019,18 +2023,6 @@ static void send_file_to_descriptor( DESCRIPTOR_DATA *d, const std::string& file
     output_to_descriptor( d, buff );
 }
 
-void send_rip_screen( CHAR_DATA *ch )
-{
-    if ( ch && ch->desc )
-        send_file_to_descriptor( ch->desc, RIPSCREEN_FILE );
-}
-
-void send_rip_title( CHAR_DATA *ch )
-{
-    if ( ch && ch->desc )
-        send_file_to_descriptor( ch->desc, RIPTITLE_FILE );
-}
-
 void send_ansi_title( CHAR_DATA *ch )
 {
     if ( ch && ch->desc )
@@ -2041,33 +2033,6 @@ void send_ascii_title( CHAR_DATA *ch )
 {
     if ( ch && ch->desc )
         send_file_to_descriptor( ch->desc, ASCTITLE_FILE );
-}
-
-
-void do_rip( CHAR_DATA *ch, char *argument )
-{
-    std::string arg;
-
-    if ( !ch )
-        return;
-
-    one_argument( argument ? argument : "", arg );
-
-    if ( arg.empty() )
-    {
-        send_to_char( "Rip ON or OFF?\n", ch );
-        return;
-    }
-        if ( (!str_cmp(arg,"on")) || (!str_cmp(arg,"ON")) ) {
-        send_rip_screen(ch);
-        BV_SET_BIT(ch->act,PLR_ANSI);
-        return;
-    }
-
-    if ( (!str_cmp(arg,"off")) || (!str_cmp(arg,"OFF")) ) {
-        send_to_char( "!|*\nRIP now off...\n", ch );
-        return;
-    }
 }
 
 void do_ansi( CHAR_DATA *ch, char *argument )
@@ -2129,6 +2094,7 @@ void do_sound( CHAR_DATA *ch, char *argument )
 
 void do_save( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
 	return;
 
@@ -2349,7 +2315,7 @@ void die_follower( CHAR_DATA *ch )
 
     ch->leader = NULL;
 
-    for ( fch = first_char; fch; fch = fch->next )
+    for ( fch = resolve_game_context(ch->game)->first_char; fch; fch = fch->next )
     {
 	if ( fch->master == ch )
 	    stop_follower( fch );
@@ -2485,7 +2451,7 @@ void do_group( CHAR_DATA *ch, char *argument )
 	ch_printf( ch, "%s's group:\n", PERS(ch, ch) );
 
 /* Changed so that no info revealed on possess */
-	for ( gch = first_char; gch; gch = gch->next )
+	for ( gch = resolve_game_context(ch->game)->first_char; gch; gch = gch->next )
 	{
 	    if ( is_same_group( gch, ch ) )
 	    {
@@ -2530,7 +2496,7 @@ void do_group( CHAR_DATA *ch, char *argument )
 	    return;
 	}
 	
-	for ( gch = first_char; gch; gch = gch->next )
+	for ( gch = resolve_game_context(ch->game)->first_char; gch; gch = gch->next )
 	{
 	    if ( is_same_group( ch, gch )
 	    && ( ch != gch ) )
@@ -2735,7 +2701,7 @@ void do_gtell( CHAR_DATA *ch, char *argument )
     /*
      * Note use of send_to_char, so gtell works on sleepers.
      */
-    for ( gch = first_char; gch; gch = gch->next )
+    for ( gch = resolve_game_context(ch->game)->first_char; gch; gch = gch->next )
     {
 	if ( is_same_group( gch, ch ) )
 	{
@@ -2781,7 +2747,7 @@ void talk_auction (const std::string& argument)
     std::string buf = argument;
 
     std::vector<DESCRIPTOR_DATA *> targets;
-    for (d = first_descriptor; d; d = d->next)
+    for (d = GameContext::current()->first_descriptor; d; d = d->next)
     {
         if (comm_desc_alive(d) && d->connected == CON_PLAYING)
             targets.push_back(d);
@@ -2810,6 +2776,7 @@ void talk_auction (const std::string& argument)
 
 void init_language_sn(GameContext *game)
 {
+    (void)game;
     for (int i = 0; i < LANG_MAX; ++i)
     {
         const char *name = get_flag_name(lang_names, i, LANG_MAX);
@@ -2924,17 +2891,6 @@ bool can_learn_lang(CHAR_DATA *ch, int language)
     return true;
 }
 
-/*
-int const lang_array[] = { LANG_COMMON, LANG_WOOKIEE, LANG_TWI_LEK, LANG_RODIAN,
-						   LANG_HUTT, LANG_MON_CALAMARI, LANG_SHISTAVANEN, LANG_EWOK,
-						   LANG_ITHORIAN, LANG_GOTAL, LANG_DEVARONIAN,
-						   LANG_DROID, LANG_SPIRITUAL, LANG_MAGICAL,
-						   LANG_GAMORREAN, LANG_GOD, LANG_ANCIENT, LANG_JAWA,
-						   LANG_CLAN, LANG_ADARIAN, LANG_VERPINE, LANG_DEFEL,
-						   LANG_TRANDOSHAN, LANG_CHADRA_FAN, LANG_QUARREN, 
-						   LANG_SULLUSTAN, LANG_FALLEEN, LANG_BINARY, 
-						   LANG_YEVETHAN, LANG_GAND, LANG_DUROS, LANG_COYNITE, LANG_UNKNOWN };
-*/
 /* Note: does not count racial language.  This is intentional (for now). */
 int countlangs(const FLAG_SET &languages)
 {
@@ -3014,12 +2970,8 @@ const struct flag_name channel_names[] =
     { CHANNEL_BUILD,      "build" },
     { CHANNEL_105,        "105" },
     { CHANNEL_AVTALK,     "avtalk" },
-    { CHANNEL_PRAY,       "pray" },
-    { CHANNEL_COUNCIL,    "council" },
-    { CHANNEL_GUILD,      "guild" },
     { CHANNEL_COMM,       "comm" },
     { CHANNEL_TELLS,      "tells" },
-    { CHANNEL_ORDER,      "order" },
     { CHANNEL_NEWBIE,     "newbie" },
     { CHANNEL_VULGAR,     "vulgar" },
     { CHANNEL_OOC,        "ooc" },

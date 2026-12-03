@@ -120,7 +120,7 @@ void do_buyhome( CHAR_DATA *ch, char *argument )
 
 	  room = ch->in_room;
 
-	  for ( pArea = first_bsort; pArea; pArea = pArea->next_sort )
+	  for ( pArea = resolve_game_context(ch->game)->first_bsort; pArea; pArea = pArea->next_sort )
 	  {
 			if ( room->area == pArea )
 			{
@@ -165,6 +165,7 @@ void do_buyhome( CHAR_DATA *ch, char *argument )
 
 void do_clone( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch )
         return;
 
@@ -293,6 +294,7 @@ void do_clone( CHAR_DATA *ch, char *argument )
 
 void do_arm( CHAR_DATA *ch, char *argument )
 {
+	 (void)argument;
 	 OBJ_DATA *obj;
 
 
@@ -328,6 +330,7 @@ void do_arm( CHAR_DATA *ch, char *argument )
 
 void do_ammo( CHAR_DATA *ch, char *argument )
 {
+	 (void)argument;
 	 OBJ_DATA *wield;
 	 OBJ_DATA *obj;
 	 bool checkammo = FALSE;
@@ -734,8 +737,6 @@ void do_takedrug( CHAR_DATA *ch, const std::string& argument )
         
         WAIT_STATE( ch, PULSE_PER_SECOND/4 );
         
-        gain_condition( ch, COND_THIRST, 1 );
-        
         ch->pcdata->drug_level[drug] = URANGE( 0, ch->pcdata->drug_level[drug]+obj->value[1] , 255);
         if ( ch->pcdata->drug_level[drug] >=255 
             || ch->pcdata->drug_level[drug] > ( ch->pcdata->addiction[drug]+100 ) ) 
@@ -1062,13 +1063,9 @@ void do_fill( CHAR_DATA *ch, char *argument )
         /* place all fillable item types here */
         case ITEM_DRINK_CON:
           src_item1 = ITEM_FOUNTAIN;	src_item2 = ITEM_BLOOD;		break;
-        case ITEM_HERB_CON:
-          src_item1 = ITEM_HERB;	src_item2 = ITEM_HERB_CON;	break;
-        case ITEM_PIPE:
-          src_item1 = ITEM_HERB;	src_item2 = ITEM_HERB_CON;	break;
         case ITEM_CONTAINER:
           src_item1 = ITEM_CONTAINER;	src_item2 = ITEM_CORPSE_NPC;
-          src_item3 = ITEM_CORPSE_PC;	src_item4 = ITEM_CORPSE_NPC;    break;
+          src_item3 = ITEM_CORPSE_PC;	src_item4 = ITEM_DROID_CORPSE;  break;
     }
 
     if ( dest_item == ITEM_CONTAINER )
@@ -1095,13 +1092,6 @@ void do_fill( CHAR_DATA *ch, char *argument )
         }
     }
 
-    if ( dest_item == ITEM_PIPE
-    &&   BV_IS_SET( obj->objflags, PIPE_FULLOFASH ) )
-    {
-        send_to_char( "It's full of ashes, and needs to be emptied first.\n", ch );
-        return;
-    }
-
     if ( arg2[0] != '\0' )
     {
       if ( dest_item == ITEM_CONTAINER
@@ -1111,26 +1101,7 @@ void do_fill( CHAR_DATA *ch, char *argument )
           source = NULL;
       }
       else
-      /* This used to let you fill a pipe from an object on the ground.  Seems
-         to me you should be holding whatever you want to fill a pipe with.
-         It's nitpicking, but I needed to change it to get a mobprog to work
-         right.  Check out Lord Fitzgibbon if you're curious.  -Narn */
-      if ( dest_item == ITEM_PIPE )
       {
-        if ( ( source = get_obj_carry( ch, arg2 ) ) == NULL )
-        {
-          send_to_char( "You don't have that item.\n", ch );
-          return;
-        }
-        if ( source->item_type != src_item1 && source->item_type != src_item2
-        &&   source->item_type != src_item3 &&   source->item_type != src_item4  )
-        {
-          act( AT_PLAIN, "You cannot fill $p with $P!", ch, obj, source, TO_CHAR );
-          return;
-        }
-            }
-            else
-            {
         if ( ( source =  get_obj_here( ch, arg2 ) ) == NULL )
         {
           send_to_char( "You cannot find that item.\n", ch );
@@ -1140,12 +1111,6 @@ void do_fill( CHAR_DATA *ch, char *argument )
     }
     else
 	      source = NULL;
-
-    if ( !source && dest_item == ITEM_PIPE )
-    {
-        send_to_char( "Fill it with what?\n", ch );
-        return;
-    }
 
     if ( !source )
     {
@@ -1203,12 +1168,6 @@ void do_fill( CHAR_DATA *ch, char *argument )
           case ITEM_BLOOD:
             send_to_char( "There is no blood pool here!\n", ch );
             return;
-          case ITEM_HERB_CON:
-            send_to_char( "There are no herbs here!\n", ch );
-            return;
-          case ITEM_HERB:
-            send_to_char( "You cannot find any smoking herbs.\n", ch );
-            return;
             }
         }
         if (dest_item == ITEM_CONTAINER)
@@ -1253,7 +1212,7 @@ void do_fill( CHAR_DATA *ch, char *argument )
               obj_to_obj(source, obj);
               break;
                 case ITEM_MONEY:
-              send_to_char( "You can't do that... yet.\n", ch );
+              send_to_char( "You can't fill that.\n", ch );
               break;
                 case ITEM_CORPSE_PC:
               if ( IS_NPC(ch) )
@@ -1273,7 +1232,7 @@ void do_fill( CHAR_DATA *ch, char *argument )
                   bool fGroup;
 
                   fGroup = FALSE;
-                  for ( gch = first_char; gch; gch = gch->next )
+                  for ( gch = resolve_game_context(ch->game)->first_char; gch; gch = gch->next )
                   {
                       if ( !IS_NPC(gch)
                       &&   is_same_group( ch, gch )
@@ -1377,35 +1336,6 @@ void do_fill( CHAR_DATA *ch, char *argument )
           make_bloodstain( ch );
         }
         return;
-      case ITEM_HERB:
-        if ( obj->value[1] != 0 && obj->value[2] != source->value[2] )
-        {
-          send_to_char( "There is already another type of herb in it.\n", ch );
-          return;
-        }
-        obj->value[2] = source->value[2];
-        if ( source->value[1] < diff )
-          diff = source->value[1];
-        obj->value[1] += diff;
-        act( AT_ACTION, "You fill $p with $P.", ch, obj, source, TO_CHAR );
-        act( AT_ACTION, "$n fills $p with $P.", ch, obj, source, TO_ROOM );
-        if ( (source->value[1] -= diff) < 1 )
-          extract_obj( source );
-        return;
-      case ITEM_HERB_CON:
-        if ( obj->value[1] != 0 && obj->value[2] != source->value[2] )
-        {
-          send_to_char( "There is already another type of herb in it.\n", ch );
-          return;
-        }
-        obj->value[2] = source->value[2];
-        if ( source->value[1] < diff )
-          diff = source->value[1];
-        obj->value[1] += diff;
-        source->value[1] -= diff;
-        act( AT_ACTION, "You fill $p from $P.", ch, obj, source, TO_CHAR );
-        act( AT_ACTION, "$n fills $p from $P.", ch, obj, source, TO_ROOM );
-        return;
       case ITEM_DRINK_CON:
         if ( obj->value[1] != 0 && obj->value[2] != source->value[2] )
         {
@@ -1443,8 +1373,7 @@ void do_drink( CHAR_DATA *ch, char *argument )
     if ( arg.empty() )
     {
       for ( obj = ch->in_room->first_content; obj; obj = obj->next_content )
-          if ( (obj->item_type == ITEM_FOUNTAIN)
-          ||   (obj->item_type == ITEM_BLOOD) )
+          if ( obj->item_type == ITEM_FOUNTAIN )
         break;
 
       if ( !obj )
@@ -1506,8 +1435,6 @@ void do_drink( CHAR_DATA *ch, char *argument )
         if ( char_died(ch) || obj_extracted(obj) )
             return;
 
-        if ( !IS_NPC(ch) )
-            ch->pcdata->condition[COND_THIRST] = 40;
         break;
 
           case ITEM_DRINK_CON:
@@ -1539,10 +1466,6 @@ void do_drink( CHAR_DATA *ch, char *argument )
 
         gain_condition( ch, COND_DRUNK,
             amount * liq_table[liquid].liq_affect[COND_DRUNK  ] );
-      //	gain_condition( ch, COND_FULL,
-      //	    amount * liq_table[liquid].liq_affect[COND_FULL   ] );
-      //	gain_condition( ch, COND_THIRST,
-      //	    amount * liq_table[liquid].liq_affect[COND_THIRST ] );
 
         if ( !IS_NPC(ch) )
         {
@@ -1560,18 +1483,6 @@ void do_drink( CHAR_DATA *ch, char *argument )
             else
             if ( ch->pcdata->condition[COND_DRUNK]  > 5 )
           send_to_char( "You feel light headed.\n", ch );
-
-      //	    if ( ch->pcdata->condition[COND_FULL]   > 40 )
-      //		send_to_char( "You are full.\n", ch );
-
-      //	    if ( ch->pcdata->condition[COND_THIRST] > 40 )
-      //		send_to_char( "You feel bloated.\n", ch );
-      //	    else
-      //	    if ( ch->pcdata->condition[COND_THIRST] > 36 )
-      //		send_to_char( "Your stomach is sloshing around.\n", ch );
-      //	    else
-      //	    if ( ch->pcdata->condition[COND_THIRST] > 30 )
-      //		send_to_char( "You do not feel thirsty.\n", ch );
         }
 
         if ( obj->value[3] )
@@ -1612,9 +1523,8 @@ void do_eat( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if ( IS_NPC(ch) || ch->pcdata->condition[COND_FULL] > 5 )
-	if ( ms_find_obj(ch) )
-	    return;
+    if ( ms_find_obj(ch) )
+	return;
 
     if ( (obj = find_obj(ch, argument, TRUE)) == NULL )
 	return;
@@ -1627,12 +1537,6 @@ void do_eat( CHAR_DATA *ch, char *argument )
 	    act( AT_ACTION, "You try to nibble on $p...", ch, obj, NULL, TO_CHAR );
 	    return;
 	}
-
-//	if ( !IS_NPC(ch) && ch->pcdata->condition[COND_FULL] > 40 )
-//	{
-//	    send_to_char( "You are too full to eat more.\n", ch );
-//	    return;
-//	}
     }
 
     /* required due to object grouping */
@@ -1667,18 +1571,6 @@ void do_eat( CHAR_DATA *ch, char *argument )
 	else
 	   foodcond = 10;
 
-	if ( !IS_NPC(ch) )
-	{
-//	    int condition;
-
-//	    condition = ch->pcdata->condition[COND_FULL];
-//	    gain_condition( ch, COND_FULL, (obj->value[0] * foodcond) / 10 );
-//	    if ( condition <= 1 && ch->pcdata->condition[COND_FULL] > 1 )
-//		send_to_char( "You are no longer hungry.\n", ch );
-//	    else if ( ch->pcdata->condition[COND_FULL] > 40 )
-//		send_to_char( "You are full.\n", ch );
-	}
-
 	if (  obj->value[3] != 0
 	||   (foodcond < 4 && number_range( 0, foodcond + 1 ) == 0) )
 	{
@@ -1709,18 +1601,6 @@ void do_eat( CHAR_DATA *ch, char *argument )
 	break;
 
     case ITEM_PILL:
-	/* allow pills to fill you, if so desired */
-	if ( !IS_NPC(ch) && obj->value[4] )
-	{
-	    int condition;
-
-	    condition = ch->pcdata->condition[COND_FULL];
-	    gain_condition( ch, COND_FULL, obj->value[4] );
-	    if ( condition <= 1 && ch->pcdata->condition[COND_FULL] > 1 )
-		send_to_char( "You are no longer hungry.\n", ch );
-	    else if ( ch->pcdata->condition[COND_FULL] > 40 )
-		send_to_char( "You are full.\n", ch );
-	}
 	retcode = obj_cast_spell( obj->value[1], obj->value[0], ch, ch, NULL );
 	if ( retcode == rNONE && !char_died(ch) && ch->in_room && !obj_extracted(obj) )
 	  retcode = obj_cast_spell( obj->value[2], obj->value[0], ch, ch, NULL );
@@ -1767,17 +1647,6 @@ void do_quaff( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    /*
-     * Fullness checking					-Thoric
-     */
-    if ( !IS_NPC(ch)
-    && ( ch->pcdata->condition[COND_FULL] >= 48
-    ||   ch->pcdata->condition[COND_THIRST] >= 48 ) )
-    {
-	send_to_char( "Your stomach cannot contain any more.\n", ch );
-	return;
-    }
-
     separate_obj( obj );
     if ( obj->in_obj )
     {
@@ -1805,7 +1674,6 @@ void do_quaff( CHAR_DATA *ch, char *argument )
 
         WAIT_STATE( ch, PULSE_PER_SECOND/4 );
         
-	gain_condition( ch, COND_THIRST, 1 );
 	retcode = obj_cast_spell( obj->value[1], obj->value[0], ch, ch, NULL );
 	if ( retcode == rNONE && !char_died(ch) && ch->in_room && !obj_extracted(obj) )
 	  retcode = obj_cast_spell( obj->value[2], obj->value[0], ch, ch, NULL );
@@ -2299,45 +2167,45 @@ void pullorpush( CHAR_DATA *ch, OBJ_DATA *obj, bool pull )
             pexit->keyword	= STRALLOC( "" );
             pexit->description	= STRALLOC( "" );
             pexit->key		= -1;
-            pexit->exit_info	= 0;
+            pexit->exit_info.reset();
             top_exit++;
             act( AT_PLAIN, "A passage opens!", ch, NULL, NULL, TO_CHAR );
             act( AT_PLAIN, "A passage opens!", ch, NULL, NULL, TO_ROOM );
             return;
         }
         if ( BV_IS_SET( obj->trig_flags, TRIG_UNLOCK )
-        &&   IS_SET( pexit->exit_info, EX_LOCKED) )
+        &&   BV_IS_SET( pexit->exit_info, EXFLAG_LOCKED) )
         {
-            REMOVE_BIT(pexit->exit_info, EX_LOCKED);
+            BV_REMOVE_BIT(pexit->exit_info, EXFLAG_LOCKED);
             act( AT_PLAIN, "You hear a faint click $T.", ch, NULL, txt, TO_CHAR );
             act( AT_PLAIN, "You hear a faint click $T.", ch, NULL, txt, TO_ROOM );
             if ( ( pexit_rev = pexit->rexit ) != NULL
             &&   pexit_rev->to_room == room )
-          REMOVE_BIT( pexit_rev->exit_info, EX_LOCKED );
+          BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_LOCKED );
             return;
         }
         if ( BV_IS_SET( obj->trig_flags, TRIG_LOCK   )
-        &&  !IS_SET( pexit->exit_info, EX_LOCKED) )
+        &&  !BV_IS_SET( pexit->exit_info, EXFLAG_LOCKED) )
         {
-            SET_BIT(pexit->exit_info, EX_LOCKED);
+            BV_SET_BIT(pexit->exit_info, EXFLAG_LOCKED);
             act( AT_PLAIN, "You hear a faint click $T.", ch, NULL, txt, TO_CHAR );
             act( AT_PLAIN, "You hear a faint click $T.", ch, NULL, txt, TO_ROOM );
             if ( ( pexit_rev = pexit->rexit ) != NULL
             &&   pexit_rev->to_room == room )
-          SET_BIT( pexit_rev->exit_info, EX_LOCKED );
+          BV_SET_BIT( pexit_rev->exit_info, EXFLAG_LOCKED );
             return;
         }
         if ( BV_IS_SET( obj->trig_flags, TRIG_OPEN   )
-        &&   IS_SET( pexit->exit_info, EX_CLOSED) )
+        &&   BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED) )
         {
-            REMOVE_BIT(pexit->exit_info, EX_CLOSED);
+            BV_REMOVE_BIT(pexit->exit_info, EXFLAG_CLOSED);
             for ( rch = room->first_person; rch; rch = rch->next_in_room )
           act( AT_ACTION, "The $d opens.", rch, NULL, pexit->keyword, TO_CHAR );
             if ( ( pexit_rev = pexit->rexit ) != NULL
             &&   pexit_rev->to_room == room )
             {
               ROOM_INDEX_DATA *rev_room = pexit->to_room ? pexit->to_room : to_room;
-              REMOVE_BIT( pexit_rev->exit_info, EX_CLOSED );
+              BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_CLOSED );
               if ( rev_room )
                 for ( rch = rev_room->first_person; rch; rch = rch->next_in_room )
                     act( AT_ACTION, "The $d opens.", rch, NULL, pexit_rev->keyword, TO_CHAR );
@@ -2346,16 +2214,16 @@ void pullorpush( CHAR_DATA *ch, OBJ_DATA *obj, bool pull )
             return;
         }
         if ( BV_IS_SET( obj->trig_flags, TRIG_CLOSE   )
-        &&  !IS_SET( pexit->exit_info, EX_CLOSED) )
+        &&  !BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED) )
         {
-            SET_BIT(pexit->exit_info, EX_CLOSED);
+            BV_SET_BIT(pexit->exit_info, EXFLAG_CLOSED);
             for ( rch = room->first_person; rch; rch = rch->next_in_room )
           act( AT_ACTION, "The $d closes.", rch, NULL, pexit->keyword, TO_CHAR );
             if ( ( pexit_rev = pexit->rexit ) != NULL
             &&   pexit_rev->to_room == room )
             {
               ROOM_INDEX_DATA *rev_room = pexit->to_room ? pexit->to_room : to_room;
-              SET_BIT( pexit_rev->exit_info, EX_CLOSED );
+              BV_SET_BIT( pexit_rev->exit_info, EXFLAG_CLOSED );
               if ( rev_room )
                 for ( rch = rev_room->first_person; rch; rch = rch->next_in_room )
                     act( AT_ACTION, "The $d closes.", rch, NULL, pexit_rev->keyword, TO_CHAR );
@@ -2421,118 +2289,9 @@ void do_push( CHAR_DATA *ch, char *argument )
     pullorpush( ch, obj, FALSE );
 }
 
-/* pipe commands (light, tamp, smoke) by Thoric */
-void do_tamp( CHAR_DATA *ch, char *argument )
-{
-    OBJ_DATA *pipe;
-    std::string arg;
-
-    one_argument( argument, arg );
-    if ( arg.empty() )
-    {
-	send_to_char( "Tamp what?\n", ch );
-	return;
-    }
-
-    if ( ms_find_obj(ch) )
-	return;
-
-    if ( (pipe = get_obj_carry( ch, arg )) == NULL )
-    {
-	send_to_char( "You aren't carrying that.\n", ch );
-	return;
-    }
-    if ( pipe->item_type != ITEM_PIPE )
-    {
-	send_to_char( "You can't tamp that.\n", ch );
-	return;
-    }
-    if ( !BV_IS_SET( pipe->objflags, PIPE_TAMPED ) )
-    {
-	act( AT_ACTION, "You gently tamp $p.", ch, pipe, NULL, TO_CHAR );
-	act( AT_ACTION, "$n gently tamps $p.", ch, pipe, NULL, TO_ROOM );
-	BV_SET_BIT( pipe->objflags, PIPE_TAMPED );
-	return;
-    }
-    send_to_char( "It doesn't need tamping.\n", ch );
-}
-
-void do_smoke( CHAR_DATA *ch, char *argument )
-{
-    OBJ_DATA *pipe;
-    std::string arg;
-
-    if ( !ch || !ch->in_room )
-	return;
-
-    one_argument( argument ? argument : "", arg );
-    if ( arg.empty() )
-    {
-	send_to_char( "Smoke what?\n", ch );
-	return;
-    }
-
-    if ( ms_find_obj(ch) )
-	return;
-
-    if ( (pipe = get_obj_carry( ch, arg )) == NULL )
-    {
-	send_to_char( "You aren't carrying that.\n", ch );
-	return;
-    }
-    if ( pipe->item_type != ITEM_PIPE )
-    {
-	act( AT_ACTION, "You try to smoke $p... but it doesn't seem to work.", ch, pipe, NULL, TO_CHAR );
-	act( AT_ACTION, "$n tries to smoke $p... (I wonder what $e's been putting his $s pipe?)", ch, pipe, NULL, TO_ROOM );
-	return;
-    }
-    if ( !BV_IS_SET( pipe->objflags, PIPE_LIT ) )
-    {
-	act( AT_ACTION, "You try to smoke $p, but it's not lit.", ch, pipe, NULL, TO_CHAR );
-	act( AT_ACTION, "$n tries to smoke $p, but it's not lit.", ch, pipe, NULL, TO_ROOM );
-	return;
-    }
-    if ( pipe->value[1] > 0 )
-    {
-	if ( !oprog_use_trigger( ch, pipe, NULL, NULL, NULL ) )
-	{
-	   act( AT_ACTION, "You draw thoughtfully from $p.", ch, pipe, NULL, TO_CHAR );
-	   act( AT_ACTION, "$n draws thoughtfully from $p.", ch, pipe, NULL, TO_ROOM );
-	}
-	if ( char_died(ch) || !ch->in_room || obj_extracted(pipe) )
-	    return;
-
-	if ( IS_VALID_HERB( pipe->value[2] ) && pipe->value[2] < top_herb )
-	{
-	    int sn		= pipe->value[2] + TYPE_HERB;
-	    SKILLTYPE *skill	= get_skilltype( sn );
-
-	    if ( skill )
-	    {
-		WAIT_STATE( ch, skill->beats );
-		if ( skill->spell_fun )
-		    obj_cast_spell( sn, UMIN(skill->min_level, ch->top_level),
-			    ch, ch, NULL );
-	    }
-	    if ( char_died(ch) || obj_extracted(pipe) )
-		return;
-	}
-	else
-	    bug( "do_smoke: bad herb type %d", pipe->value[2] );
-
-	BV_SET_BIT( pipe->objflags, PIPE_HOT );
-	if ( --pipe->value[1] < 1 )
-	{
-	   BV_REMOVE_BIT( pipe->objflags, PIPE_LIT );
-	   BV_SET_BIT( pipe->objflags, PIPE_DIRTY );
-	   BV_SET_BIT( pipe->objflags, PIPE_FULLOFASH );
-	}
-    }
-}
-
 void do_light( CHAR_DATA *ch, char *argument )
 {
-    OBJ_DATA *pipe;
+    OBJ_DATA *obj;
     std::string arg;
 
     one_argument( argument, arg );
@@ -2545,30 +2304,12 @@ void do_light( CHAR_DATA *ch, char *argument )
     if ( ms_find_obj(ch) )
 	return;
 
-    if ( (pipe = get_obj_carry( ch, arg )) == NULL )
+    if ( (obj = get_obj_carry( ch, arg )) == NULL )
     {
 	send_to_char( "You aren't carrying that.\n", ch );
 	return;
     }
-    if ( pipe->item_type != ITEM_PIPE )
-    {
-	send_to_char( "You can't light that.\n", ch );
-	return;
-    }
-    if ( !BV_IS_SET( pipe->objflags, PIPE_LIT ) )
-    {
-	if ( pipe->value[1] < 1 )
-	{
-	  act( AT_ACTION, "You try to light $p, but it's empty.", ch, pipe, NULL, TO_CHAR );
-	  act( AT_ACTION, "$n tries to light $p, but it's empty.", ch, pipe, NULL, TO_ROOM );
-	  return;
-	}
-	act( AT_ACTION, "You carefully light $p.", ch, pipe, NULL, TO_CHAR );
-	act( AT_ACTION, "$n carefully lights $p.", ch, pipe, NULL, TO_ROOM );
-	BV_SET_BIT( pipe->objflags, PIPE_LIT );
-	return;
-    }
-    send_to_char( "It's already lit.\n", ch );
+    send_to_char( "You can't light that.\n", ch );
 }
 
 void do_empty( CHAR_DATA *ch, char *argument )
@@ -2604,13 +2345,6 @@ void do_empty( CHAR_DATA *ch, char *argument )
 	default:
 	  act( AT_ACTION, "You shake $p in an attempt to empty it...", ch, obj, NULL, TO_CHAR );
 	  act( AT_ACTION, "$n begins to shake $p in an attempt to empty it...", ch, obj, NULL, TO_ROOM );
-	  return;
-	case ITEM_PIPE:
-	  act( AT_ACTION, "You gently tap $p and empty it out.", ch, obj, NULL, TO_CHAR );
-	  act( AT_ACTION, "$n gently taps $p and empties it out.", ch, obj, NULL, TO_ROOM );
-	  BV_REMOVE_BIT( obj->objflags, PIPE_FULLOFASH );
-	  BV_REMOVE_BIT( obj->objflags, PIPE_LIT );
-	  obj->value[1] = 0;
 	  return;
 	case ITEM_DRINK_CON:
 	  if ( obj->value[1] < 1 )
@@ -2871,9 +2605,6 @@ switch( obj->item_type )
     act( AT_ACTION, roombuf.c_str(), ch, obj, liq_table[liq].liq_name, TO_ROOM );
     return;
   }
-
-  case ITEM_PIPE:
-    return;
 
   case ITEM_ARMOR:
   case ITEM_WEAPON:
@@ -3742,6 +3473,7 @@ void do_invite(CHAR_DATA *ch, char *argument)
 
 void do_sellhome (CHAR_DATA *ch, char *argument)
 {
+  (void)argument;
   /* Added by Ulysses, Dec '99/Jan '00 */
 
   /* changed it so you can change the variable faster and easier. Darrik Vequir */
@@ -3785,7 +3517,7 @@ void do_sellhome (CHAR_DATA *ch, char *argument)
   ch->pcdata->home_generation = 0;
   if ( !save_char_obj(ch) )
     send_to_char("Unable to save your character.\n", ch);
-  for ( CHAR_DATA *resident = first_char; resident; resident = resident->next )
+  for ( CHAR_DATA *resident = resolve_game_context(ch->game)->first_char; resident; resident = resident->next )
   {
     if ( resident->buzzed_home == room )
     {
@@ -4049,7 +3781,7 @@ void do_aquest(CHAR_DATA *ch, char *argument)
           [3] %dqp........%s\n\
           [4] %dqp........%s\n\
           [5] %dqp......%s\n\
-          [6] 500qp........100,000 gold pieces\n\
+          [6] 500qp........100,000 credits\n\
           [7] %dqp........10 health points\n",
           QUEST_VALUE1, obj1->short_descr, QUEST_VALUE2, obj2->short_descr, 
           QUEST_VALUE3, obj3->short_descr, QUEST_VALUE4, obj4->short_descr, 
@@ -4142,9 +3874,9 @@ void do_aquest(CHAR_DATA *ch, char *argument)
             {
                 ch->questpoints -= 500;
                 ch->gold += 100000;
-                act(AT_MAGIC,"$N gives a pouch of gold to $n.", ch, NULL, 
+                act(AT_MAGIC,"$N gives a pouch of credits to $n.", ch, NULL, 
                   questman, TO_ROOM );
-                act(AT_MAGIC,"$N hands you a pouch of gold pieces.",   ch, NULL, 
+                act(AT_MAGIC,"$N hands you a pouch of credits.",   ch, NULL, 
                   questman, TO_CHAR );
                 return;
             }
@@ -4187,8 +3919,24 @@ void do_aquest(CHAR_DATA *ch, char *argument)
     }
     else if (!str_cmp(arg1, "request"))
     {
-
-        do_say(questman, "Quest requests are currently disabled.");
+        act(AT_PLAIN, "$n asks $N for a quest.", ch, NULL, questman, TO_ROOM);
+        act(AT_PLAIN, "You ask $N for a quest.", ch, NULL, questman, TO_CHAR);
+        if (BV_IS_SET(ch->act, PLR_QUESTOR))
+        {
+            do_say(questman, (char *)"But you're already on a quest!");
+            return;
+        }
+        if (ch->nextquest > 0)
+        {
+            std::string msg = str_printf("You're very brave, %s, but let someone else have a chance.", ch->name);
+            do_say(questman, msg.data());
+            msg = str_printf("Come back in %d %s.", ch->nextquest, ch->nextquest == 1 ? "minute" : "minutes");
+            do_say(questman, msg.data());
+            return;
+        }
+        std::string msg = str_printf("Thank you, brave %s!", ch->name);
+        do_say(questman, msg.data());
+        generate_quest(ch, questman);
         return;
     }
     else if (!str_cmp(arg1, "complete"))
@@ -4211,7 +3959,7 @@ void do_aquest(CHAR_DATA *ch, char *argument)
                   pointreward = number_range(1,5);
 
                 do_say(questman, "Congratulations on completing your quest!");
-                do_say(questman, (char*)str_printf("As a reward, I am giving you %d quest points, and %d gold.",pointreward,reward).c_str());
+                do_say(questman, (char*)str_printf("As a reward, I am giving you %d quest points, and %d credits.",pointreward,reward).c_str());
 
                 BV_REMOVE_BIT(ch->act, PLR_QUESTOR);
                 ch->questgiver = NULL;
@@ -4246,7 +3994,7 @@ void do_aquest(CHAR_DATA *ch, char *argument)
                     act(AT_PLAIN,"$n hands $p to $N.",ch, obj, questman, TO_ROOM);
 
                     do_say(questman, "Congratulations on completing your quest!");
-                    do_say(questman, (char*)str_printf("As a reward, I am giving you %d quest points, and %d gold.",pointreward,reward).c_str());
+                    do_say(questman, (char*)str_printf("As a reward, I am giving you %d quest points, and %d credits.",pointreward,reward).c_str());
 
                     BV_REMOVE_BIT(ch->act, PLR_QUESTOR);
                     ch->questgiver = NULL;
@@ -4286,162 +4034,139 @@ void do_aquest(CHAR_DATA *ch, char *argument)
 
 void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman)
 {
-    CHAR_DATA *victim;
-    MOB_INDEX_DATA *vsearch;
-    ROOM_INDEX_DATA *room;
-    OBJ_DATA *questitem;
-    char buf[MAX_STRING_LENGTH];
-    long mcounter;
-    int level_diff, mob_vnum;
-    bool noquest = FALSE;
+    if (!ch || !questman || !ch->in_room)
+        return;
 
-    /*  Randomly selects a mob from the world mob list. If you don't
-	want a mob to be selected, make sure it is immune to summon.
-	Or, you could add a new mob flag called ACT_NOQUEST. The mob
-	is selected for both mob and obj quests, even tho in the obj
-	quest the mob is not used. This is done to assure the level
-	of difficulty for the area isn't too great for the player. */
+    SPEC_FUN *questmaster_spec = spec_lookup("spec_questmaster");
+    std::vector<CHAR_DATA *> strict_candidates;
+    std::vector<CHAR_DATA *> wide_candidates;
 
-    for (mcounter = 0; mcounter < 99999; mcounter ++)
+    for (CHAR_DATA *wch = resolve_game_context(ch->game)->first_char; wch != NULL; wch = wch->next)
     {
-	mob_vnum = number_range(50, 32600);
+        if (!IS_NPC(wch) || char_died(wch) || wch == questman || !wch->pIndexData)
+            continue;
+        if (wch->pIndexData->pShop != NULL || wch->spec_fun == questmaster_spec)
+            continue;
+        if (BV_IS_SET(wch->act, ACT_TRAIN)
+            || BV_IS_SET(wch->act, ACT_PRACTICE)
+            || BV_IS_SET(wch->act, ACT_IMMORTAL)
+            || BV_IS_SET(wch->act, ACT_NOKILL)
+            || BV_IS_SET(wch->act, ACT_PET)
+            || BV_IS_SET(wch->act, ACT_PROTOTYPE)
+            || BV_IS_SET(wch->act, ACT_MOUNTED)
+            || wch->master != NULL)
+            continue;
+        if (!wch->in_room || !wch->in_room->area)
+            continue;
+        if (BV_IS_SET(wch->in_room->room_flags, ROOM_SAFE)
+            || BV_IS_SET(wch->in_room->room_flags, ROOM_PRIVATE)
+            || BV_IS_SET(wch->in_room->room_flags, ROOM_SOLITARY)
+            || BV_IS_SET(wch->in_room->room_flags, ROOM_PROTOTYPE)
+            || BV_IS_SET(wch->in_room->room_flags, ROOM_SPACECRAFT)
+            || BV_IS_SET(wch->in_room->room_flags, ROOM_PLR_HOME))
+            continue;
+        if (BV_IS_SET(wch->in_room->area->flags, AFLAG_NOQUEST))
+            continue;
+        if (!wch->short_descr || wch->short_descr[0] == '\0'
+            || !wch->in_room->name || wch->in_room->name[0] == '\0'
+            || !wch->in_room->area->name || wch->in_room->area->name[0] == '\0')
+            continue;
+        if (wch->top_level < 1)
+            continue;
+        if (IS_GOOD(wch) && !BV_IS_SET(wch->act, ACT_AGGRESSIVE) && !BV_IS_SET(wch->act, ACT_META_AGGR))
+            continue;
 
-	if ( (vsearch = get_mob_index(mob_vnum) ) != NULL )
-	{
-	    level_diff = vsearch->level - ch->top_level;
-
-		/* Level differences to search for. Moongate has 350
-		   levels, so you will want to tweak these greater or
-		   less than statements for yourself. - Vassago */
-		
-
-/*
-	    if( (room = find_location( ch, vsearch->player_name )) != NULL 
-	       && room->area && IS_SET( room->area->flags, AFLAG_NOQUEST ) )
-	      noquest = TRUE;
-*/	     
-		
-            if (((level_diff > -5 && level_diff < 5)
-                || (ch->top_level > 30 && ch->top_level < 40 && vsearch->level > 30 && vsearch->level < 54)
-                || (ch->top_level > 40 && vsearch->level > 40))
-		&& IS_EVIL(vsearch)
-		&& vsearch->pShop == NULL
-    		&& !BV_IS_SET(vsearch->act,ACT_TRAIN)
-    		&& !BV_IS_SET(vsearch->act,ACT_PRACTICE)
-    		&& !BV_IS_SET(vsearch->act,ACT_IMMORTAL)
-                && qchance(35) && !noquest )
-                
-              break;
-	    
-
-		else vsearch = NULL;
-	}
+        const int level_diff = wch->top_level - ch->top_level;
+        if ((level_diff >= -5 && level_diff <= 5)
+            || (ch->top_level > 30 && ch->top_level < 40 && wch->top_level > 30 && wch->top_level < 54)
+            || (ch->top_level >= 40 && wch->top_level >= 40))
+        {
+            strict_candidates.push_back(wch);
+        }
+        else if ((level_diff >= -15 && level_diff <= 15)
+            || (ch->top_level >= 40 && wch->top_level >= 25))
+        {
+            wide_candidates.push_back(wch);
+        }
     }
 
-    if ( vsearch == NULL || ( victim = get_char_world( ch, vsearch->player_name ) ) == NULL || !IS_NPC(victim))
+    const std::vector<CHAR_DATA *> &pool = !strict_candidates.empty() ? strict_candidates : wide_candidates;
+    if (pool.empty())
     {
-	SPRINTF(buf, "I'm sorry, but I don't have any quests for you at this time.");
-	do_say(questman, buf);
-	SPRINTF(buf, "Try again later.");
-	do_say(questman, buf);
-	ch->nextquest = 5;
+        do_say(questman, (char *)"I'm sorry, but I don't have any quests for you at this time.");
+        do_say(questman, (char *)"Try again later.");
+        ch->nextquest = 5;
         return;
     }
 
-    if ( ( room = find_location( ch, victim->name) )== NULL )
-    {
-	SPRINTF(buf, "I'm sorry, but I don't have any quests for you at this time.");
-	do_say(questman, buf);
-	SPRINTF(buf, "Try again later.");
-	do_say(questman, buf);
-	ch->nextquest = 5;
-        return;
-    }
+    CHAR_DATA *victim = pool[number_range(0, static_cast<int>(pool.size()) - 1)];
+    ROOM_INDEX_DATA *room = victim->in_room;
 
-    /*  40% chance it will send the player on a 'recover item' quest. */
-
+    /* 40% chance it will send the player on a 'recover item' quest. */
     if (qchance(40))
     {
-	int objvnum = 0;
+        int objvnum = QUEST_OBJQUEST1;
+        switch (number_range(0, 4))
+        {
+            case 0: objvnum = QUEST_OBJQUEST1; break;
+            case 1: objvnum = QUEST_OBJQUEST2; break;
+            case 2: objvnum = QUEST_OBJQUEST3; break;
+            case 3: objvnum = QUEST_OBJQUEST4; break;
+            case 4: objvnum = QUEST_OBJQUEST5; break;
+        }
 
-	switch(number_range(0,4))
-	{
-	    case 0:
-	    objvnum = QUEST_OBJQUEST1;
-	    break;
+        OBJ_INDEX_DATA *obj_idx = get_obj_index(objvnum);
+        OBJ_DATA *questitem = obj_idx ? create_object(obj_idx, ch->top_level) : NULL;
+        if (questitem != NULL)
+        {
+            obj_to_room(questitem, room);
+            questitem->timer = 30;
+            ch->questobj = questitem->pIndexData->vnum;
+            ch->questmob = 0;
+            BV_SET_BIT(ch->act, PLR_QUESTOR);
+            ch->questgiver = questman;
+            ch->countdown = number_range(15, 30);
 
-	    case 1:
-	    objvnum = QUEST_OBJQUEST2;
-	    break;
-
-	    case 2:
-	    objvnum = QUEST_OBJQUEST3;
-	    break;
-
-	    case 3:
-	    objvnum = QUEST_OBJQUEST4;
-	    break;
-
-	    case 4:
-	    objvnum = QUEST_OBJQUEST5;
-	    break;
-	}
-
-        questitem = create_object( get_obj_index(objvnum), ch->top_level );
-	obj_to_room(questitem, room);
-	questitem->timer = 30;
-	ch->questobj = questitem->pIndexData->vnum;
-
-        SPRINTF(buf, "Vile pilferers have stolen %s from the treasury!",questitem->short_descr);
-	do_say(questman, buf);
-	do_say(questman, "My court wizardess, with her magic mirror, has pinpointed its location.");
-
-	/* I changed my area names so that they have just the name of the area
-	   and none of the level stuff. You may want to comment these next two
-	   lines. - Vassago */
-
-	SPRINTF(buf, "Look in the general area of %s for %s!",room->area->name, room->name);
-	do_say(questman, buf);
-	return;
+            std::string msg = str_printf("Smugglers have stolen %s from our vault!", questitem->short_descr);
+            do_say(questman, msg.data());
+            do_say(questman, (char *)"Our intelligence sensors have pinpointed its location.");
+            msg = str_printf("Look in the general area of %s for %s!", room->area->name, room->name);
+            do_say(questman, msg.data());
+            return;
+        }
     }
 
     /* Quest to kill a mob */
-
-    else 
+    switch (number_range(0, 1))
     {
-    switch(number_range(0,1))
-    {
-	case 0:
-        SPRINTF(buf, "An enemy of ours, %s, is making vile threats against my master.",victim->short_descr);
-        do_say(questman, buf);
-        SPRINTF(buf, "This threat must be eliminated!");
-        do_say(questman, buf);
-	break;
-
-	case 1:
-        SPRINTF(buf, "One of the galaxy's most heinous criminal, %s, is wandering lose!",victim->short_descr);
-	do_say(questman, buf);
-	SPRINTF(buf, "%s has murdered %d civillians, that we know of!",victim->short_descr, number_range(2,20));
-	do_say(questman, buf);
-	do_say(questman,"The penalty for this crime is death, and you are to deliver the sentence!");
-	break;
+        case 0:
+        {
+            std::string msg = str_printf("An enemy of ours, %s, is making threats against our operations.", victim->short_descr);
+            do_say(questman, msg.data());
+            do_say(questman, (char *)"This threat must be eliminated!");
+            break;
+        }
+        case 1:
+        {
+            std::string msg = str_printf("One of the galaxy's most dangerous criminals, %s, is wandering loose!", victim->short_descr);
+            do_say(questman, msg.data());
+            msg = str_printf("%s has murdered %d civilians, that we know of!", victim->short_descr, number_range(2, 20));
+            do_say(questman, msg.data());
+            do_say(questman, (char *)"The penalty for this crime is death, and you are to deliver the sentence!");
+            break;
+        }
     }
 
-    if (room->name != NULL)
-    {
-        SPRINTF(buf, "Seek %s out somewhere in the vicinity of %s!",victim->short_descr,room->name);
-        do_say(questman, buf);
+    std::string msg = str_printf("Seek %s out somewhere in the vicinity of %s!", victim->short_descr, room->name);
+    do_say(questman, msg.data());
+    msg = str_printf("That location is in the general area of %s.", room->area->name);
+    do_say(questman, msg.data());
 
-	/* I changed my area names so that they have just the name of the area
-	   and none of the level stuff. You may want to comment these next two
-	   lines. - Vassago */
-
-	SPRINTF(buf, "That location is in the general area of %s.",room->area->name);
-	do_say(questman, buf);
-    }
+    ch->questobj = 0;
     ch->questmob = victim->pIndexData->vnum;
-    }
-    return;
+    BV_SET_BIT(ch->act, PLR_QUESTOR);
+    ch->questgiver = questman;
+    ch->countdown = number_range(15, 30);
 }
 
 /* Called from update_handler() by pulse_area */
@@ -4449,11 +4174,12 @@ void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman)
 void quest_update(GameContext *game)
 {
     CHAR_DATA *ch, *ch_next;
+    GameContext *ctx = resolve_game_context(game);
 
-    for ( ch = first_char; ch != NULL; ch = ch_next )
+    for ( ch = ctx->first_char; ch != NULL; ch = ch_next )
     {
         if (!ch->game)
-          ch->game = game;
+          ch->game = ctx;
         
         ch_next = ch->next;
 

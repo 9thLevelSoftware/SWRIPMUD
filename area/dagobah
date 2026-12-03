@@ -20,7 +20,7 @@ Jedi Master Yoda~
 A short green alien moves above his home.
 ~
 ~
-1107298305 0 0 Z
+33556481 0 0 Z
 100 0 -150 20d10+1000 10d4+2
 0 0
 8 8 0
@@ -129,6 +129,11 @@ The area to the north looks just as foul as here.
 ~
 ~
 0 0 8202
+D2
+A long-range shuttle ramp leads back toward Coruscant Shipyard.
+~
+~
+0 -1 32015
 S
 #8202
 Up to your Waist in Muck~

@@ -23,16 +23,6 @@
 #include <time.h>
 #include "mud.h"
 
-/* undef these at EOF */
-#define AM 95
-#define AC 95
-#define AT 85
-#define AW 85
-#define AV 95
-#define AD 95
-#define AR 90
-#define AA 95
-
 /*
  * Race table.
  */
@@ -104,12 +94,12 @@ const	struct	race_type	race_table	[MAX_RACE]	=
 	"Gotal",	FLAGSET(AFF_DETECT_MAGIC),	 -1,	0,	+1,	0,	0,	0,	0,	0,	0,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_GOTAL
     },
     {   
-    	"Droid",           FLAGSET(AFF_AQUA_BREATH,AFF_INFRARED),          0, -2, +1, +4, -4, +1, 0, 0, 0, 0,	FLAGSET_EMPTY, FLAGSET(RIS_SLEEP,RIS_ELECTRICITY),	0,	     LANG_BINARY
+    	"Droid",           FLAGSET(AFF_AQUA_BREATH,AFF_INFRARED),          0, -2, +1, +4, -4, +1, 0, 0, 0, 0,	FLAGSET_EMPTY, FLAGSET(RIS_SLEEP,RIS_ELECTRICITY),	0,	     LANG_BINARY /* active playable droid language; LANG_DROID is non-playable */
     },
 //"Firrerreo", "Barabel", "Bothan", "Togorian", "Dug", "Kubaz", "Selonian", "Gran", "Yevetha", "Gand", "Duros", "Coynite",
     {
 	"Firrerreo",	FLAGSET(AFF_AQUA_BREATH),	+1,	-2,	0,	0,	+2,	+3,	0,	0,	+40,	+1000, FLAGSET(RIS_FIRE), FLAGSET_EMPTY,	0,	     LANG_FIRRERREO
-    },/*-dip/lead, +1500 mana, no force levels, leave on so that if a forcer does come they have large
+    },/*-dip/lead, +1000 mana, no force levels, leave on so that if a forcer does come they have large
 	  ammounts of mana, but no real force boost*/
     {
 	"Barabel",		FLAGSET_EMPTY,	+5,	-1,	-1,	1,	+5,	-4,	0,	0,	+220,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_BARABEL
@@ -121,16 +111,16 @@ const	struct	race_type	race_table	[MAX_RACE]	=
 	"Togorian",	FLAGSET(AFF_DETECT_HIDDEN,AFF_SNEAK),	+4,	+4,	0,	0,	-2,	-11,	0,	0,	+40,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_TOGORIAN
     },//++cmbt,+bh
     {
-	"Dug",	FLAGSET(AFF_SNEAK),	-2,	+5,	-1,	0,	-1,	-2,	0,	0,	-15,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_HUTT
+	"Dug",	FLAGSET(AFF_SNEAK),	-2,	+5,	-1,	0,	-1,	-2,	0,	0,	-15,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_HUTT /* no dedicated Dug language in LangFlags */
     },//+cmbt
     {
 	"Kubaz",	FLAGSET(AFF_SCRYING),	0,	+3,	-1,	+3,	0,	-2,	0,	0,	0,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_KUBAZ
     },//++lead,+dip,-pil
     {
-	"Selonian",	FLAGSET_EMPTY,	+2,	+2,	-5,	-2,	+3,	-1,	0,	0,	+35,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_COMMON
+	"Selonian",	FLAGSET_EMPTY,	+2,	+2,	-5,	-2,	+3,	-1,	0,	0,	+35,	0,	FLAGSET_EMPTY,	FLAGSET_EMPTY,	0,	     LANG_COMMON /* no dedicated Selonian language in LangFlags */
     },//+combat,--lead/dip/pil
     {
-	"Gran",	FLAGSET(AFF_INFRARED),	+2,	0,	0,	-3,	+3,	-5,	0,	0,	0,	0,	FLAGSET(RIS_POISON),	FLAGSET(RIS_SLEEP,RIS_PARALYSIS),	0,	     LANG_HUTT
+	"Gran",	FLAGSET(AFF_INFRARED),	+2,	0,	0,	-3,	+3,	-5,	0,	0,	0,	0,	FLAGSET(RIS_POISON),	FLAGSET(RIS_SLEEP,RIS_PARALYSIS),	0,	     LANG_HUTT /* no dedicated Gran language in LangFlags */
     },//+bh
     {
 	"Yevetha",	FLAGSET_EMPTY,	+3,	+1,	-3,	+2,	+2,	-8,	0,	0,	+45,	0,	FLAGSET(RIS_POISON,RIS_COLD),	FLAGSET_EMPTY,	0,	     LANG_YEVETHAN
@@ -314,38 +304,6 @@ const flag_name npc_race[] =
     { 57, "Rancor" },
     { 58, "Ronto" },
     { 59, "Noghri-NPC" },
-
-    { 60, "r60" },
-    { 61, "r61" },
-    { 62, "r62" },
-    { 63, "r63" },
-    { 64, "r64" },
-    { 65, "r65" },
-    { 66, "r66" },
-    { 67, "r67" },
-    { 68, "r68" },
-    { 69, "r69" },
-    { 70, "r70" },
-    { 71, "r71" },
-    { 72, "r72" },
-    { 73, "r73" },
-    { 74, "r74" },
-    { 75, "r75" },
-    { 76, "r76" },
-    { 77, "r77" },
-    { 78, "r78" },
-    { 79, "r79" },
-    { 80, "r80" },
-    { 81, "r81" },
-    { 82, "r82" },
-    { 83, "r83" },
-    { 84, "r84" },
-    { 85, "r85" },
-    { 86, "r86" },
-    { 87, "r87" },
-    { 88, "r88" },
-    { 89, "r89" },
-    { 90, "r90" },    
     { (size_t)-1, nullptr } // terminator
 };
 
@@ -548,69 +506,6 @@ const	struct	cha_app_type	cha_app		[26]		=
     {   99 }    /* 25 */
 };
 
-/* Have to fix this up - not exactly sure how it works (Scryn) */
-const	struct	lck_app_type	lck_app		[26]		=
-{
-    {   60 },   /* 0 */
-    {   50 },   /* 1 */
-    {   50 },
-    {   40 },
-    {   30 },
-    {   20 },   /* 5 */
-    {   10 },
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },   /* 10 */
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },
-    { - 10 },   /* 15 */
-    { - 15 },
-    { - 20 },
-    { - 30 },
-    { - 40 },
-    { - 50 },   /* 20 */
-    { - 60 },
-    { - 75 },
-    { - 90 },
-    { -105 },
-    { -120 }    /* 25 */
-};
-
-const	struct	frc_app_type	frc_app		[26]		=
-{
-    {    0 },   /* 0 */
-    {    0 },   /* 1 */
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },   /* 5 */
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },   /* 10 */
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },   /* 15 */
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },   /* 20 */
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 },
-    {    0 }    /* 25 */
-};
-
-
-
 /*
  * Liquid properties.
  * Used in #OBJECT section of area file.
@@ -665,7 +560,7 @@ const flag_name obj_attack_table[] =
 {
     { WEAPON_FIRST,     "hit"},
     { WEAPON_VIBRO_AXE, "slice"},
-    { WEAPON_VIBRO_BLADE, "stab"},
+    { WEAPON_VIBRO_BLADE, "vibro-stab"},
     { WEAPON_LIGHTSABER, "slash"},
     { WEAPON_WHIP, "whip"},
     { WEAPON_CLAW, "claw"},
@@ -678,32 +573,3 @@ const flag_name obj_attack_table[] =
 
     { (size_t)-1, nullptr } // terminator
 };
-
-/*
-char *	const	attack_table	[13] =
-{
-    "hit",
-    "slice",  "stab",  "slash", "whip", "claw",
-    "blast",  "pound", "crush", "shot", "bite",
-    "pierce", "suction"
-};
-*/
-
-
-/*
- * The skill and spell table.
- * Slot numbers must never be changed as they appear in #OBJECTS sections.
- */
-#define SLOT(n)	n
-#define LI LEVEL_IMMORTAL
-
-#undef AM
-#undef AC 
-#undef AT 
-#undef AW 
-#undef AV 
-#undef AD 
-#undef AR
-#undef AA
-
-#undef LI

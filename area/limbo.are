@@ -573,10 +573,6 @@ The ship upgrades technician is here.
 0 0 0 0 1 1 0
 21 21 0 0 1048576 0 0 0
 0 0 0 0 0 0 0 0
-> speech_prog autopilot~
-break
-~
-|
 #50
 Master Yoda~
 Jedi Master Yoda~
@@ -592,19 +588,6 @@ Master Yoda is here to train you in the ways of the force.
 0 0 0 0 1 1 0
 21 21 0 1048589 1048576 0 0 534791
 0 0 0 0 0 0 0 0
-> act_prog package.~
-if ovnuminv(10208) >= 1
-say Thank you.
-mpwithdraw 2500
-give 2500 credits $n
-mpgain $n 5 100000
-else
-say hmm... Thanks, but this isn't adressed to me.
-drop all
-endif
-mpat 10299 drop all
-mpat 10299 mppurge
-~
 > speech_prog corusca~
 non $n 
 ' The corusca is on of the best crytals used to make a lightsaber
@@ -1153,7 +1136,7 @@ A
 #61
 furniture~
 a piece of furniture~
-A piece of furniture is here.~
+A handcrafted piece of furniture is here.~
 ~
 12 0 1
 0 0 0 0
@@ -1472,18 +1455,6 @@ D5
 ~
 ~
 0 -1 100
-> entry_prog 100~
-if $n == isimm
-mpecho Hello
-endif
-~
-> speech_prog 100~
-mpmload 329
-mpforce mobslave mpoload 10313
-mpforce mobslave drop ration
-mppurge mobslave
-~
-|
 S
 #11
 Floating in a void~

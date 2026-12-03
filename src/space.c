@@ -35,14 +35,8 @@
 #include "mud.h"
 #include "space2.h"
 
-SHIP_DATA * first_ship;
-SHIP_DATA * last_ship;
-
 MISSILE_DATA * first_missile;
 MISSILE_DATA * last_missile;
-
-SPACE_DATA * first_spaceobject;
-SPACE_DATA * last_spaceobject;
 
 int bus_pos =0;
 int bus_planet =0;
@@ -116,8 +110,8 @@ struct serin_shuttle serin[MAX_BUS] =
 },
 {
   "Amose", 0, 32445, 0,
-    { 2300, 6264, 4100, 3300, 9729, 28038, 21100, 5550, 2300 },
-    { "Endor", "Bespin", "Sullust", "Tatooine", "Uvena III", "Gamorr", "Mon Calamari", "Ord Mantell", "Endor"}
+    { 2300, 6264, 4100, 3300, 822, 28613, 9729, 28038, 21100, 5550, 2300 },
+    { "Endor", "Bespin", "Sullust", "Tatooine", "Ryloth", "Kashyyyk", "Uvena III", "Gamorr", "Mon Calamari", "Ord Mantell", "Endor" }
 
 },
 {
@@ -137,7 +131,7 @@ struct serin_shuttle serin[MAX_BUS] =
 
 int     const   station_vnum [MAX_STATION] =
 {
-    215 , 216 , 217 , 218 , 219 , 220 , 221 ,222 , 223 , 224
+    10252, 431, 433, 435, 437, 439, 441, 443, 445, 447
 };
 
 char *  const   station_name [MAX_STATION] =
@@ -337,7 +331,7 @@ static bool transit_ship_available( const SHIP_DATA *ship )
     return ship && get_room_index(ship->cockpit) && get_room_index(ship->entrance);
 }
 
-static SHIP_DATA *active_serin_ship( const serin_shuttle &route )
+static SHIP_DATA *active_serin_ship( GameContext *game, const serin_shuttle &route )
 {
     int loaded_stops = 0;
     for ( int stop = 0; stop < serin_stop_count(route); ++stop )
@@ -346,7 +340,8 @@ static SHIP_DATA *active_serin_ship( const serin_shuttle &route )
     if ( loaded_stops < 2 )
         return NULL;
 
-    for ( SHIP_DATA *ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( SHIP_DATA *ship = game->first_ship; ship; ship = ship->next )
         if ( ship->cockpit == route.cockpitvnum && transit_ship_available(ship) )
             return ship;
     return NULL;
@@ -357,7 +352,7 @@ bool is_bus_stop( int vnum )
     if ( !get_room_index(vnum) )
         return FALSE;
     for ( const serin_shuttle &route : serin )
-        if ( active_serin_ship(route) )
+        if ( active_serin_ship( nullptr, route ) )
             for ( int stop = 0; stop < serin_stop_count(route); ++stop )
                 if ( route.bus_vnum[stop] == vnum )
                     return TRUE;
@@ -445,7 +440,7 @@ void update_bus( GameContext *game )
 
    for( bus = 0; bus < MAX_BUS; bus++ )
    {
-     ship[bus] = active_serin_ship(serin[bus]);
+     ship[bus] = active_serin_ship( game, serin[bus] );
      if (ship[bus] && !ship[bus]->game)
        ship[bus]->game = game;
    }
@@ -678,7 +673,8 @@ static void move_spaceobjects(GameContext *game)
     SPACE_DATA *spaceobj;
     float dx, dy, dz, change;
 
-    for( spaceobj = first_spaceobject; spaceobj; spaceobj = spaceobj->next )
+    game = resolve_game_context( game );
+    for( spaceobj = game->first_spaceobject; spaceobj; spaceobj = spaceobj->next )
     {
         if ( !spaceobj->game )
           spaceobj->game = game;
@@ -777,7 +773,7 @@ static void move_missiles( GameContext *game )
                     buf = str_printf("You see a small explosion as %s is hit by a missile" , target->name ? target->name : "" );
                     echo_to_system( AT_ORANGE , target , buf , ship );
                     bool destroyed = false;
-                    for ( ch = first_char; ch; ch = ch->next )
+                    for ( ch = resolve_game_context( game )->first_char; ch; ch = ch->next )
                     {
                         if ( !IS_NPC( ch ) && missile->fired_by && ch->name && nifty_is_name( missile->fired_by, ch->name ) )
                         {
@@ -829,7 +825,8 @@ static void update_ships_realspace(GameContext *game)
     float dx, dy, dz, change;
     std::string buf;
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
         if ( !ship->game )
             ship->game = game;
@@ -949,7 +946,7 @@ static void update_ships_realspace(GameContext *game)
         if ( autofly(ship) )
           continue;
         
-        for( spaceobj = first_spaceobject; spaceobj; spaceobj = spaceobj->next )
+        for( spaceobj = game->first_spaceobject; spaceobj; spaceobj = spaceobj->next )
         {           
             if ( spaceobj->type == SPACE_SUN && spaceobj->name && strcmp(spaceobj->name,"") &&
                       space_coord_abs_diff_ll( ship->vx, spaceobj->xpos ) < 10LL &&
@@ -992,7 +989,6 @@ static void update_ships_realspace(GameContext *game)
                   echo_to_cockpit( AT_YELLOW, ship, buf);
                   buf = str_printf("%s begins orbiting %s.", ship->name ? ship->name : "", spaceobj->name); 
                   echo_to_system( AT_ORANGE , ship , buf , NULL );
-                  ship->inorbitof = spaceobj;
                   ship->currspeed = 0;
                   ship->goalspeed = 0;
               }            
@@ -1042,7 +1038,8 @@ static void update_ships_hyperspace_and_sync(GameContext *game)
     SPACE_DATA *spaceobj;
     std::string buf;
 
-    for ( ship = first_ship; ship; ship = ship->next )  // This second round is necessary as if we did it in the first loop some ships may be 
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )  // This second round is necessary as if we did it in the first loop some ships may be 
                                                         // updated, while others are still pre-tick.  A second loop makes sure all ships have had 
                                                         // their positions updated that tick. DV 4-14-26
     {
@@ -1067,43 +1064,10 @@ static void update_ships_hyperspace_and_sync(GameContext *game)
 
             ship->count++;
 
-            for( spaceobj = first_spaceobject; spaceobj; spaceobj = spaceobj->next )
-            {
-              if( space_in_range_h( ship, spaceobj ) )
-              {
-                  int damage;
-                  echo_to_room( AT_YELLOW, get_room_index(ship->pilotseat), "Hyperjump complete.");
-                  echo_to_ship( AT_YELLOW, ship, "The ship slams to a halt as it comes out of hyperspace.");
-                  // 2/18/04 - Johnson - Modified call to reflect origin of object entering the system
-                  //SPRINTF( buf ,"%s enters the starsystem at %.0f %.0f %.0f" , ship->name, ship->vx, ship->vy, ship->vz );
-                  buf = str_printf("%s enters the starsystem from hyperspace at %.0f %.0f %.0f" , ship->name ? ship->name : "", ship->cx, ship->cy, ship->cz );
-                  damage = 15* number_range( 1, 4 );
-                  ship->hull = (int)space_clamp_ll( (long long)INT_MIN, (long long)ship->hull - (long long)damage, (long long)INT_MAX );
-                  if ( damage > 0 )
-                      ship->dirty = true;
-                  echo_to_ship( AT_YELLOW, ship, "The hull cracks from the pressure.");
-                  ship->vx = ship->cx;
-                  ship->vy = ship->cy;
-                  ship->vz = ship->cz;
-                  ship_to_spaceobject( ship, spaceobj );
-                  ship->currjump = NULL;
-                  if ( ship->tracking )
-                  {
-                      ship->tracking = false;
-                      ship->ch = nullptr;
-                  }
-                  echo_to_system( AT_YELLOW, ship, buf , NULL );
-                  space_set_shipstate( ship, SHIP_READY );
-                  STRFREE( ship->home );
-                  ship->home = STRALLOC( ( ship->spaceobject && ship->spaceobject->name ) ? ship->spaceobject->name : "" );
-                  break;
-              }
-            }
-            if ( ship->shipstate == SHIP_HYPERSPACE )
             {
                 SHIP_DATA *interdictor = nullptr;
                 double first_entry = 1.0;
-                for ( SHIP_DATA *target = first_ship; target; target = target->next )
+                for ( SHIP_DATA *target = game->first_ship; target; target = target->next )
                 {
                     double entry;
                     if ( target == ship || !target->spaceobject || target->shipstate == SHIP_LANDED
@@ -1143,6 +1107,41 @@ static void update_ships_hyperspace_and_sync(GameContext *game)
                                       ship->name ? ship->name : "", ship->vx, ship->vy, ship->vz );
                     echo_to_system( AT_YELLOW, ship, buf, nullptr );
                 }
+            }
+            if ( ship->shipstate == SHIP_HYPERSPACE )
+            {
+              for( spaceobj = game->first_spaceobject; spaceobj; spaceobj = spaceobj->next )
+              {
+                if( space_in_range_h( ship, spaceobj ) )
+                {
+                    int damage;
+                    echo_to_room( AT_YELLOW, get_room_index(ship->pilotseat), "Hyperjump complete.");
+                    echo_to_ship( AT_YELLOW, ship, "The ship slams to a halt as it comes out of hyperspace.");
+                    // 2/18/04 - Johnson - Modified call to reflect origin of object entering the system
+                    //SPRINTF( buf ,"%s enters the starsystem at %.0f %.0f %.0f" , ship->name, ship->vx, ship->vy, ship->vz );
+                    buf = str_printf("%s enters the starsystem from hyperspace at %.0f %.0f %.0f" , ship->name ? ship->name : "", ship->cx, ship->cy, ship->cz );
+                    damage = 15* number_range( 1, 4 );
+                    ship->hull = (int)space_clamp_ll( (long long)INT_MIN, (long long)ship->hull - (long long)damage, (long long)INT_MAX );
+                    if ( damage > 0 )
+                        ship->dirty = true;
+                    echo_to_ship( AT_YELLOW, ship, "The hull cracks from the pressure.");
+                    ship->vx = ship->cx;
+                    ship->vy = ship->cy;
+                    ship->vz = ship->cz;
+                    ship_to_spaceobject( ship, spaceobj );
+                    ship->currjump = NULL;
+                    if ( ship->tracking )
+                    {
+                        ship->tracking = false;
+                        ship->ch = nullptr;
+                    }
+                    echo_to_system( AT_YELLOW, ship, buf , NULL );
+                    space_set_shipstate( ship, SHIP_READY );
+                    STRFREE( ship->home );
+                    ship->home = STRALLOC( ( ship->spaceobject && ship->spaceobject->name ) ? ship->spaceobject->name : "" );
+                    break;
+                }
+              }
             }
 
             if (ship->shipstate == SHIP_HYPERSPACE && ship->hyperdistance <= 0 && !ship->tracking)
@@ -1553,14 +1552,15 @@ static void recharge_ship_autofly_combat(SHIP_DATA *ship)
 void recharge_ships( GameContext *game )
 {
    bool closeem = recharge_update_bay_cycle();
+   game = resolve_game_context( game );
    std::vector<SHIP_DATA *> ships;
-   for ( SHIP_DATA *ship = first_ship; ship; ship = ship->next )
+   for ( SHIP_DATA *ship = game->first_ship; ship; ship = ship->next )
         ships.push_back( ship );
 
    for ( SHIP_DATA *ship : ships )
    {                
         bool exists = false;
-        for ( SHIP_DATA *chk = first_ship; chk; chk = chk->next )
+        for ( SHIP_DATA *chk = game->first_ship; chk; chk = chk->next )
         {
             if ( chk == ship )
             {
@@ -1584,7 +1584,8 @@ static void update_space_state_update_and_displays(GameContext *game)
     int too_close, target_too_close;
     TURRET_DATA *turret;
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
         if (!ship->game)
             ship->game = game;
@@ -1742,7 +1743,7 @@ static void update_space_state_update_and_displays(GameContext *game)
         {
             too_close = ship->currspeed + 50;
 
-            for( spaceobj = first_spaceobject; spaceobj; spaceobj = spaceobj->next )
+            for( spaceobj = game->first_spaceobject; spaceobj; spaceobj = spaceobj->next )
             {
                 if ( spaceobj->name &&  strcmp(spaceobj->name,"") && 
                       space_coord_abs_diff_ll( ship->vx, spaceobj->xpos ) < (long long)too_close && 
@@ -1753,7 +1754,7 @@ static void update_space_state_update_and_displays(GameContext *game)
                                 spaceobj->xpos, spaceobj->ypos, spaceobj->zpos) );
                 }
             }
-            for ( target = first_ship; target; target = target->next )
+            for ( target = game->first_ship; target; target = target->next )
             { 
                 if( (target->docked && target->docked == ship) || (ship->docked &&  ship->docked == target ) )
                     continue;
@@ -1948,8 +1949,9 @@ static void update_autofly_relocation( SHIP_DATA *ship )
 static SHIP_DATA *find_autofly_assist_ship( SHIP_DATA *ship )
 {
     SHIP_DATA *target;
+    GameContext *game = resolve_game_context( ship ? ship->game : nullptr );
 
-    for ( target = first_ship; target; target = target->next)
+    for ( target = game->first_ship; target; target = target->next)
     {
         if( ship_in_range( ship, target ) )
           if ( autofly(target) && space_ship_is_not_docked( target ) )
@@ -2105,7 +2107,8 @@ static void update_space_autopilot_and_resupply(GameContext *game)
 {
     SHIP_DATA *ship;
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
         update_autofly_target_departure( ship );
 
@@ -2140,6 +2143,7 @@ void write_spaceobject_list( GameContext *game )
     FILE *fpout;
     std::string filename;
 
+    game = resolve_game_context( game );
     filename = str_printf("%s%s", SPACE_DIR, SPACE_LIST);
     fpout = fopen( filename.c_str(), "w" );
     if ( !fpout )
@@ -2147,7 +2151,7 @@ void write_spaceobject_list( GameContext *game )
          bug( "FATAL: cannot open space.lst for writing!\n" );
          return;
     }
-    for ( tspaceobject = first_spaceobject; tspaceobject; tspaceobject = tspaceobject->next )
+    for ( tspaceobject = game->first_spaceobject; tspaceobject; tspaceobject = tspaceobject->next )
       fprintf( fpout, "%s\n", tspaceobject->filename );
     fprintf( fpout, "$\n" );
     FCLOSE( fpout );
@@ -2162,13 +2166,14 @@ SPACE_DATA *spaceobject_from_name( GameContext *game, const std::string&name )
     if ( name.empty() )
         return nullptr;
 
+    game = resolve_game_context( game );
     SPACE_DATA *spaceobject;
     
-    for ( spaceobject = first_spaceobject; spaceobject; spaceobject = spaceobject->next )
+    for ( spaceobject = game->first_spaceobject; spaceobject; spaceobject = spaceobject->next )
        if ( spaceobject->name && !str_cmp( name, spaceobject->name ) )
          return spaceobject;
     
-    for ( spaceobject = first_spaceobject; spaceobject; spaceobject = spaceobject->next )
+    for ( spaceobject = game->first_spaceobject; spaceobject; spaceobject = spaceobject->next )
        if ( spaceobject->name && !str_prefix( name, spaceobject->name ) )
          return spaceobject;
     
@@ -2183,16 +2188,17 @@ SPACE_DATA *spaceobject_from_vnum( GameContext *game, int vnum )
     if ( vnum <= 0 )
         return NULL;
 
+    game = resolve_game_context( game );
     SPACE_DATA *spaceobject;
     SHIP_DATA *ship;
 
-    for ( spaceobject = first_spaceobject; spaceobject; spaceobject = spaceobject->next )
+    for ( spaceobject = game->first_spaceobject; spaceobject; spaceobject = spaceobject->next )
        if ( vnum == spaceobject->doca ||
             vnum == spaceobject->docb ||
             vnum == spaceobject->docc )
          return spaceobject;
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = game->first_ship; ship; ship = ship->next )
        if ( vnum == ship->hanger )
        {
          if( !(ship->bayopen) )
@@ -2538,7 +2544,12 @@ bool load_spaceobject( GameContext *game, const std::string& spaceobjectfile )
     }
     else
     {
-      LINK( spaceobject, first_spaceobject, last_spaceobject, next, prev );
+      game = resolve_game_context( game );
+      spaceobject->game = game;
+      LINK( spaceobject, game->first_spaceobject, game->last_spaceobject, next, prev );
+      if ( !spaceobject->first_cargo && spaceobject->type == SPACE_PLANET && !spaceobject->trainer
+           && ( spaceobject->doca > 0 || spaceobject->docb > 0 || spaceobject->docc > 0 ) )
+          randomize_spaceobject_cargo( spaceobject );
     }
 
     return found;
@@ -2555,8 +2566,9 @@ void load_space( GameContext *game )
     std::string buf;
     
     
-    first_spaceobject	= NULL;
-    last_spaceobject	= NULL;
+    game = resolve_game_context( game );
+    game->first_spaceobject	= NULL;
+    game->last_spaceobject	= NULL;
 
     log_string( "Loading space..." );
 
@@ -2611,9 +2623,8 @@ void do_setspaceobject( CHAR_DATA *ch, char *argument )
         send_to_char( "Usage: setspaceobject <spaceobject> <field> <values>\n", ch );
         send_to_char( "\nField being one of:\n", ch );
         send_to_char( "name filename type trainer,\n", ch );
-        send_to_char( "xpos ypos zpos gravity seca secb secc,\n", ch );
+        send_to_char( "xpos ypos zpos hx hy hz speed gravity seca secb secc,\n", ch );
         send_to_char( "locationa locationb locationc doca docb docc\n", ch );
-        send_to_char( "", ch );
         return;
     }
 
@@ -2755,6 +2766,8 @@ void do_setspaceobject( CHAR_DATA *ch, char *argument )
 
     if ( !str_cmp( arg2, "filename" ) )
     {
+        if ( !is_valid_filename( ch, SPACE_DIR, argstr ) )
+            return;
         STR_DISPOSE( spaceobject->filename );
         spaceobject->filename = str_dup( argstr );
         send_to_char( "Done.\n", ch );
@@ -2839,10 +2852,14 @@ void do_makespaceobject( CHAR_DATA *ch, char *argument )
       return;
     }
 
+    one_argument( argument, arg );
+    filename = str_printf("%s.system" , strlower(arg).c_str() );
+    if ( !is_valid_filename( ch, SPACE_DIR, filename ) )
+      return;
 
     CREATE( spaceobject, SPACE_DATA, 1 );
     spaceobject->game = ch->game;
-    LINK( spaceobject, first_spaceobject, last_spaceobject, next, prev );
+    LINK( spaceobject, ch->game->first_spaceobject, ch->game->last_spaceobject, next, prev );
 
     spaceobject->name		= STRALLOC( argument );
     
@@ -2850,8 +2867,6 @@ void do_makespaceobject( CHAR_DATA *ch, char *argument )
 		  spaceobject->locationb            = STRALLOC( "" );  
 		  spaceobject->locationc            = STRALLOC( "" );  
     
-    one_argument( argument, arg );
-    filename = str_printf("%s.system" , strlower(arg).c_str() );
     spaceobject->filename = str_dup( filename );
     save_spaceobject( spaceobject );
     if ( !ch->game )
@@ -2868,9 +2883,10 @@ void do_spaceobjects( CHAR_DATA *ch, char *argument )
     if ( !ch )
         return;
 
+    GameContext *game = resolve_game_context( ch->game );
     set_char_color( AT_RED, ch );
 
-    for ( spaceobject = first_spaceobject; spaceobject; spaceobject = spaceobject->next )
+    for ( spaceobject = game->first_spaceobject; spaceobject; spaceobject = spaceobject->next )
     {
         if( spaceobject->type > SPACE_SUN )
           continue;
@@ -2883,7 +2899,7 @@ void do_spaceobjects( CHAR_DATA *ch, char *argument )
 
     set_char_color( AT_NOTE, ch );
 
-    for ( spaceobject = first_spaceobject; spaceobject; spaceobject = spaceobject->next )
+    for ( spaceobject = game->first_spaceobject; spaceobject; spaceobject = spaceobject->next )
     {
         if( spaceobject->type != SPACE_PLANET )
           continue;
@@ -2911,10 +2927,10 @@ void echo_to_ship( int color , SHIP_DATA *ship , const std::string& argument )
 
      if ( (long long)last - (long long)first > 10000LL )
      {
-         extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
+         GameContext *game = resolve_game_context( ship->game );
          for ( int iHash = 0; iHash < MAX_KEY_HASH; ++iHash )
          {
-             for ( ROOM_INDEX_DATA *r = room_index_hash[iHash]; r; r = r->next )
+             for ( ROOM_INDEX_DATA *r = game->room_index_hash[iHash]; r; r = r->next )
              {
                  if ( r->vnum >= first && r->vnum <= last && r->ship == ship )
                      echo_to_room( color, r, argument );
@@ -2952,10 +2968,10 @@ void sound_to_ship( SHIP_DATA *ship , const std::string& argument )
 
      if ( (long long)last - (long long)first > 10000LL )
      {
-         extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
+         GameContext *game = resolve_game_context( ship->game );
          for ( int iHash = 0; iHash < MAX_KEY_HASH; ++iHash )
          {
-             for ( ROOM_INDEX_DATA *room = room_index_hash[iHash]; room; room = room->next )
+             for ( ROOM_INDEX_DATA *room = game->room_index_hash[iHash]; room; room = room->next )
              {
                  if ( room->vnum >= first && room->vnum <= last && room->ship == ship )
                      send_room_sound( room );
@@ -2973,8 +2989,12 @@ void sound_to_ship( SHIP_DATA *ship , const std::string& argument )
 void echo_to_docked( int color , SHIP_DATA *ship , const std::string& argument )
 {
   SHIP_DATA *dship;
-  
-  for( dship = first_ship; dship; dship = dship->next )
+
+  if ( !ship )
+    return;
+
+  GameContext *game = resolve_game_context( ship->game );
+  for( dship = game->first_ship; dship; dship = dship->next )
     if( dship->docked && dship->docked == ship)
       echo_to_cockpit( color, dship, argument );
 }
@@ -3005,10 +3025,10 @@ void echo_to_cockpit( int color , SHIP_DATA *ship , const std::string& argument 
 
      if ( (long long)last - (long long)first > 10000LL )
      {
-         extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
+         GameContext *game = resolve_game_context( ship->game );
          for ( int iHash = 0; iHash < MAX_KEY_HASH; ++iHash )
          {
-             for ( ROOM_INDEX_DATA *r = room_index_hash[iHash]; r; r = r->next )
+             for ( ROOM_INDEX_DATA *r = game->room_index_hash[iHash]; r; r = r->next )
              {
                  if ( r->vnum >= first && r->vnum <= last && r->ship == ship )
                      send_cockpit_echo( r->vnum, r );
@@ -3067,9 +3087,10 @@ SPACE_DATA *space_jump_destination( SHIP_DATA *ship, SPACE_DATA *preferred )
     if ( preferred )
         return space_jump_in_range( ship, preferred ) ? preferred : nullptr;
 
+    GameContext *game = resolve_game_context( ship->game );
     SPACE_DATA *nearest = nullptr;
     double nearest_distance = 0.0;
-    for ( SPACE_DATA *object = first_spaceobject; object; object = object->next )
+    for ( SPACE_DATA *object = game->first_spaceobject; object; object = object->next )
     {
         if ( !space_jump_in_range( ship, object ) )
             continue;
@@ -3115,30 +3136,15 @@ bool space_in_range_h( SHIP_DATA *ship, SPACE_DATA *object )
   return FALSE;
 }	
 
-char *print_distance_ship(SHIP_DATA *ship, SHIP_DATA *target)
-{
-    // Allocate a buffer for the string
-    char *buf = (char *)malloc(64);  // enough for 3 floats + spaces + null
-    if (!buf)
-        return NULL;
-
-    float hx = target->vx - ship->vx;
-    float hy = target->vy - ship->vy;
-    float hz = target->vz - ship->vz;
-
-    // Use snprintf for safety
-    snprintf(buf, 64, "%.0f %.0f %.0f", hx, hy, hz);
-
-    return buf;  // caller must free()
-}
 void echo_to_system( int color , SHIP_DATA *ship , const std::string& argument , SHIP_DATA *ignore )
 {
      SHIP_DATA *target;
 
-     if (!ship->spaceobject)
+     if (!ship || !ship->spaceobject)
         return;
 
-     for ( target = first_ship; target; target = target->next )
+     GameContext *game = resolve_game_context( ship->game );
+     for ( target = game->first_ship; target; target = target->next )
      {
        if( !ship_in_range( ship, target ) )
          continue;
@@ -3257,8 +3263,9 @@ long int get_ship_value( SHIP_DATA *ship )
      
 }
 
-static std::string stage_ship_list( const SHIP_DATA *addition = nullptr )
+static std::string stage_ship_list( GameContext *game, const SHIP_DATA *addition = nullptr )
 {
+    game = resolve_game_context( game );
     std::string temporary = std::string( SHIP_DIR ) + SHIP_LIST + ".XXXXXX";
     const int fd = mkstemp( temporary.data() );
     if ( fd < 0 )
@@ -3275,7 +3282,7 @@ static std::string stage_ship_list( const SHIP_DATA *addition = nullptr )
         return {};
     }
 
-    for ( SHIP_DATA *ship = first_ship; ship; ship = ship->next )
+    for ( SHIP_DATA *ship = game->first_ship; ship; ship = ship->next )
         if ( ship->shipclass != SHIP_DEBRIS && ship->filename && *ship->filename )
             fprintf( fp, "%s\n", ship->filename );
     if ( addition )
@@ -3303,9 +3310,9 @@ static bool publish_ship_list( const std::string &temporary )
     return false;
 }
 
-void write_ship_list( [[maybe_unused]] GameContext *game )
+void write_ship_list( GameContext *game )
 {
-    publish_ship_list( stage_ship_list() );
+    publish_ship_list( stage_ship_list( game ) );
 }
                                                                     
 SHIP_DATA * ship_in_room( ROOM_INDEX_DATA *room, const std::string& name )
@@ -3314,8 +3321,9 @@ SHIP_DATA * ship_in_room( ROOM_INDEX_DATA *room, const std::string& name )
 
     if ( !room )
      return NULL;
-     
-    for ( ship = first_ship ; ship ; ship = ship->next )
+
+    GameContext *game = resolve_game_context( room->game );
+    for ( ship = game->first_ship ; ship ; ship = ship->next )
     {
       if( ship->location == room->vnum )
       {
@@ -3326,7 +3334,7 @@ SHIP_DATA * ship_in_room( ROOM_INDEX_DATA *room, const std::string& name )
           return ship;
       }
     }
-    for ( ship = first_ship ; ship ; ship = ship->next )
+    for ( ship = game->first_ship ; ship ; ship = ship->next )
     {
       if( ship->location == room->vnum )
       {
@@ -3347,8 +3355,9 @@ SHIP_DATA *get_ship( GameContext *game, const std::string& name )
 {
     SHIP_DATA *ship;
     
+    game = resolve_game_context( game );
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
       if( ship->personalname )
         if ( !str_cmp( name, ship->personalname ) )
@@ -3361,7 +3370,7 @@ SHIP_DATA *get_ship( GameContext *game, const std::string& name )
       if ( ship->name && (ship->name[0] != '\0') && nifty_is_name_prefix( name, ship->name ) )
           return ship;
     }
-/*  for ( ship = first_ship; ship; ship = ship->next )
+/*  for ( ship = game->first_ship; ship; ship = ship->next )
     {
     }
 */
@@ -3372,8 +3381,9 @@ SHIP_DATA *get_ship_in_space( GameContext *game, const std::string& name )
 {
     SHIP_DATA *ship;
     
+    game = resolve_game_context( game );
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
       if( (!ship->spaceobject || ship->shipstate == SHIP_LANDED) && ship->shipstate != SHIP_HYPERSPACE)
         continue;
@@ -3388,7 +3398,7 @@ SHIP_DATA *get_ship_in_space( GameContext *game, const std::string& name )
       if ( ship->name && (ship->name[0] != '\0') && nifty_is_name_prefix( name, ship->name ) )
           return ship;
     }
-/*  for ( ship = first_ship; ship; ship = ship->next )
+/*  for ( ship = game->first_ship; ship; ship = ship->next )
     {
     }
 */
@@ -3407,9 +3417,10 @@ SHIP_DATA *get_ship_here( GameContext *game, const std::string& name , SHIP_DATA
     if ( eShip == NULL )
          return NULL;
 
+    game = resolve_game_context( game );
     number = number_argument( name, arg );
     
-    for ( ship = first_ship ; ship; ship = ship->next )
+    for ( ship = game->first_ship ; ship; ship = ship->next )
     {
      if( !ship_in_range( eShip, ship ) )
        continue;
@@ -3430,7 +3441,7 @@ SHIP_DATA *get_ship_here( GameContext *game, const std::string& name , SHIP_DATA
      }
     }
     count = 0;
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
      if( !ship_in_range( eShip, ship ) )
        continue;
@@ -3456,18 +3467,18 @@ SHIP_DATA *get_ship_here( GameContext *game, const std::string& name , SHIP_DATA
  */
 SHIP_DATA *get_ship_from_filename( GameContext *game, const std::string& name )
 {
-    (void)game;
     SHIP_DATA *ship;
     
+    game = resolve_game_context( game );
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
      if ( ship->filename && !str_cmp( name, ship->filename ) )
          return ship;
      if ( ship->filename && (ship->filename[0] != '\0') && nifty_is_name_prefix( name, ship->filename) )
          return ship;
     }
-/*  for ( ship = first_ship; ship; ship = ship->next )
+/*  for ( ship = game->first_ship; ship; ship = ship->next )
     {
     }
 */
@@ -3479,10 +3490,10 @@ SHIP_DATA *get_ship_from_filename( GameContext *game, const std::string& name )
  */
 SHIP_DATA *ship_from_pilot( GameContext *game, const std::string& name )
 {
-    (void)game;
     SHIP_DATA *ship;
     
-    for ( ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
        if ( ship->pilot && !str_cmp( name, ship->pilot ) )
          return ship;
@@ -3502,9 +3513,10 @@ SHIP_DATA *ship_from_pilot_num( GameContext *game, const std::string& name, int 
     SHIP_DATA *ship;
     int count = 1;
     
+    game = resolve_game_context( game );
     if ( !num )
       num = 1;
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
        if ( ship->pilot && !str_cmp( name, ship->pilot ) && count == num )
          return ship;
@@ -3526,7 +3538,8 @@ SHIP_DATA *ship_from_cockpit( GameContext *game, int vnum )
     SHIP_DATA *ship;
     TURRET_DATA *turret;
     
-    for ( ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
        if ( vnum == ship->cockpit || vnum == ship->hanger
           || vnum == ship->pilotseat || vnum == ship->coseat || vnum == ship->navseat
@@ -3546,7 +3559,8 @@ SHIP_DATA *ship_from_pilotseat( GameContext *game, int vnum )
 {
     SHIP_DATA *ship;
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
        if ( vnum == ship->pilotseat )
          return ship;
@@ -3561,7 +3575,8 @@ SHIP_DATA *ship_from_coseat( GameContext *game, int vnum )
 {
     SHIP_DATA *ship;
     
-    for ( ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
       if ( vnum == ship->coseat )
          return ship;
@@ -3576,7 +3591,8 @@ SHIP_DATA *ship_from_navseat( GameContext *game, int vnum )
 {
     SHIP_DATA *ship;
     
-    for ( ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
       if ( vnum == ship->navseat )
          return ship;
@@ -3591,7 +3607,8 @@ SHIP_DATA *ship_from_gunseat( GameContext *game, int vnum )
 {
     SHIP_DATA *ship;
     
-    for ( ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
       if ( vnum == ship->gunseat )
         return ship;
@@ -3606,7 +3623,8 @@ SHIP_DATA *ship_from_engine( GameContext *game, int vnum )
     SHIP_DATA *ship;
     TURRET_DATA *turret;
     
-    for ( ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {   
       if (ship->engineroom)   
       {  
@@ -3636,7 +3654,8 @@ SHIP_DATA *ship_from_turret( GameContext *game, int vnum )
     SHIP_DATA *ship;
     TURRET_DATA *turret;
     
-    for ( ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
        if ( vnum == ship->gunseat )
          return ship;
@@ -3655,7 +3674,8 @@ SHIP_DATA *ship_from_entrance( GameContext *game, int vnum )
 {
     SHIP_DATA *ship;
     
-    for ( ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( ship = game->first_ship; ship; ship = ship->next )
     {
        if ( vnum == ship->entrance )
          return ship;
@@ -3669,8 +3689,9 @@ SHIP_DATA *ship_from_hanger( GameContext *game, int vnum )
 {
     SHIP_DATA *ship;
     
+    game = resolve_game_context( game );
     if ( vnum )
-     for ( ship = first_ship; ship; ship = ship->next )
+     for ( ship = game->first_ship; ship; ship = ship->next )
        if ( vnum == ship->hanger )
          return ship;
     return NULL;
@@ -3678,6 +3699,7 @@ SHIP_DATA *ship_from_hanger( GameContext *game, int vnum )
 
 SHIP_DATA *ship_from_room( GameContext *game, int vnum )
 {
+    (void)game;
 //  SHIP_DATA *ship;
     ROOM_INDEX_DATA *room;
     
@@ -3687,14 +3709,45 @@ SHIP_DATA *ship_from_room( GameContext *game, int vnum )
 
     return NULL;
         /*
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = game->first_ship; ship; ship = ship->next )
        if ( vnum >= ship->get_firstroom() && vnum <= ship->get_lastroom() )
          return ship;
     return NULL;
     */
 }
 
-static bool save_ship_file( SHIP_DATA *ship, bool create_only )
+static bool ship_is_scheduled_transport( const SHIP_DATA *ship )
+{
+    if ( !ship )
+        return false;
+    for ( int bus = 0; bus < MAX_BUS; ++bus )
+        if ( ship->cockpit == serin[bus].cockpitvnum )
+            return true;
+    return ship->cockpit == ROOM_SENATE_SHUTTLE
+        || ship->cockpit == ROOM_CORUSCANT_TURBOCAR
+        || ship->cockpit == ROOM_CORUSCANT_SHUTTLE;
+}
+
+static bool ship_should_persist_flight_state( const SHIP_DATA *ship )
+{
+    if ( !ship || ship->type == MOB_SHIP || ship_is_scheduled_transport( ship ) )
+        return false;
+    if ( ship->owner && ( !str_cmp( "Trainer", ship->owner ) || !str_cmp( "Public", ship->owner ) ) )
+        return false;
+    return true;
+}
+
+static bool ship_is_persisted_in_flight( const SHIP_DATA *ship )
+{
+    if ( !ship_should_persist_flight_state( ship ) || ship->shipclass == SHIP_PLATFORM )
+        return false;
+    if ( ship->location > 0 || ship->shipstate == SHIP_LANDED )
+        return false;
+    return ( ship->shipstate == SHIP_HYPERSPACE && ship->currjump != NULL )
+        || ( ship->spaceobject != NULL );
+}
+
+bool save_ship_file( SHIP_DATA *ship, bool create_only )
 {
     FILE *fp;
     std::string filename;
@@ -3782,8 +3835,7 @@ static bool save_ship_file( SHIP_DATA *ship, bool create_only )
 	fprintf( fp, "Torpedos     %d\n",	ship->torpedos		);
 	fprintf( fp, "Maxtorpedos  %d\n",	ship->maxtorpedos	);
 	fprintf( fp, "Lastdoc      %d\n",	ship->lastdoc		);
-        if ( ship->shipclass == CAPITAL_SHIP && ship->templatestring && *ship->templatestring )
-            fprintf( fp, "Location     %d\n", ship->location );
+        fprintf( fp, "Location     %d\n",	ship->location		);
         fprintf( fp, "Firstroom    %d\n",	ship->get_firstroom()		);
 	fprintf( fp, "Lastroom     %d\n",	ship->get_lastroom()		);
 	fprintf( fp, "Shield       %d\n",	ship->shield		);
@@ -3811,7 +3863,6 @@ static bool save_ship_file( SHIP_DATA *ship, bool create_only )
 	fprintf( fp, "Energy       %d\n",	ship->energy		);
 	fprintf( fp, "Manuever     %d\n",       ship->manuever          );
 	fprintf( fp, "Alarm        %d\n",       ship->alarm             );
-	fprintf( fp, "UpgradeBlock %d\n",	ship->upgradeblock    	);
    fprintf( fp, "Ions         %d\n",       ship->ions              );
    fprintf( fp, "MaxIntModules   %d\n",		ship->maxintmodules    	);
    fprintf( fp, "MaxExtModules   %d\n",		ship->maxextmodules    	);
@@ -3829,13 +3880,34 @@ static bool save_ship_file( SHIP_DATA *ship, bool create_only )
    fprintf( fp, "Cargo9         %d\n",       ship->cargo9              );
    fprintf( fp, "CaughtSmug     %d\n",       ship->caughtsmug              );
 */
-   fprintf( fp, "CaughtSmug     %d\n",       ship->caughtsmugcargo );
    fprintf( fp, "Dockingports   %d\n",       ship->dockingports        );
    fprintf( fp, "Guard   %d\n",		     ship->guard        );
    fprintf( fp, "Home         %s~\n",      ship->home              );
    if( !ship->templatestring )
      ship->templatestring = STRALLOC( "" );
    fprintf( fp, "Templatestring %s~\n",	     ship->templatestring );
+   if ( ship_is_persisted_in_flight( ship ) )
+   {
+       fprintf( fp, "Starsystem   %s~\n", (ship->spaceobject && ship->spaceobject->name) ? ship->spaceobject->name : "" );
+       fprintf( fp, "Hx           %.0f\n", ship->hx );
+       fprintf( fp, "Hy           %.0f\n", ship->hy );
+       fprintf( fp, "Hz           %.0f\n", ship->hz );
+       fprintf( fp, "Jx           %.0f\n", ship->jx );
+       fprintf( fp, "Jy           %.0f\n", ship->jy );
+       fprintf( fp, "Jz           %.0f\n", ship->jz );
+       fprintf( fp, "Cx           %.0f\n", ship->cx );
+       fprintf( fp, "Cy           %.0f\n", ship->cy );
+       fprintf( fp, "Cz           %.0f\n", ship->cz );
+       fprintf( fp, "Ox           %.0f\n", ship->ox );
+       fprintf( fp, "Oy           %.0f\n", ship->oy );
+       fprintf( fp, "Oz           %.0f\n", ship->oz );
+       fprintf( fp, "Currspeed    %d\n",   ship->currspeed );
+       fprintf( fp, "Goalspeed    %d\n",   ship->goalspeed );
+       fprintf( fp, "Hyperdistance %d\n",  ship->hyperdistance );
+       fprintf( fp, "Orighyperdistance %d\n", ship->orighyperdistance );
+       fprintf( fp, "Currjump     %s~\n", (ship->currjump && ship->currjump->name) ? ship->currjump->name : "" );
+       fprintf( fp, "Lastsystem   %s~\n", (ship->lastsystem && ship->lastsystem->name) ? ship->lastsystem->name : "" );
+   }
    fprintf( fp, "End\n"						);
    if ( ship->first_module)
    {
@@ -3926,6 +3998,9 @@ static bool fread_ship_internal( SHIP_DATA *ship, FILE *fp, int *out_firstroom, 
     int parsed_last = ship->get_lastroom();
     SHIP_MOD_DATA *ship_mod;
     TURRET_DATA *turret;
+    std::string loaded_starsystem;
+    std::string loaded_currjump;
+    std::string loaded_lastsystem;
 
     ship->statettractor = SHIP_READY;
     ship->statetdocking = SHIP_READY;
@@ -3960,7 +4035,6 @@ static bool fread_ship_internal( SHIP_DATA *ship, FILE *fp, int *out_firstroom, 
              break;
         
         case 'C':
-             KEY( "CaughtSmug", ship->caughtsmugcargo, fread_number( fp ) );
              // These legacy fields no longer have corresponding ship storage.
              if ( !str_cmp( word, "Cargohold" )
                   || ( strlen(word) == 6 && !str_prefix("Cargo", word)
@@ -3970,6 +4044,21 @@ static bool fread_ship_internal( SHIP_DATA *ship, FILE *fp, int *out_firstroom, 
                  fMatch = TRUE;
                  break;
              }
+             if ( !str_cmp( word, "Currjump" ) )
+             {
+                 char *tmp = fread_string( fp );
+                 if ( tmp )
+                 {
+                     loaded_currjump = tmp;
+                     STRFREE( tmp );
+                 }
+                 fMatch = TRUE;
+                 break;
+             }
+             KEY( "Currspeed",   ship->currspeed,        fread_number( fp ) );
+             KEY( "Cx",          ship->cx,               fread_number( fp ) );
+             KEY( "Cy",          ship->cy,               fread_number( fp ) );
+             KEY( "Cz",          ship->cz,               fread_number( fp ) );
              KEY( "Cockpit",     ship->cockpit,          fread_number( fp ) );
              KEY( "Coseat",     ship->coseat,          fread_number( fp ) );
              KEY( "Class",       ship->shipclass,            fread_number( fp ) );
@@ -4004,8 +4093,6 @@ static bool fread_ship_internal( SHIP_DATA *ship, FILE *fp, int *out_firstroom, 
 		  ship->copilot 	= STRALLOC( "" );
 		if (!ship->pilot)
 		  ship->pilot   	= STRALLOC( "" );
-		if (ship->shipstate != SHIP_DISABLED)
-		  ship->shipstate = SHIP_LANDED;
 		if (ship->statet0 != LASER_DAMAGED)
 		  ship->statet0 = LASER_READY;
 		if (ship->statei0 != LASER_DAMAGED)
@@ -4034,7 +4121,58 @@ static bool fread_ship_internal( SHIP_DATA *ship, FILE *fp, int *out_firstroom, 
 		  ship->torpedos = ship->missiles;    /* for back compatability */
 		  ship->missiles = 0;
 		}
-		ship->spaceobject = NULL;
+		{
+		  SPACE_DATA *persisted_spaceobj = !loaded_starsystem.empty()
+		      ? spaceobject_from_name( ship->game, loaded_starsystem )
+		      : NULL;
+		  ship->currjump = !loaded_currjump.empty()
+		      ? spaceobject_from_name( ship->game, loaded_currjump )
+		      : NULL;
+		  ship->lastsystem = !loaded_lastsystem.empty()
+		      ? spaceobject_from_name( ship->game, loaded_lastsystem )
+		      : NULL;
+		  ship->spaceobject = NULL;
+		  if ( ship_should_persist_flight_state( ship )
+		       && ship->shipclass != SHIP_PLATFORM
+		       && ship->location <= 0
+		       && ship->shipstate != SHIP_LANDED )
+		  {
+		    if ( ship->shipstate == SHIP_HYPERSPACE && ship->currjump != NULL )
+		    {
+		      ship->location = 0;
+		      ship->spaceobject = NULL;
+		    }
+		    else if ( persisted_spaceobj != NULL )
+		    {
+		      ship->location = 0;
+		      ship->spaceobject = persisted_spaceobj;
+		      if ( ship->shipstate != SHIP_DISABLED )
+		        ship->shipstate = SHIP_READY;
+		      if ( ship->currspeed > 0 && ship->hx == 0 && ship->hy == 0 && ship->hz == 0 )
+		      {
+		        ship->hx = 1;
+		        ship->hy = 1;
+		        ship->hz = 1;
+		      }
+		    }
+		    else
+		    {
+		      if ( ship->shipstate != SHIP_DISABLED )
+		        ship->shipstate = SHIP_LANDED;
+		      ship->currjump = NULL;
+		    }
+		  }
+		  else
+		  {
+		    if ( ship->shipstate != SHIP_DISABLED )
+		      ship->shipstate = SHIP_LANDED;
+		    ship->currjump = NULL;
+		    ship->currspeed = 0;
+		    ship->goalspeed = 0;
+		    ship->hyperdistance = 0;
+		    ship->orighyperdistance = 0;
+		  }
+		}
 		ship->in_room=NULL;
                 ship->next_in_room=NULL;
                 ship->prev_in_room=NULL;
@@ -4104,6 +4242,7 @@ static bool fread_ship_internal( SHIP_DATA *ship, FILE *fp, int *out_firstroom, 
             break;
         
         case 'G':    
+            KEY( "Goalspeed", ship->goalspeed,      fread_number( fp ) );
             KEY( "Guard",     ship->guard,          fread_number( fp ) );
             KEY( "Gunseat",     ship->gunseat,          fread_number( fp ) );
             break;
@@ -4111,15 +4250,36 @@ static bool fread_ship_internal( SHIP_DATA *ship, FILE *fp, int *out_firstroom, 
         case 'H':
             KEY( "Home" , ship->home, fread_string( fp ) );
             KEY( "Hyperspeed",   ship->hyperspeed,      fread_number( fp ) );
+            KEY( "Hyperdistance", ship->hyperdistance,  fread_number( fp ) );
             KEY( "Hull",      ship->hull,        fread_number( fp ) );
             KEY( "Hanger",  ship->hanger,      fread_number( fp ) );
+            KEY( "Hx",      ship->hx,          fread_number( fp ) );
+            KEY( "Hy",      ship->hy,          fread_number( fp ) );
+            KEY( "Hz",      ship->hz,          fread_number( fp ) );
             break;
 
         case 'I':
             KEY( "Ions" , ship->ions, fread_number( fp ) );
             break;
 
+        case 'J':
+            KEY( "Jx",      ship->jx,          fread_number( fp ) );
+            KEY( "Jy",      ship->jy,          fread_number( fp ) );
+            KEY( "Jz",      ship->jz,          fread_number( fp ) );
+            break;
+
         case 'L':
+            if ( !str_cmp( word, "Lastsystem" ) )
+            {
+                char *tmp = fread_string( fp );
+                if ( tmp )
+                {
+                    loaded_lastsystem = tmp;
+                    STRFREE( tmp );
+                }
+                fMatch = TRUE;
+                break;
+            }
             KEY( "Laserstr",   ship->lasers,   (sh_int)  ( fread_number( fp )/10 ) );
             KEY( "Lasers",   ship->lasers,      fread_number( fp ) );
             KEY( "Lastdoc",    ship->lastdoc,       fread_number( fp ) );
@@ -4156,6 +4316,10 @@ static bool fread_ship_internal( SHIP_DATA *ship, FILE *fp, int *out_firstroom, 
             break;
   
         case 'O':
+            KEY( "Orighyperdistance", ship->orighyperdistance, fread_number( fp ) );
+            KEY( "Ox",               ship->ox,                fread_number( fp ) );
+            KEY( "Oy",               ship->oy,                fread_number( fp ) );
+            KEY( "Oz",               ship->oz,                fread_number( fp ) );
             KEY( "Owner",            ship->owner,            fread_string( fp ) );
             // Legacy object prototypes were superseded by ship templates.
             if ( !str_cmp( word, "Objectnum" ) )
@@ -4177,6 +4341,17 @@ static bool fread_ship_internal( SHIP_DATA *ship, FILE *fp, int *out_firstroom, 
             break;
        
         case 'S':
+            if ( !str_cmp( word, "Starsystem" ) )
+            {
+                char *tmp = fread_string( fp );
+                if ( tmp )
+                {
+                    loaded_starsystem = tmp;
+                    STRFREE( tmp );
+                }
+                fMatch = TRUE;
+                break;
+            }
             KEY( "Shipyard",    ship->shipyard,      fread_number( fp ) );
             KEY( "Sensor",      ship->sensor,       fread_number( fp ) );
             KEY( "Shield",      ship->shield,        fread_number( fp ) );
@@ -4207,10 +4382,6 @@ static bool fread_ship_internal( SHIP_DATA *ship, FILE *fp, int *out_firstroom, 
             }
             break;
 
-	case 'U':
-	    KEY( "UpgradeBlock",          ship->upgradeblock,     fread_number( fp ) );
-	    break;
-	
 	case 'V':
 	    KEY( "Vx",          ship->vx,     fread_number( fp ) );
 	    KEY( "Vy",          ship->vy,     fread_number( fp ) );
@@ -4261,10 +4432,10 @@ void link_ship_rooms( GameContext *game, SHIP_DATA *ship )
 
     if ( (long long)last - (long long)first > 10000LL )
     {
-        extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
+        game = resolve_game_context( game );
         for ( int iHash = 0; iHash < MAX_KEY_HASH; ++iHash )
         {
-            for ( ROOM_INDEX_DATA *room = room_index_hash[iHash]; room; room = room->next )
+            for ( ROOM_INDEX_DATA *room = game->room_index_hash[iHash]; room; room = room->next )
             {
                 if ( room->vnum >= first && room->vnum <= last )
                 {
@@ -4361,8 +4532,8 @@ bool create_template_ship( CHAR_DATA *ch, SHIP_DATA *ship, int destination, int 
     }
 
     ship->shipyard = ship->lastdoc = ship->location = destination;
-    const std::string rollback_list = price > 0 ? stage_ship_list() : std::string();
-    const std::string new_list = price <= 0 || !rollback_list.empty() ? stage_ship_list( ship ) : std::string();
+    const std::string rollback_list = price > 0 ? stage_ship_list( game ) : std::string();
+    const std::string new_list = price <= 0 || !rollback_list.empty() ? stage_ship_list( game, ship ) : std::string();
     const bool saved = !new_list.empty() && save_ship_file( ship, true );
     const bool listed = saved && publish_ship_list( new_list );
     if ( !saved && !new_list.empty() )
@@ -4380,7 +4551,7 @@ bool create_template_ship( CHAR_DATA *ch, SHIP_DATA *ship, int destination, int 
             {
                 // The published list still names the new ship. Keep its record and berth intact.
                 ship_to_room( ship, destination );
-                LINK( ship, first_ship, last_ship, next, prev );
+                LINK( ship, game->first_ship, game->last_ship, next, prev );
                 send_to_char( "The ship was created without charging you because payment could not be saved.\n", ch );
                 return true;
             }
@@ -4403,7 +4574,7 @@ bool create_template_ship( CHAR_DATA *ch, SHIP_DATA *ship, int destination, int 
     }
 
     ship_to_room( ship, destination );
-    LINK( ship, first_ship, last_ship, next, prev );
+    LINK( ship, game->first_ship, game->last_ship, next, prev );
     return true;
 }
 
@@ -4554,9 +4725,13 @@ bool load_ship_file( GameContext *game, const std::string& shipfile )
       dispose_unlinked_ship( game, ship, tpl_rooms_created );
     else
     {
-       LINK( ship, first_ship, last_ship, next, prev );
+       game = resolve_game_context( game );
+       ship->game = game;
+       LINK( ship, game->first_ship, game->last_ship, next, prev );
        
        update_ship_modules( ship );
+       if ( ship_is_persisted_in_flight( ship ) && ship->currspeed != ship->goalspeed && ship->accel <= 0 )
+           ship->accel = get_acceleration( ship );
        
        ship->docking = SHIP_READY;
        if( !(ship->dockingports) )
@@ -4607,23 +4782,23 @@ bool load_ship_file( GameContext *game, const std::string& shipfile )
 
      ship->autorecharge = FALSE;
      ship->autotrack = FALSE;
-     ship->autospeed = FALSE;
 
 
        }
 
-       else if ( !scheduled_transport && ( pRoomIndex = get_room_index( ship->lastdoc ) ) != NULL
+       else if ( !scheduled_transport && !ship_is_persisted_in_flight( ship )
+            && ( pRoomIndex = get_room_index( ship->location > 0 ? ship->location : ship->lastdoc ) ) != NULL
             && ( ship->shipclass != CAPITAL_SHIP || docked_template_capital )
             && ship->shipclass != SHIP_PLATFORM && ship->type != MOB_SHIP )
        {
               LINK( ship, pRoomIndex->first_ship, pRoomIndex->last_ship, next_in_room, prev_in_room );
               ship->in_room = pRoomIndex;
-              ship->location = ship->lastdoc;
+              ship->location = pRoomIndex->vnum;
        }
 
 
        if ( ship->shipclass == SHIP_PLATFORM || ship->type == MOB_SHIP
-            || ( ship->shipclass == CAPITAL_SHIP && !docked_template_capital ) )
+            || ( ship->shipclass == CAPITAL_SHIP && !docked_template_capital && !ship_is_persisted_in_flight( ship ) ) )
        {
           ship->location = 0;
  
@@ -4700,8 +4875,9 @@ void load_ships( GameContext *game )
     ROOM_INDEX_DATA *pRoomIndex;
 
 
-    first_ship	= NULL;
-    last_ship	= NULL;
+    game = resolve_game_context( game );
+    game->first_ship	= NULL;
+    game->last_ship	= NULL;
     first_missile = NULL;
     last_missile = NULL;
 
@@ -4732,8 +4908,8 @@ void load_ships( GameContext *game )
     }
     FCLOSE( fpList );
 
-    for( ship = first_ship; ship; ship = ship->next )
-      if( !ship->location )
+    for( ship = game->first_ship; ship; ship = ship->next )
+      if( !ship->location && !ship_is_persisted_in_flight( ship ) )
         if ( ( pRoomIndex = get_room_index( ship->lastdoc ) ) != NULL
             && ship->shipclass != CAPITAL_SHIP && ship->shipclass != SHIP_PLATFORM )
         {
@@ -4768,6 +4944,9 @@ static void reset_ship_state( SHIP_DATA *ship, [[maybe_unused]] bool preserve_ow
         ship_from_spaceobject( ship, ship->spaceobject );
 
      ship->currspeed=0;
+     ship->goalspeed=0;
+     ship->hyperdistance=0;
+     ship->orighyperdistance=0;
      ship->energy=ship->mod ? ship->mod->maxenergy : 0;
      ship->hull=ship->mod ? ship->mod->maxhull : 0;
      ship->shield=0;
@@ -4776,6 +4955,7 @@ static void reset_ship_state( SHIP_DATA *ship, [[maybe_unused]] bool preserve_ow
      ship->missilestate = LASER_READY;
 
      ship->currjump=NULL;
+     ship->lastsystem=NULL;
      ship->target0=NULL;
 
      ship->hatchopen = FALSE;
@@ -4783,7 +4963,6 @@ static void reset_ship_state( SHIP_DATA *ship, [[maybe_unused]] bool preserve_ow
 
      ship->autorecharge = FALSE;
      ship->autotrack = FALSE;
-     ship->autospeed = FALSE;
 
 #ifndef NODEATH
 #ifndef NODEATHSHIP
@@ -4901,22 +5080,15 @@ void do_setship( CHAR_DATA *ch, char *argument )
     {
         send_to_char( "Usage: setship <ship> <field> <values>\n", ch );
         send_to_char( "\nField being one of:\n", ch );
-        send_to_char( "filename name personalname owner copilot pilot description home\n", ch );
-        send_to_char( "cockpit entrance hanger turret cargohold\n", ch );
+        send_to_char( "filename name personalname owner copilot pilot desc home\n", ch );
+        send_to_char( "cockpit entrance hanger turret type\n", ch );
         send_to_char( "engineroom firstroom lastroom shipyard\n", ch );
         send_to_char( "manuever speed hyperspeed tractorbeam\n", ch );
         send_to_char( "lasers missiles shield hull energy chaff\n", ch );
         send_to_char( "comm sensor astroarray class torpedos\n", ch );
         send_to_char( "pilotseat coseat gunseat navseat rockets alarm\n", ch );
-        send_to_char( "ions maxcargo cargo# dockingports guard (0-1)\n", ch );
-        send_to_char( "\n\n", ch );
-        send_to_char( "Cargo types:\n", ch );
-        send_to_char( "Numbered 1 - 8\n", ch );
-        send_to_char( "food metal equipment lumber medical spice\n", ch );
-        send_to_char( "weapons valuables\n", ch );
-
-
-
+        send_to_char( "ions maxcargo gravitypower gravproj\n", ch );
+        send_to_char( "maxintmodules maxextmodules dockingports guard (0-1)\n", ch );
         return;
     }
 
@@ -5503,6 +5675,8 @@ void do_setship( CHAR_DATA *ch, char *argument )
 
     if ( !str_cmp( arg2, "filename" ) )
     {
+	if ( !is_valid_filename( ch, SHIP_DIR, argstr ) )
+	    return;
 	if ( ship->filename )
 	    STR_DISPOSE( ship->filename );
 	ship->filename = str_dup( argstr );
@@ -5545,16 +5719,6 @@ void do_setship( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if ( !str_cmp( arg2, "upgradeblock" ) )
-    {   
-        if ( ch->top_level < LEVEL_SUPREME )
-          return;
-	ship->upgradeblock = strtoi(argstr);
-	send_to_char( "Done.\n", ch );
-	save_ship( ship );
-	return;
-    }
-
     if ( !str_cmp( arg2, "lasers" ) )
     {
    if ( ch->top_level == LEVEL_SUPREME )
@@ -5580,7 +5744,11 @@ void do_setship( CHAR_DATA *ch, char *argument )
     if ( !str_cmp( arg2, "gravitypower" ) )
     {
       if ( ship->mod )
+      {
         ship->mod->gravitypower = strtoi(argstr);
+        ship->dirty = true;
+      }
+      send_to_char( "Done.\n", ch );
       save_ship( ship );
       return;
     }
@@ -5588,7 +5756,11 @@ void do_setship( CHAR_DATA *ch, char *argument )
     if ( !str_cmp( arg2, "gravproj" ) )
     {
       if ( ship->mod )
+      {
         ship->mod->gravproj = URANGE( 0, strtoi( argstr ), UMAX( 0, ship->mod->gravitypower ) );
+        ship->dirty = true;
+      }
+      send_to_char( "Done.\n", ch );
       save_ship( ship );
       return;
     }
@@ -5758,11 +5930,17 @@ void do_setship( CHAR_DATA *ch, char *argument )
     if ( !str_cmp( arg2, "maxintmodules" ) )
 	{
 		ship->maxintmodules = strtoi(argstr);
+		ship->dirty = true;
+		send_to_char( "Done.\n", ch );
+		save_ship( ship );
 		return;
 	}
     if ( !str_cmp( arg2, "maxextmodules" ) )
 	{
 		ship->maxextmodules = strtoi(argstr);
+		ship->dirty = true;
+		send_to_char( "Done.\n", ch );
+		save_ship( ship );
 		return;
 	}
 
@@ -5896,17 +6074,11 @@ void do_showship( CHAR_DATA *ch, char *argument )
 	    ch_printf( ch, "NO");
 	}
 	ch_printf(ch, "  Docking Ports: %d", ship->dockingports );
-    ch_printf(ch,"  Alarm: %d   ",ship->alarm);
-    
-    if(ship->upgradeblock)
-        ch_printf( ch, "UpgradeBlock: %d\n", ship->upgradeblock );
-    else
-        ch_printf( ch, "UpgradeBlock: NO\n" );
-        
+    ch_printf(ch,"  Alarm: %d\n",ship->alarm);
 
     ch_printf( ch, "Max. Modules Ext: %d Int:%d\n", ship->maxextmodules, ship->maxintmodules);
 
-   ch_printf(ch, "Maxcargo: %d  Current Cargo: %d\n", ship->maxcargo, 0 );
+   ch_printf(ch, "Maxcargo: %d  Current Cargo: %d\n", ship->maxcargo, space_get_cargo_count( ship ) );
     return;
 }
 
@@ -5930,10 +6102,12 @@ void do_makeship( CHAR_DATA *ch, char *argument )
     smash_tilde( argstr );
     smash_tilde( arg );
 
+    if ( !is_valid_filename( ch, SHIP_DIR, arg ) )
+	return;
+
     CREATE( ship, SHIP_DATA, 1 );
     ship->game = ch->game;
-    LINK( ship, first_ship, last_ship, next, prev );
-    ship->game = ch->game;
+    LINK( ship, ch->game->first_ship, ch->game->last_ship, next, prev );
     ship->name		= STRALLOC( argstr );
     ship->personalname		= STRALLOC( argstr );
     ship->description	= STRALLOC( "" );
@@ -5988,9 +6162,35 @@ void do_copyship( CHAR_DATA *ch, char *argument )
 	return;
     }
 
+    smash_tilde( arg2 );
+    smash_tilde( argstr );
+
+    if ( arg2.empty() || argstr.empty() )
+    {
+	send_to_char( "Usage: copyship <oldshipname> <filename> <newshipname>\n", ch );
+	return;
+    }
+
+    if ( !is_valid_filename( ch, SHIP_DIR, arg2 ) )
+	return;
+
+    for ( SHIP_DATA *existing = ch->game->first_ship; existing; existing = existing->next )
+    {
+	if ( existing->filename && !str_cmp( existing->filename, arg2 ) )
+	{
+	    send_to_char( "A ship with that filename already exists.\n", ch );
+	    return;
+	}
+	if ( existing->name && !str_cmp( existing->name, argstr ) )
+	{
+	    send_to_char( "A ship with that name already exists.\n", ch );
+	    return;
+	}
+    }
+
     CREATE( ship, SHIP_DATA, 1 );
     ship->game = ch->game;
-    LINK( ship, first_ship, last_ship, next, prev );
+    LINK( ship, ch->game->first_ship, ch->game->last_ship, next, prev );
 
     ship->name		= STRALLOC( argstr );
     ship->personalname	= STRALLOC( argstr );
@@ -6003,11 +6203,16 @@ void do_copyship( CHAR_DATA *ch, char *argument )
     ship->shipclass         = old->shipclass;
     ship->lasers        = old->lasers  ;
     ship->maxshield        = old->maxshield  ;
+    ship->hull          = old->hull;
     ship->maxhull        = old->maxhull  ;
+    ship->energy        = old->energy;
     ship->maxenergy        = old->maxenergy  ;
     ship->hyperspeed        = old->hyperspeed  ;
     ship->realspeed        = old->realspeed  ;
     ship->manuever        = old->manuever  ;
+    ship->maxextmodules = old->maxextmodules > 0 ? old->maxextmodules : 10;
+    ship->maxintmodules = old->maxintmodules > 0 ? old->maxintmodules : 3;
+    ship->maxcargo      = old->maxcargo;
     ship->in_room=NULL;
     ship->next_in_room=NULL;
     ship->prev_in_room=NULL;
@@ -6015,8 +6220,10 @@ void do_copyship( CHAR_DATA *ch, char *argument )
     ship->target0=NULL;
 
     ship->filename         = str_dup(arg2);
+    update_ship_modules( ship );
     save_ship( ship );
     write_ship_list( ship->game );
+    send_to_char( "Done.\n", ch );
 }
 
 void do_ships( CHAR_DATA *ch, char *argument )
@@ -6037,7 +6244,7 @@ void do_ships( CHAR_DATA *ch, char *argument )
       count = 0;
       send_to_pager( "&YThe following ships you have pilot access to:\n", ch );
       send_to_pager( "\n&WShip                                                   Owner\n",ch);
-      for ( ship = first_ship; ship; ship = ship->next )
+      for ( ship = ch->game->first_ship; ship; ship = ship->next )
       {
       	owned = FALSE, set = FALSE;
         if ( str_cmp(ship->owner ? ship->owner : "", ch->name) )
@@ -6108,7 +6315,7 @@ void do_ships( CHAR_DATA *ch, char *argument )
     send_to_pager( "&Y\nThe following ships are docked here:\n", ch );
 
     send_to_pager( "\n&WShip                               Owner          Cost/Rent\n", ch );
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = ch->game->first_ship; ship; ship = ship->next )
     {   
         if ( ship->location != ch->in_room->vnum || ship->shipclass > SHIP_PLATFORM)
                continue;
@@ -6166,7 +6373,7 @@ void do_speeders( CHAR_DATA *ch, char *argument )
       count = 0;
       send_to_pager( "&YThe following ships you have pilot access to:\n", ch );
       send_to_pager( "\n&WShip                                                   Owner\n",ch);
-      for ( ship = first_ship; ship; ship = ship->next )
+      for ( ship = ch->game->first_ship; ship; ship = ship->next )
       {
       	owned = FALSE, set = FALSE;
         if ( str_cmp(ship->owner ? ship->owner : "", ch->name) )
@@ -6237,7 +6444,7 @@ void do_speeders( CHAR_DATA *ch, char *argument )
     send_to_pager( "&Y\nThe following vehicles are parked here:\n", ch );
     
     send_to_pager( "\n&WVehicle                            Owner          Cost/Rent\n", ch );
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = ch->game->first_ship; ship; ship = ship->next )
     {   
         if ( ship->location != ch->in_room->vnum || ship->shipclass <= SHIP_PLATFORM)
                continue;
@@ -6283,11 +6490,12 @@ void do_allspeeders( CHAR_DATA *ch, char *argument )
     if ( !ch )
         return;
 
+      GameContext *game = resolve_game_context( ch->game );
       count = 0;
       send_to_pager( "&Y\nThe following sea/land/air vehicles are currently formed:\n", ch );
     
       send_to_pager( "\n&WVehicle                            Owner\n", ch );
-      for ( ship = first_ship; ship; ship = ship->next )
+      for ( ship = game->first_ship; ship; ship = ship->next )
       {   
         if ( ship->shipclass <= SHIP_PLATFORM ) 
            continue; 
@@ -6334,6 +6542,8 @@ void do_allships( CHAR_DATA *ch, char *argument )
 
     if ( !ch )
         return;
+
+    GameContext *game = resolve_game_context( ch->game );
  
     if ( argument && !str_cmp( argument, "unowned" ) )
       unowned = TRUE;
@@ -6355,7 +6565,7 @@ void do_allships( CHAR_DATA *ch, char *argument )
     if ( data )
     {
       send_to_pager ( "\nPersonal name            Filename       Owner     \n", ch);
-      for ( ship = first_ship; ship; ship = ship->next )
+      for ( ship = game->first_ship; ship; ship = ship->next )
         pager_printf( ch, "%25s | %15s | %10s\n",
             ship->personalname ? ship->personalname : "",
             ship->filename ? ship->filename : "",
@@ -6369,14 +6579,14 @@ void do_allships( CHAR_DATA *ch, char *argument )
       send_to_pager( "\n&WShip                               Owner\n", ch );
       
       if ( IS_IMMORTAL( ch ) && !unowned && !checkowner && type < 0)
-        for ( ship = first_ship; ship; ship = ship->next )
+        for ( ship = game->first_ship; ship; ship = ship->next )
            if (ship->type == MOB_SHIP && ship->shipclass != SHIP_DEBRIS )
            {
               buf = std::string(ship->name ? ship->name : "") + " (" + std::string(ship->personalname ? ship->personalname : "") + ")";
               pager_printf( ch, "&w%-35s %-10s\n", buf.c_str(), ship->owner ? ship->owner : "" );
            }
       if( !mobship )       
-        for ( ship = first_ship; ship; ship = ship->next )
+        for ( ship = game->first_ship; ship; ship = ship->next )
         {   
           if ( ship->shipclass > SHIP_PLATFORM ) 
             continue; 
@@ -6464,13 +6674,11 @@ void new_missile( SHIP_DATA *ship , SHIP_DATA *target , CHAR_DATA *ch , int miss
         missile->fired_by = STRALLOC( "" );
      missile->missiletype = missiletype;
      missile->age =0;
-     if ( missile->missiletype == HEAVY_BOMB )
-       missile->speed = 20;
-     else if ( missile->missiletype == PROTON_TORPEDO ) 
+     if ( missile->missiletype == PROTON_TORPEDO )
        missile->speed = 200;
-     else if ( missile->missiletype == CONCUSSION_MISSILE ) 
+     else if ( missile->missiletype == CONCUSSION_MISSILE )
        missile->speed = 300;
-     else 
+     else
        missile->speed = 50;
      
      missile->mx = ship->vx;
@@ -6841,6 +7049,8 @@ bool destroy_ship( SHIP_DATA *ship , CHAR_DATA *ch )
     if (!ship || !active_destroys.insert( ship ).second)
       return TRUE;
 
+    GameContext *game = resolve_game_context( ship->game );
+
     struct DestroyGuard
     {
         std::unordered_set<SHIP_DATA *> &set;
@@ -6910,10 +7120,9 @@ bool destroy_ship( SHIP_DATA *ship , CHAR_DATA *ch )
                     }
                     if ( !home_room )
                     {
-                        extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
                         for ( int iHash = 0; iHash < MAX_KEY_HASH && !home_room; ++iHash )
                         {
-                            for ( ROOM_INDEX_DATA *cand = room_index_hash[iHash]; cand; cand = cand->next )
+                            for ( ROOM_INDEX_DATA *cand = game->room_index_hash[iHash]; cand; cand = cand->next )
                             {
                                 if ( cand != target_room && cand->ship != ship )
                                 {
@@ -6954,11 +7163,10 @@ bool destroy_ship( SHIP_DATA *ship , CHAR_DATA *ch )
 
         if ( (long long)last_v - (long long)first_v > 10000LL )
         {
-            extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
             std::vector<ROOM_INDEX_DATA *> destroy_rooms;
             for ( int iHash = 0; iHash < MAX_KEY_HASH; ++iHash )
             {
-                for ( ROOM_INDEX_DATA *r = room_index_hash[iHash]; r; r = r->next )
+                for ( ROOM_INDEX_DATA *r = game->room_index_hash[iHash]; r; r = r->next )
                 {
                     if ( r->vnum >= first_v && r->vnum <= last_v && r->ship == ship )
                         destroy_rooms.push_back( r );
@@ -6977,7 +7185,7 @@ bool destroy_ship( SHIP_DATA *ship , CHAR_DATA *ch )
     if ( ch && char_died( ch ) )
       ch = NULL;
 
-    for ( lship = first_ship; lship; lship = lship->next )
+    for ( lship = game->first_ship; lship; lship = lship->next )
     {   
        if ( lship->docked && lship->docked == ship )
        {
@@ -6997,7 +7205,7 @@ bool destroy_ship( SHIP_DATA *ship , CHAR_DATA *ch )
     for ( SHIP_DATA *hship : hangar_ships )
     {
        bool still_exists = false;
-       for ( SHIP_DATA *chk = first_ship; chk; chk = chk->next )
+       for ( SHIP_DATA *chk = game->first_ship; chk; chk = chk->next )
        {
          if ( chk == hship )
          {
@@ -7020,7 +7228,7 @@ bool destroy_ship( SHIP_DATA *ship , CHAR_DATA *ch )
     }
 
     bool ship_still_exists = false;
-    for ( SHIP_DATA *chk = first_ship; chk; chk = chk->next )
+    for ( SHIP_DATA *chk = game->first_ship; chk; chk = chk->next )
     {
       if ( chk == ship )
       {
@@ -7031,7 +7239,7 @@ bool destroy_ship( SHIP_DATA *ship , CHAR_DATA *ch )
     if ( !ship_still_exists )
       return TRUE;
 
-  for( lship = first_ship; lship; lship = lship->next )
+  for( lship = game->first_ship; lship; lship = lship->next )
   {
     if( lship->target0 == ship )
       lship->target0 = NULL;
@@ -7101,7 +7309,7 @@ void do_board( CHAR_DATA *ch, char *argument )
         eShip = NULL;
         
       if ( !eShip && ship->docked == NULL )
-        for( eShip = first_ship; eShip; eShip = eShip->next )
+        for( eShip = ch->game->first_ship; eShip; eShip = eShip->next )
           if( eShip->docked && eShip->docked == ship && ( !argument || argument[0] == '\0'))
             break;
 
@@ -7409,7 +7617,6 @@ void do_launch( CHAR_DATA *ch, char *argument )
               ctx.ship->shield = 0;
               ctx.ship->autorecharge = FALSE;
               ctx.ship->autotrack = FALSE;
-              ctx.ship->autospeed = FALSE;
               ctx.ship->hull = ctx.ship->mod ? ctx.ship->mod->maxhull : ctx.ship->maxhull;
 
               ctx.ship->missilestate = MISSILE_READY;
@@ -7441,7 +7648,6 @@ void do_launch( CHAR_DATA *ch, char *argument )
     }
     set_char_color( AT_RED, ch );
     send_to_char("You fail to work the controls properly!\n",ch);
-    space_learn_from_failure( ch, ctx.ship );
     return;	
 
 }
@@ -7517,7 +7723,8 @@ void launchship( SHIP_DATA *ship )
     }
     else
     {
-       for ( target = first_ship; target; target = target->next )
+       GameContext *game = resolve_game_context( ship->game );
+       for ( target = game->first_ship; target; target = target->next )
        {
           if (ship->lastdoc == target->hanger)
           {
@@ -7538,17 +7745,33 @@ void launchship( SHIP_DATA *ship )
     echo_to_ship( AT_YELLOW , ship , "The ship leaves the platform far behind as it flies into space." );
 	// 2/18/04 - Johnson - Modified call to reflect origin of object entering the system
     //SPRINTF( buf ,"%s enters the starsystem at %.0f %.0f %.0f" , ship->name, ship->vx, ship->vy, ship->vz );
-	  SHIP_DATA* fromLocation = ship_from_hanger( ship->game, ship->lastdoc );	// Get their last doc location (where they just launched from)
+    SHIP_DATA* fromLocation = ship_from_hanger( ship->game, ship->lastdoc );
+    const char *origin_name = NULL;
 
-	if ( fromLocation != 0 )	// Make sure we dont use it if it's null for some reason
-	{
-		buf = str_printf("%s launches into the starsystem from %s at %.0f %.0f %.0f" , ship->name ? ship->name : "", fromLocation->name ? fromLocation->name : "", ship->vx, ship->vy, ship->vz );
-	}
-	else
-	{
-		// fromLocation was null for somme reason, use the default
-		buf = str_printf("%s launches into the starsystem at %.0f %.0f %.0f" , ship->name ? ship->name : "", ship->vx, ship->vy, ship->vz );
-	} // End changes for Johnson 2/19/04
+    if ( fromLocation && fromLocation->name && fromLocation->name[0] != '\0' )
+        origin_name = fromLocation->name;
+    else
+    {
+        SPACE_DATA *fromSpace = spaceobject_from_vnum( ship->game, ship->lastdoc );
+        if ( !fromSpace )
+            fromSpace = ship->spaceobject;
+        if ( fromSpace )
+        {
+            if ( ship->lastdoc == fromSpace->doca && fromSpace->locationa && fromSpace->locationa[0] != '\0' )
+                origin_name = fromSpace->locationa;
+            else if ( ship->lastdoc == fromSpace->docb && fromSpace->locationb && fromSpace->locationb[0] != '\0' )
+                origin_name = fromSpace->locationb;
+            else if ( ship->lastdoc == fromSpace->docc && fromSpace->locationc && fromSpace->locationc[0] != '\0' )
+                origin_name = fromSpace->locationc;
+            else if ( fromSpace->name && fromSpace->name[0] != '\0' )
+                origin_name = fromSpace->name;
+        }
+    }
+
+    if ( origin_name )
+        buf = str_printf("%s launches into the starsystem from %s at %.0f %.0f %.0f" , ship->name ? ship->name : "", origin_name, ship->vx, ship->vy, ship->vz );
+    else
+        buf = str_printf("%s launches into the starsystem at %.0f %.0f %.0f" , ship->name ? ship->name : "", ship->vx, ship->vy, ship->vz );
     echo_to_system( AT_YELLOW, ship, buf , NULL ); 
     echo_to_room( AT_YELLOW , get_room_index(ship->lastdoc) , str_printf("%s lifts off into space.", ship->name ? ship->name : "") );
                  
@@ -7592,18 +7815,18 @@ void do_land( CHAR_DATA *ch, char *argument )
     if ( ctx.arg1.empty() )
     {
         set_char_color(  AT_CYAN, ch );
-        ch_printf(ch, "%s" , "Land where?\n\n)");
+        ch_printf(ch, "%s" , "Land where?\n\n");
         space_show_landing_choices( ch , ctx.ship );
         ch_printf(ch, "\nYour Coordinates: %.0f %.0f %.0f\n" ,
                     ctx.ship->vx , ctx.ship->vy, ctx.ship->vz);
           return;
     } 
 
-    for( spaceobj = first_spaceobject; spaceobj; spaceobj = spaceobj->next )
+    for( spaceobj = ch->game->first_spaceobject; spaceobj; spaceobj = spaceobj->next )
       if( space_in_range( ctx.ship, spaceobj ) )
-          if ( ( spaceobj->locationa && !str_prefix(ctx.arg1,spaceobj->locationa) ) ||
-                ( spaceobj->locationb && !str_prefix(ctx.arg1,spaceobj->locationb) ) ||
-                ( spaceobj->locationc && !str_prefix(ctx.arg1,spaceobj->locationc) ) )
+          if ( ( spaceobj->doca > 0 && !spaceobj->seca && spaceobj->locationa && !str_prefix(ctx.arg1,spaceobj->locationa) ) ||
+                ( spaceobj->docb > 0 && !spaceobj->secb && spaceobj->locationb && !str_prefix(ctx.arg1,spaceobj->locationb) ) ||
+                ( spaceobj->docc > 0 && !spaceobj->secc && spaceobj->locationc && !str_prefix(ctx.arg1,spaceobj->locationc) ) )
           {
             found = TRUE;
             break;
@@ -7654,18 +7877,10 @@ void do_land( CHAR_DATA *ch, char *argument )
         
         space_learn_from_success( ch, ctx.ship );  
         if ( spaceobject_from_vnum(ctx.ship->game, ctx.ship->lastdoc) != ctx.ship->spaceobject )
-        {   
-          /*int xp =  (exp_level( ch->skill_level[PILOTING_ABILITY]+1) - exp_level( ch->skill_level[PILOTING_ABILITY])) ;
-            xp = (int)space_clamp_ll( 0LL, space_min_ll( (long long)get_ship_value( ctx.ship ), (long long)xp ), (long long)INT_MAX );
-            gain_exp( ch , xp , PILOTING_ABILITY );
-            ch_printf( ch, "&WYou gain %d points of flight experience!\n", xp );
-            */
-            ctx.ship->ch = ch;                      
-        }
+            ctx.ship->ch = ch;
               return;
     }
     send_to_char("You fail to work the controls properly.\n",ch);
-    space_learn_from_failure( ch, ctx.ship );
     return;	
 }
 
@@ -7676,11 +7891,12 @@ void approachland( SHIP_DATA *ship, const std::string& arg)
     bool found = FALSE;
     SHIP_DATA *target;
     
-    for( spaceobj = first_spaceobject; spaceobj; spaceobj = spaceobj->next )
+    GameContext *game = resolve_game_context( ship->game );
+    for( spaceobj = game->first_spaceobject; spaceobj; spaceobj = spaceobj->next )
       if( space_in_range( ship, spaceobj ) )
-	if ( ( spaceobj->locationa && !str_prefix(arg,spaceobj->locationa) ) ||
-    	     ( spaceobj->locationb && !str_prefix(arg,spaceobj->locationb) ) ||
-    	     ( spaceobj->locationc && !str_prefix(arg,spaceobj->locationc) ) )
+	if ( ( spaceobj->doca > 0 && !spaceobj->seca && spaceobj->locationa && !str_prefix(arg,spaceobj->locationa) ) ||
+    	     ( spaceobj->docb > 0 && !spaceobj->secb && spaceobj->locationb && !str_prefix(arg,spaceobj->locationb) ) ||
+    	     ( spaceobj->docc > 0 && !spaceobj->secc && spaceobj->locationc && !str_prefix(arg,spaceobj->locationc) ) )
     	{
      	    found = TRUE;
      	    break;
@@ -7688,11 +7904,11 @@ void approachland( SHIP_DATA *ship, const std::string& arg)
 
     if( found )
     {
-        if ( spaceobj->locationa && !str_prefix(arg, spaceobj->locationa) )
+        if ( spaceobj->doca > 0 && !spaceobj->seca && spaceobj->locationa && !str_prefix(arg, spaceobj->locationa) )
         buf2 = spaceobj->locationa;
-        else if ( spaceobj->locationb && !str_prefix(arg, spaceobj->locationb) )
+        else if ( spaceobj->docb > 0 && !spaceobj->secb && spaceobj->locationb && !str_prefix(arg, spaceobj->locationb) )
         buf2 = spaceobj->locationb;
-        else if ( spaceobj->locationc && !str_prefix(arg, spaceobj->locationc) )
+        else if ( spaceobj->docc > 0 && !spaceobj->secc && spaceobj->locationc && !str_prefix(arg, spaceobj->locationc) )
         buf2 = spaceobj->locationc;
     }
     
@@ -7739,12 +7955,12 @@ void landship( SHIP_DATA *ship, const std::string& arg )
     }
     else if ( ship->spaceobject )
     {
-        if ( ship->spaceobject->locationa && !str_prefix(arg,ship->spaceobject->locationa) )
-        destination = ship->spaceobject->doca;
-        if ( ship->spaceobject->locationb && !str_prefix(arg,ship->spaceobject->locationb) )
-        destination = ship->spaceobject->docb;
-        if ( ship->spaceobject->locationc && !str_prefix(arg,ship->spaceobject->locationc) )
-        destination = ship->spaceobject->docc;
+        if ( ship->spaceobject->doca > 0 && !ship->spaceobject->seca && ship->spaceobject->locationa && !str_prefix(arg,ship->spaceobject->locationa) )
+            destination = ship->spaceobject->doca;
+        else if ( ship->spaceobject->docb > 0 && !ship->spaceobject->secb && ship->spaceobject->locationb && !str_prefix(arg,ship->spaceobject->locationb) )
+            destination = ship->spaceobject->docb;
+        else if ( ship->spaceobject->docc > 0 && !ship->spaceobject->secc && ship->spaceobject->locationc && !str_prefix(arg,ship->spaceobject->locationc) )
+            destination = ship->spaceobject->docc;
     }
      
     if ( destination <= 0 || !ship_to_room( ship , destination ) )
@@ -7805,7 +8021,6 @@ void landship( SHIP_DATA *ship, const std::string& arg )
        ship->shield = 0;
        ship->autorecharge = FALSE;
        ship->autotrack = FALSE;
-       ship->autospeed = FALSE;
        ship->hull = ship->mod ? ship->mod->maxhull : ship->maxhull;
        
        ship->missilestate = MISSILE_READY;
@@ -7863,7 +8078,6 @@ void do_accelerate( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) >= chance )
     {
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        space_learn_from_failure( ch, ctx.ship );
         return;
     }
 
@@ -7875,7 +8089,6 @@ void do_accelerate( CHAR_DATA *ch, char *argument )
 
     if ( speed_diff > 0 )
     {
-       ctx.ship->inorbitof = NULL;
        send_to_char( "&GAccelerating\n", ch);
        echo_to_cockpit( AT_YELLOW , ctx.ship , "The ship begins to accelerate.");
        echo_to_docked( AT_YELLOW , ctx.ship, "The hull groans at an increase in speed." );
@@ -7944,7 +8157,6 @@ void do_trajectory_actual( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     		{ 
 	        send_to_char("&RYou fail to work the controls properly.\n",ch);
-          space_learn_from_failure( ch, ctx.ship );
           return;	
     }
     	
@@ -8013,14 +8225,13 @@ void do_trajectory( CHAR_DATA *ch, char *argument )
         send_to_char( "Enter coordinates within the known galaxy.\n", ch );
         return;
     }
-    if ( ctx.rest.empty() && (vx == ctx.ship->vx || vy == ctx.ship->vy) )
+    if ( vx == 0.0 && vy == 0.0 && vz == 0.0 )
         vz = 1.0;
 
     chance = space_chance_by_shipclass( ch, ctx.ship );
     if ( number_percent( ) > chance )
     { 
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        space_learn_from_failure( ch, ctx.ship );
         return;	
     }
     	
@@ -8436,7 +8647,6 @@ void do_autorecharge(CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        learn_from_failure( ch, gsn_shipsystems );
         return;	
     }
     
@@ -8763,7 +8973,6 @@ void do_status(CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou cant figure out what the readout means.\n",ch);
-        learn_from_failure( ch, gsn_shipsystems );
         return;	
     }
         
@@ -8807,7 +9016,7 @@ void do_hyperspace(CHAR_DATA *ch, char *argument )
 		  return;
 		}
 
-		for( target = first_ship; target; target= target->next )
+		for( target = ch->game->first_ship; target; target= target->next )
 		  if ( ctx.ship->shipstate != SHIP_HYPERSPACE && target != ctx.ship )
 		  {
 		    if ( target->spaceobject && target->spaceobject == ctx.ship->spaceobject && target->shipstate != SHIP_LANDED &&
@@ -8848,7 +9057,7 @@ void do_hyperspace(CHAR_DATA *ch, char *argument )
         {
             //float tx, ty, tz;
 
-            for( spaceobject = first_spaceobject; spaceobject; spaceobject = spaceobject->next )
+            for( spaceobject = ch->game->first_spaceobject; spaceobject; spaceobject = spaceobject->next )
                 if( space_in_range( ctx.ship, spaceobject ) )
                 {
                   ctx.ship->currjump = spaceobject;
@@ -8881,7 +9090,7 @@ void do_hyperspace(CHAR_DATA *ch, char *argument )
             ctx.ship->home = STRALLOC( ( ctx.ship->spaceobject && ctx.ship->spaceobject->name ) ? ctx.ship->spaceobject->name : "" );
             ctx.ship->dirty = true;
 
-            for( dship = first_ship; dship; dship = dship->next )
+            for( dship = ch->game->first_ship; dship; dship = dship->next )
               if ( dship->docked && dship->docked == ctx.ship )
               {
                   echo_to_room( AT_YELLOW, get_room_index(dship->pilotseat), "Hyperjump complete.");
@@ -8916,7 +9125,7 @@ void do_hyperspace(CHAR_DATA *ch, char *argument )
           return;
     }
 
-      for( spaceobject = first_spaceobject; spaceobject; spaceobject = spaceobject->next )
+      for( spaceobject = ch->game->first_spaceobject; spaceobject; spaceobject = spaceobject->next )
     {
       if( space_coord_abs_diff_ll( spaceobject->xpos, ctx.ship->vx ) < 100LL + (long long)spaceobject->gravity * 5LL
       && space_coord_abs_diff_ll( spaceobject->ypos, ctx.ship->vy ) < 100LL + (long long)spaceobject->gravity * 5LL
@@ -8931,7 +9140,6 @@ void do_hyperspace(CHAR_DATA *ch, char *argument )
     if ( number_percent( ) >= chance )
     {
         send_to_char("&RYou can't figure out which lever to use.\n",ch);
-        space_learn_from_failure( ch, ctx.ship );
         return;
     }
     buf = str_printf("%s enters hyperspace." , ctx.ship->name ? ctx.ship->name : "" );
@@ -9076,7 +9284,6 @@ void do_target(CHAR_DATA *ch, char *argument )
                 return;
             }
             send_to_char("&RYou fail to work the controls properly.\n",ch);
-            learn_from_failure( ch, gsn_weaponsystems );
             return;
 
     	  case 1:
@@ -9133,7 +9340,7 @@ void do_target(CHAR_DATA *ch, char *argument )
     echo_to_docked( AT_YELLOW , ctx.ship, "The ship's computer receives targeting data through the docking port link." );
 
     if ( ch->in_room->vnum == ctx.ship->gunseat )
-      for( dship = first_ship; dship; dship = dship->next )
+      for( dship = ch->game->first_ship; dship; dship = dship->next )
           if( dship->docked && dship->docked == ctx.ship )
               dship->target0 = target;
        	      
@@ -9455,7 +9662,6 @@ static bool fire_lasers( CHAR_DATA *ch, scmd_data &ctx, int basechance )
             str_printf( "Lasers fire from %s at you but miss.", ctx.ship->name ) );
         echo_to_cockpit( AT_ORANGE, ctx.ship,
             str_printf( "The ships lasers fire at %s but miss.", target->name ) );
-        space_learn_combat_from_failure( ch );
 
         buf = str_printf( "Laserfire from %s barely misses %s.",
                           ctx.ship->name, target->name );
@@ -9555,8 +9761,6 @@ static bool fire_ions( CHAR_DATA *ch, scmd_data &ctx, int basechance )
         echo_to_cockpit( AT_ORANGE, ctx.ship,
             str_printf( "The ships ion cannons fire at %s but the blue plasma narrowly misses.",
                         target->name ) );
-
-        space_learn_combat_from_failure( ch );
 
         buf = str_printf( "Blue ion plasma from %s narrowly misses %s.",
                           ctx.ship->name, target->name );
@@ -9690,7 +9894,6 @@ static bool fire_turret_lasers( CHAR_DATA *ch, scmd_data &ctx, int basechance, i
             buf = format_turret_msg( turretstats[turret->type].observermissmsg,
                                      ctx.ship->name, target->name );
             echo_ship_observers( AT_ORANGE, ctx.ship, target, buf );
-            space_learn_combat_from_failure( ch );
             return true;
         }
 
@@ -9842,11 +10045,17 @@ static void calculate_hyperspace_course( CHAR_DATA *ch, const char *argument, bo
     if ( number_percent() > chance )
     {
         send_to_char( "&RYou can't seem to figure the charts out today.\n", ch );
-        learn_from_failure( ch, gsn_navigation );
         return;
     }
 
-    const double adjustment = clearance + number_range( ship->mod->astro_array - 300, 300 - ship->mod->astro_array );
+    const int max_scatter = UMAX( 0, 300 - ship->mod->astro_array );
+    double adjustment = clearance + static_cast<double>( number_range( -max_scatter, max_scatter ) );
+    if ( named_destination && ctx.arg2.empty() && named_destination->gravity > 0 )
+    {
+        const double safe_min = 5.0 * named_destination->gravity + 5.0;
+        if ( std::fabs( adjustment ) < safe_min )
+            adjustment = ( adjustment >= 0.0 ) ? ( safe_min + adjustment ) : -( safe_min - adjustment );
+    }
     x += adjustment;
     y += adjustment;
     z += adjustment;
@@ -9859,7 +10068,7 @@ static void calculate_hyperspace_course( CHAR_DATA *ch, const char *argument, bo
         return;
     }
 
-    for ( SPACE_DATA *object = first_spaceobject; object; object = object->next )
+    for ( SPACE_DATA *object = resolve_game_context( ch->game )->first_spaceobject; object; object = object->next )
     {
         const double radius = 4.0 * object->gravity;
         if ( !object->trainer && clearance != 0.0 && object->name && *object->name
@@ -9938,7 +10147,6 @@ void do_recharge(CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        learn_from_failure( ch, gsn_shipsystems );
         return;	
     }
 
@@ -10015,7 +10223,6 @@ void do_repairship(CHAR_DATA *ch, char *argument )
               return;
 	        }
 	        send_to_char("&RYou fail to locate the source of the problem.\n",ch);
-	        learn_from_failure( ch, gsn_shipmaintenance );
     	   	return;
 
     	case 1:
@@ -10259,7 +10466,8 @@ void show_space_objects( CHAR_DATA *ch, SHIP_DATA *ship )
     std::string planets;
     std::string others;
 
-    for ( spaceobj = first_spaceobject; spaceobj; spaceobj = spaceobj->next )
+    GameContext *game = resolve_game_context( ch ? ch->game : ( ship ? ship->game : nullptr ) );
+    for ( spaceobj = game->first_spaceobject; spaceobj; spaceobj = spaceobj->next )
     {
         if ( !space_in_range( ship, spaceobj ) || !spaceobj->name || !str_cmp( spaceobj->name, "" ) )
             continue;
@@ -10307,7 +10515,6 @@ void do_radar( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        learn_from_failure( ch, gsn_navigation );
         return;	
     }
     
@@ -10318,7 +10525,7 @@ void do_radar( CHAR_DATA *ch, char *argument )
 
     int sensor = ctx.ship->mod ? ctx.ship->mod->sensor : 0;
 
-    for ( target = first_ship; target; target = target->next )
+    for ( target = ch->game->first_ship; target; target = target->next )
     {
         std::string outbuf;
         if ( target != ctx.ship && target->spaceobject )
@@ -10370,7 +10577,7 @@ void do_radar( CHAR_DATA *ch, char *argument )
           ch_printf(ch, "%-40s %6.0f %6.0f %6.0f\n",
               missile->missiletype == CONCUSSION_MISSILE ? "A Concussion missile" :
             ( missile->missiletype ==  PROTON_TORPEDO ? "A Torpedo" :
-            ( missile->missiletype ==  HEAVY_ROCKET ? "A Heavy Rocket" : "A Heavy Bomb" ) ),
+            ( missile->missiletype ==  HEAVY_ROCKET ? "A Heavy Rocket" : "A Projectile" ) ),
             (missile->mx - ctx.ship->vx),
             (missile->my - ctx.ship->vy),
             (missile->mz - ctx.ship->vz));
@@ -10405,7 +10612,6 @@ void do_autotrack( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYour not sure which switch to flip.\n",ch);
-        learn_from_failure( ch, gsn_shipsystems );
       return;	
     }
    
@@ -10448,7 +10654,7 @@ void do_findserin( CHAR_DATA *ch, char *argument )
         send_to_char("&cList of Serins:\n", ch);
         bool found = false;
         for ( const serin_shuttle &route : serin )
-            if ( active_serin_ship(route) )
+            if ( active_serin_ship( ch->game, route ) )
             {
                 ch_printf(ch, "&C%s\n", route.name);
                 found = true;
@@ -10465,7 +10671,7 @@ void do_findserin( CHAR_DATA *ch, char *argument )
             route = &candidate;
             break;
         }
-    SHIP_DATA *ship = route ? active_serin_ship(*route) : NULL;
+    SHIP_DATA *ship = route ? active_serin_ship( ch->game, *route ) : NULL;
     if ( !ship )
     {
         send_to_char("No such Serin service is available.\n", ch);
@@ -10499,8 +10705,8 @@ void do_findserin( CHAR_DATA *ch, char *argument )
 
 void do_pluogus( CHAR_DATA *ch, char *argument )
 {
-  do_findserin( ch, "pluogus" );
-  return;
+  char default_route[] = "pluogus";
+  do_findserin( ch, ( argument && argument[0] != '\0' ) ? argument : default_route );
 }
 
 void do_drive( CHAR_DATA *ch, char *argument )
@@ -10675,32 +10881,32 @@ ch_ret drive_ship( CHAR_DATA *ch, SHIP_DATA *ship, EXIT_DATA  *pexit , int fall 
 
     door = pexit->vdir;
 
-    if ( IS_SET( pexit->exit_info, EX_WINDOW )
-    &&  !IS_SET( pexit->exit_info, EX_ISDOOR ) )
+    if ( BV_IS_SET( pexit->exit_info, EXFLAG_WINDOW )
+    &&  !BV_IS_SET( pexit->exit_info, EXFLAG_ISDOOR ) )
     {
         send_to_char( "Alas, you cannot go that way.\n", ch );
         return rNONE;
     }
 
-    if (  IS_SET(pexit->exit_info, EX_PORTAL) 
+    if (  BV_IS_SET(pexit->exit_info, EXFLAG_PORTAL) 
        && IS_NPC(ch) )
     {
         act( AT_PLAIN, "Mobs can't use portals.", ch, NULL, NULL, TO_CHAR );
 	      return rNONE;
     }
 
-    if ( IS_SET(pexit->exit_info, EX_NOMOB)
+    if ( BV_IS_SET(pexit->exit_info, EXFLAG_NOMOB)
 	  && IS_NPC(ch) )
     {
         act( AT_PLAIN, "Mobs can't enter there.", ch, NULL, NULL, TO_CHAR );
         return rNONE;
     }
 
-    if ( IS_SET(pexit->exit_info, EX_CLOSED)
-    && (IS_SET(pexit->exit_info, EX_NOPASSDOOR)) )
+    if ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
+    && (BV_IS_SET(pexit->exit_info, EXFLAG_NOPASSDOOR)) )
     {
-        if ( !IS_SET( pexit->exit_info, EX_SECRET )
-        &&   !IS_SET( pexit->exit_info, EX_DIG ) )
+        if ( !BV_IS_SET( pexit->exit_info, EXFLAG_SECRET )
+        &&   !BV_IS_SET( pexit->exit_info, EXFLAG_DIG ) )
         {
             if ( drunk )
             {
@@ -10784,7 +10990,7 @@ ch_ret drive_ship( CHAR_DATA *ch, SHIP_DATA *ship, EXIT_DATA  *pexit , int fall 
 
 	if ( in_room->sector_type == SECT_AIR
 	||   to_room->sector_type == SECT_AIR
-	||   IS_SET( pexit->exit_info, EX_FLY ) )
+	||   BV_IS_SET( pexit->exit_info, EXFLAG_FLY ) )
 	{
             if ( ship->shipclass > CLOUD_CAR )
 	    {
@@ -10795,6 +11001,8 @@ ch_ret drive_ship( CHAR_DATA *ch, SHIP_DATA *ship, EXIT_DATA  *pexit , int fall 
 
 	if ( in_room->sector_type == SECT_WATER_NOSWIM
 	||   to_room->sector_type == SECT_WATER_NOSWIM 
+	||   in_room->sector_type == SECT_OCEAN
+	||   to_room->sector_type == SECT_OCEAN
 	||   to_room->sector_type == SECT_WATER_SWIM
 	||   to_room->sector_type == SECT_UNDERWATER
 	||   to_room->sector_type == SECT_OCEANFLOOR )
@@ -10808,7 +11016,7 @@ ch_ret drive_ship( CHAR_DATA *ch, SHIP_DATA *ship, EXIT_DATA  *pexit , int fall 
 	    	    
 	}
 
-	if ( IS_SET( pexit->exit_info, EX_CLIMB ) )
+	if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLIMB ) )
 	{
 
 	    if ( ship->shipclass < CLOUD_CAR )
@@ -10859,7 +11067,6 @@ ch_ret drive_ship( CHAR_DATA *ch, SHIP_DATA *ship, EXIT_DATA  *pexit , int fall 
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou can't figure out which switch it is.\n",ch);
-        learn_from_failure( ch, gsn_speeders );
       return retcode;	
     }
 
@@ -10948,7 +11155,6 @@ void do_chaff( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou can't figure out which switch it is.\n",ch);
-        learn_from_failure( ch, gsn_weaponsystems );
       return;	
     }
 
@@ -10991,10 +11197,11 @@ void makedebris( SHIP_DATA *ship )
   if ( !ship || ship->shipclass == SHIP_DEBRIS )
     return;
  
+  GameContext *game = resolve_game_context( ship->game );
   CREATE( debris, SHIP_DATA, 1 );
-  debris->game = ship->game;
+  debris->game = game;
 
-  LINK( debris, first_ship, last_ship, next, prev );
+  LINK( debris, game->first_ship, game->last_ship, next, prev );
 
   debris->owner 	= STRALLOC( "" );
   debris->copilot       = STRALLOC( "" );
@@ -11062,10 +11269,10 @@ void unlink_ship_rooms( GameContext *game, SHIP_DATA *ship )
 
     if ( (long long)last - (long long)first > 10000LL )
     {
-        extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
+        game = resolve_game_context( game );
         for ( int iHash = 0; iHash < MAX_KEY_HASH; ++iHash )
         {
-            for ( ROOM_INDEX_DATA *room = room_index_hash[iHash]; room; room = room->next )
+            for ( ROOM_INDEX_DATA *room = game->room_index_hash[iHash]; room; room = room->next )
             {
                 if ( room->vnum >= first && room->vnum <= last && room->ship == ship )
                     room->ship = nullptr;
@@ -11087,7 +11294,7 @@ void shipdelete( SHIP_DATA *ship, bool shiplist )
   if ( !ship )
     return;
 
-  GameContext *game = ship->game;
+  GameContext *game = resolve_game_context( ship->game );
   const bool has_file = ship->filename && *ship->filename;
   if ( has_file )
   {
@@ -11106,7 +11313,7 @@ void shipdelete( SHIP_DATA *ship, bool shiplist )
 
   ship->ch = NULL;
 
-  for ( SHIP_DATA *lship = first_ship; lship; lship = lship->next )
+  for ( SHIP_DATA *lship = game->first_ship; lship; lship = lship->next )
   {
     if ( lship == ship )
       continue;
@@ -11138,7 +11345,6 @@ void shipdelete( SHIP_DATA *ship, bool shiplist )
   const int first_v = ship->get_firstroom();
   const int last_v = ship->get_lastroom();
   const bool is_template = ship->templatestring && *ship->templatestring;
-  extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
   std::vector<ROOM_INDEX_DATA *> rooms;
 
   if ( ship->cockpitroom )
@@ -11160,7 +11366,7 @@ void shipdelete( SHIP_DATA *ship, bool shiplist )
     else
     {
       for ( int bucket = 0; bucket < MAX_KEY_HASH; ++bucket )
-        for ( ROOM_INDEX_DATA *room = room_index_hash[bucket]; room; room = room->next )
+        for ( ROOM_INDEX_DATA *room = game->room_index_hash[bucket]; room; room = room->next )
           if ( room->vnum >= first_v && room->vnum <= last_v )
             add_room( room );
     }
@@ -11190,7 +11396,7 @@ void shipdelete( SHIP_DATA *ship, bool shiplist )
   {
     for ( int iHash = 0; iHash < MAX_KEY_HASH && !evict_room; ++iHash )
     {
-      for ( ROOM_INDEX_DATA *cand = room_index_hash[iHash]; cand; cand = cand->next )
+      for ( ROOM_INDEX_DATA *cand = game->room_index_hash[iHash]; cand; cand = cand->next )
       {
         if ( !is_ship_owned_room( cand ) )
         {
@@ -11272,7 +11478,7 @@ void shipdelete( SHIP_DATA *ship, bool shiplist )
 
   unlink_ship_rooms( ship->game, ship );
 
-  UNLINK (ship, first_ship, last_ship, next, prev);
+  UNLINK (ship, game->first_ship, game->last_ship, next, prev);
 
   if ( ship->filename )       STR_DISPOSE(ship->filename);
   if ( ship->dest )           STRFREE(ship->dest);
@@ -11326,7 +11532,7 @@ static void service_rental( SHIP_DATA *ship )
     ship->statei0 = ship->statet0 = LASER_READY;
     ship->statettractor = ship->statetdocking = SHIP_READY;
     ship->hatchopen = ship->bayopen = false;
-    ship->autopilot = ship->autorecharge = ship->autotrack = ship->autospeed = false;
+    ship->autopilot = ship->autorecharge = ship->autotrack = false;
     ship->currjump = nullptr;
     ship->target0 = nullptr;
     ship_from_spaceobject( ship, ship->spaceobject );
@@ -11536,7 +11742,7 @@ static void create_rental( CHAR_DATA *ch, SHIP_DATA *ship_template )
     ship->location = ship->lastdoc = destination;
     service_rental( ship );
     if ( new_ship )
-        LINK( ship, first_ship, last_ship, next, prev );
+        LINK( ship, ch->game->first_ship, ch->game->last_ship, next, prev );
     ch_printf( ch, "You rent the %s for %ld credits.\n", ship_template->name, price );
     ch_printf( ch, "Board this rental with 'board %s'.\n", ship->personalname );
 }

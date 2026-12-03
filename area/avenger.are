@@ -26,7 +26,7 @@ and fearless. They have been conditioned with unquestioning loyalty
 to their superiors and will always execute their orders precisly and
 without question.
 ~
-1073741825 0 -500 Z
+1 0 -500 Z
 33 0 25 0d0+0 4d4+0
 0 0
 8 8 0
@@ -379,7 +379,7 @@ D0
 D1
 ~
 ~
-7 -1 11615
+3 -1 11615
 D2
 ~
 ~
@@ -387,7 +387,7 @@ D2
 D3
 ~
 ~
-7 -1 11615
+3 -1 11615
 S
 #11616
 Detention Level Corridor~
@@ -399,7 +399,7 @@ Locked cell doors are spaced evenly out down the hall.
 D1
 ~
 ~
-7 -1 11616
+3 -1 11616
 D2
 ~
 ~
@@ -407,7 +407,7 @@ D2
 D3
 ~
 ~
-7 -1 11616
+3 -1 11616
 S
 #11617
 Laser Turret~

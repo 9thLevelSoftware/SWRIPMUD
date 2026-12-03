@@ -82,7 +82,7 @@ int find_first_step(ROOM_INDEX_DATA *src, ROOM_INDEX_DATA *target, int maxdist )
          if (!exit || !exit->to_room)
             continue;
 #ifndef TRACK_THROUGH_DOORS
-         if (IS_SET(exit->exit_info, EX_CLOSED))
+         if (BV_IS_SET(exit->exit_info, EXFLAG_CLOSED))
             continue;
 #endif
          const int first_dir = step.distance == 0 ? direction : step.first_dir;
@@ -120,7 +120,7 @@ void do_track( CHAR_DATA *ch, char *argument )
       return;
    }
 
-   WAIT_STATE( ch, skill_table[gsn_track]->beats );
+   WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_track]->beats );
 
    if (!(vict = get_char_world(ch, arg))) {
       send_to_char("You can't sense a trail from here.\n", ch);
@@ -143,7 +143,6 @@ void do_track( CHAR_DATA *ch, char *argument )
       case BFS_NO_PATH:
          buf = "You can't sense a trail from here.\n";
          send_to_char(buf, ch);
-	 learn_from_failure( ch, gsn_track );
          break;
       default:
          ch_printf(ch, "You sense a trail %s from here...\n", dir_name[dir]);
@@ -264,7 +263,7 @@ void hunt_victim( CHAR_DATA *ch )
       return;
 
    /* make sure the char still exists */
-   for (found = FALSE, tmp = first_char; tmp && !found; tmp = tmp->next)
+   for (found = FALSE, tmp = resolve_game_context(ch->game)->first_char; tmp && !found; tmp = tmp->next)
       if (ch->hunting->who == tmp)
          found = TRUE;
 
@@ -312,7 +311,7 @@ void hunt_victim( CHAR_DATA *ch )
 	  sh_int door = number_door( );
 	  if ( ( pexit = get_exit(ch->in_room, door) ) == NULL
 	  ||   !pexit->to_room
-	  || IS_SET(pexit->exit_info, EX_CLOSED)
+	  || BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
 	  || BV_IS_SET(pexit->to_room->room_flags, ROOM_NO_MOB) )
 	     continue;
 	  ret = door;
@@ -351,7 +350,7 @@ void hunt_victim( CHAR_DATA *ch )
 	do_say( ch, "Damn!  Lost my prey!" );
 	return;
       }
-      for (found = FALSE, tmp = first_char; tmp && !found; tmp = tmp->next)
+      for (found = FALSE, tmp = resolve_game_context(ch->game)->first_char; tmp && !found; tmp = tmp->next)
          if (ch->hunting->who == tmp)
             found = TRUE;
       if ( !found || char_died(ch->hunting->who) )
@@ -386,14 +385,14 @@ bool mob_snipe( CHAR_DATA *ch, CHAR_DATA *victim )
    if ( ( pexit = get_exit( ch->in_room, dir ) ) == NULL )
      continue;
 
-   if ( IS_SET( pexit->exit_info, EX_CLOSED ) )
+   if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
      continue;
      
    was_in_room = ch->in_room;
    
    for ( dist = 0; dist <= max_dist; dist++ )   
    {
-     if ( IS_SET( pexit->exit_info, EX_CLOSED ) )
+     if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
         break; 
      
      if ( !pexit->to_room )

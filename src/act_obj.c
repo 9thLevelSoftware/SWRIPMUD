@@ -184,7 +184,7 @@ void get_obj( CHAR_DATA *ch, OBJ_DATA *obj, OBJ_DATA *container )
     /* Clan storeroom checks */
     if ( ch->in_room && BV_IS_SET(ch->in_room->room_flags, ROOM_CLANSTOREROOM) 
     && (!container || container->carried_by == NULL) )
-	for ( clan = first_clan; clan; clan = clan->next )
+	for ( clan = resolve_game_context(ch->game)->first_clan; clan; clan = clan->next )
 	  if ( clan->storeroom == ch->in_room->vnum )
 	    save_clan_storeroom(ch, clan);
 
@@ -268,7 +268,7 @@ void do_get( CHAR_DATA *ch, char *argument )
     {
       if ( !ch->plr_home || ch->plr_home->vnum != ch->in_room->vnum )
       {
-	for (p = last_char; p ; p = p_prev )
+	for (p = resolve_game_context(ch->game)->last_char; p ; p = p_prev )
 	{
 		p_prev = p->prev;  /* TRI */
 		if ( p->plr_home && p->plr_home->vnum == ch->in_room->vnum )
@@ -735,7 +735,7 @@ void do_put( CHAR_DATA *ch, char *argument )
 	&&   ch->in_room
 	&&   BV_IS_SET(ch->in_room->room_flags, ROOM_CLANSTOREROOM) 
 	&&   container->carried_by == NULL)
-	   for ( clan = first_clan; clan; clan = clan->next )
+	   for ( clan = resolve_game_context(ch->game)->first_clan; clan; clan = clan->next )
 	      if ( clan->storeroom == ch->in_room->vnum )
 		save_clan_storeroom(ch, clan);
     }
@@ -828,7 +828,7 @@ void do_put( CHAR_DATA *ch, char *argument )
 	&& ch->in_room
 	&& BV_IS_SET(ch->in_room->room_flags, ROOM_CLANSTOREROOM) 
 	&& container->carried_by == NULL )
-	  for ( clan = first_clan; clan; clan = clan->next )
+	  for ( clan = resolve_game_context(ch->game)->first_clan; clan; clan = clan->next )
 	     if ( clan->storeroom == ch->in_room->vnum )
         	save_clan_storeroom(ch, clan);
     }
@@ -972,7 +972,7 @@ void do_drop( CHAR_DATA *ch, char *argument )
 
 	/* Clan storeroom saving */
 	if ( ch->in_room == drop_room && BV_IS_SET(drop_room->room_flags, ROOM_CLANSTOREROOM) )
-	   for ( clan = first_clan; clan; clan = clan->next )
+	   for ( clan = resolve_game_context(ch->game)->first_clan; clan; clan = clan->next )
  	      if ( clan->storeroom == ch->in_room->vnum )
 		save_clan_storeroom(ch, clan);
     }
@@ -1046,7 +1046,7 @@ void do_drop( CHAR_DATA *ch, char *argument )
 	}
 
         if ( ch->in_room == drop_room && BV_IS_SET(drop_room->room_flags, ROOM_CLANSTOREROOM) )
-	   for ( clan = first_clan; clan; clan = clan->next )
+	   for ( clan = resolve_game_context(ch->game)->first_clan; clan; clan = clan->next )
  	      if ( clan->storeroom == ch->in_room->vnum )
 		save_clan_storeroom(ch, clan);
 	
@@ -1666,6 +1666,14 @@ void wear_obj( CHAR_DATA *ch, OBJ_DATA *obj, bool fReplace, int wear_bit )
     }
    }
    
+    if ( bit == -1
+    &&  ( obj->item_type != ITEM_LIGHT || !CAN_WEAR(obj, ITEM_TAKE) ) )
+    {
+	if ( fReplace )
+	  send_to_char( "You can't wear, wield, or hold that.\n", ch );
+	return;
+    }
+
     /* currently cannot have a light in non-light position */
     if ( obj->item_type == ITEM_LIGHT )
     {
@@ -1686,13 +1694,6 @@ void wear_obj( CHAR_DATA *ch, OBJ_DATA *obj, bool fReplace, int wear_bit )
         if ( char_died(ch) || obj_extracted(obj) || obj->carried_by != ch || obj->wear_loc != WEAR_NONE )
             return;
         finish_wear( ch, obj, WEAR_LIGHT );
-	return;
-    }
-
-    if ( bit == -1 )
-    {
-	if ( fReplace )
-	  send_to_char( "You can't wear, wield, or hold that.\n", ch );
 	return;
     }
 
@@ -2281,10 +2282,14 @@ void wear_obj( CHAR_DATA *ch, OBJ_DATA *obj, bool fReplace, int wear_bit )
 				|| obj->item_type == ITEM_PILL
 				|| obj->item_type == ITEM_POTION
 				|| obj->item_type == ITEM_DRINK_CON 
-				|| obj->item_type == ITEM_PIPE
-				|| obj->item_type == ITEM_HERB			   
 				|| obj->item_type == ITEM_SALVE
 				|| obj->item_type == ITEM_KEY
+				|| obj->item_type == ITEM_WAND
+				|| obj->item_type == ITEM_STAFF
+				|| obj->item_type == ITEM_SCROLL
+				|| obj->item_type == ITEM_AMMO
+				|| obj->item_type == ITEM_BATTERY
+				|| obj->item_type == ITEM_BOLT
 				|| !oprog_use_trigger( ch, obj, NULL, NULL, NULL ) )
             {
 	      act( AT_ACTION, "$n holds $p in $s hands.",   ch, obj, NULL, TO_ROOM );
@@ -2521,17 +2526,27 @@ void do_bury( CHAR_DATA *ch, char *argument )
     switch( ch->in_room->sector_type )
     {
 	case SECT_CITY:
+	case SECT_WORLDCITY:
+	case SECT_INDUSTRIAL:
 	case SECT_INSIDE:
 	    send_to_char( "The floor is too hard to dig through.\n", ch );
 	    return;
 	case SECT_WATER_SWIM:
 	case SECT_WATER_NOSWIM:
+	case SECT_OCEAN:
 	case SECT_UNDERWATER:
+	case SECT_LAVA:
 	    send_to_char( "You cannot bury something here.\n", ch );
 	    return;
 	case SECT_AIR:
 	    send_to_char( "What?  In the air?!\n", ch );
 	    return;
+	case SECT_WASTELAND:
+	case SECT_FROZEN:
+	case SECT_SWAMP:
+	case SECT_JUNGLE:
+	default:
+	    break;
     }
 
     if ( obj->weight > (UMAX(5, (can_carry_w(ch) / 10)))
@@ -2607,6 +2622,7 @@ void do_sacrifice( CHAR_DATA *ch, char *argument )
 
 void do_brandish( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *vch;
     CHAR_DATA *vch_next;
     OBJ_DATA *staff;
@@ -2625,9 +2641,10 @@ void do_brandish( CHAR_DATA *ch, char *argument )
 	return;
     }
 
+    GameContext *ctx = resolve_game_context(ch->game);
     sn = staff->value[3];
     if ( !IS_VALID_SN(sn)
-    ||   skill_table[sn]->spell_fun == NULL )
+    ||   ctx->skill_table[sn]->spell_fun == NULL )
     {
       	bug( "%s: bad sn %d.", __func__, sn );
 		return;
@@ -2652,7 +2669,7 @@ void do_brandish( CHAR_DATA *ch, char *argument )
                   && vch->pcdata->wizinvis >= LEVEL_IMMORTAL )
                 continue;
             else
-	    switch ( skill_table[sn]->target )
+	    switch ( ctx->skill_table[sn]->target )
 	    {
 	    default:
             bug( "%s: bad target for sn %d.", __func__, sn );
@@ -2840,24 +2857,26 @@ void save_clan_storeroom( CHAR_DATA *ch, CLAN_DATA *clan )
 
 static void auction_cleanup_char_impl( CHAR_DATA *ch, bool return_to_seller )
 {
-    if ( !ch || !auction )
+    GameContext *ctx = resolve_game_context(ch ? ch->game : nullptr);
+    AUCTION_DATA *auc = ctx ? ctx->auction : nullptr;
+    if ( !ch || !auc )
         return;
 
-    if ( auction->item != NULL )
+    if ( auc->item != NULL )
     {
-        if ( ch == auction->seller )
+        if ( ch == auc->seller )
         {
-            OBJ_DATA *item = auction->item;
-            CHAR_DATA *buyer = auction->buyer;
-            int bet = auction->bet;
+            OBJ_DATA *item = auc->item;
+            CHAR_DATA *buyer = auc->buyer;
+            int bet = auc->bet;
 
-            auction->item = NULL;
-            auction->seller = NULL;
-            auction->buyer = NULL;
-            auction->bet = 0;
-            auction->going = 0;
-            auction->pulse = 0;
-            auction->starting = 0;
+            auc->item = NULL;
+            auc->seller = NULL;
+            auc->buyer = NULL;
+            auc->bet = 0;
+            auc->going = 0;
+            auc->pulse = 0;
+            auc->starting = 0;
 
             if ( buyer && buyer != ch && !char_died( buyer ) )
             {
@@ -2892,19 +2911,19 @@ static void auction_cleanup_char_impl( CHAR_DATA *ch, bool return_to_seller )
             }
             return;
         }
-        else if ( ch == auction->buyer )
+        else if ( ch == auc->buyer )
         {
-            OBJ_DATA *item = auction->item;
-            CHAR_DATA *seller = auction->seller;
-            int bet = auction->bet;
+            OBJ_DATA *item = auc->item;
+            CHAR_DATA *seller = auc->seller;
+            int bet = auc->bet;
 
-            auction->item = NULL;
-            auction->seller = NULL;
-            auction->buyer = NULL;
-            auction->bet = 0;
-            auction->going = 0;
-            auction->pulse = 0;
-            auction->starting = 0;
+            auc->item = NULL;
+            auc->seller = NULL;
+            auc->buyer = NULL;
+            auc->bet = 0;
+            auc->going = 0;
+            auc->pulse = 0;
+            auc->starting = 0;
 
             if ( bet > 0 )
                 ch->gold += bet;
@@ -2937,10 +2956,10 @@ static void auction_cleanup_char_impl( CHAR_DATA *ch, bool return_to_seller )
         }
     }
 
-    if ( auction->seller == ch )
-        auction->seller = NULL;
-    if ( auction->buyer == ch )
-        auction->buyer = NULL;
+    if ( auc->seller == ch )
+        auc->seller = NULL;
+    if ( auc->buyer == ch )
+        auc->buyer = NULL;
 }
 
 void auction_cleanup_char( CHAR_DATA *ch )
@@ -2973,8 +2992,12 @@ void do_auction (CHAR_DATA *ch, char *argument)
        send_to_char ( "\nYou must go to an auction hall to do that!\n", ch );
        return;
     }
+
+    AUCTION_DATA *auc = resolve_game_context(ch->game)->auction;
+    if ( !auc )
+        return;
     
-    if ( ( time_info.hour > 18 || time_info.hour < 9 ) && auction->item == NULL )
+    if ( ( time_info.hour > 18 || time_info.hour < 9 ) && auc->item == NULL )
     {
         set_char_color ( AT_LBLUE, ch );
         send_to_char ( "\nThe auctioneer has retired for the evening...\n", ch );
@@ -2983,19 +3006,19 @@ void do_auction (CHAR_DATA *ch, char *argument)
 
     if (arg1.empty())
     {
-        if (auction->item != NULL)
+        if (auc->item != NULL)
         {
 	    AFFECT_DATA *paf;	    
-  	    obj = auction->item;
+  	    obj = auc->item;
 
             /* show item data here */
-            if (auction->bet > 0)
-                buf = str_printf("Current bid on this item is %d credits.\n",auction->bet);
+            if (auc->bet > 0)
+                buf = str_printf("Current bid on this item is %d credits.\n",auc->bet);
             else
                 buf = "No bids on this item have been received.\n";
 	       set_char_color ( AT_BLUE, ch );
             send_to_char (buf,ch);
-/*          spell_identify (0, LEVEL_HERO - 1, ch, auction->item); */
+/*          spell_identify (0, LEVEL_HERO - 1, ch, auc->item); */
 
 	    buf = str_printf(
 		"Object '%s' is %s, special properties: %s.\nIts weight is %d, value is %d.\n",
@@ -3015,10 +3038,74 @@ void do_auction (CHAR_DATA *ch, char *argument)
 
 	    switch ( obj->item_type )
 	    {
-		
 		case ITEM_ARMOR:
 		  ch_printf( ch, "Current armor class is %d. ( based on current condition )\n", obj->value[0] );
-	          ch_printf( ch, "Maximum armor class is %d. ( based on top condition )\n", obj->value[1] );
+		  ch_printf( ch, "Maximum armor class is %d. ( based on top condition )\n", obj->value[1] );
+		  break;
+
+		case ITEM_WEAPON:
+		{
+		  const char *weapon_type = "None";
+		  for ( int w = WEAPON_FIRST + 1; w < WEAPON_MAX; w++ )
+		  {
+		      if ( BV_IS_SET( obj->objflags, w ) )
+		      {
+			  const char *wname = flag_bit_name( w, obj_flag_table );
+			  if ( wname && *wname )
+			      weapon_type = wname;
+			  break;
+		      }
+		  }
+		  ch_printf( ch, "Weapon type: %s.  Damage is %d to %d (average %d).\n",
+		      weapon_type, obj->value[1], obj->value[2],
+		      ( obj->value[1] + obj->value[2] ) / 2 );
+		  if ( BV_IS_SET( obj->objflags, WEAPON_BLASTER )
+		       || BV_IS_SET( obj->objflags, WEAPON_LIGHTSABER )
+		       || BV_IS_SET( obj->objflags, WEAPON_VIBRO_BLADE )
+		       || BV_IS_SET( obj->objflags, WEAPON_FORCE_PIKE )
+		       || BV_IS_SET( obj->objflags, WEAPON_VIBRO_AXE )
+		       || BV_IS_SET( obj->objflags, WEAPON_BOWCASTER ) )
+		  {
+		      ch_printf( ch, "It has %d out of %d charges remaining.\n",
+			  obj->value[4], obj->value[5] );
+		  }
+		  break;
+		}
+
+		case ITEM_DEVICE:
+		{
+		  SKILLTYPE *sktmp = ( obj->value[3] >= 0 ) ? get_skilltype( obj->value[3] ) : NULL;
+		  ch_printf( ch, "Has %d(%d) charges of level %d%s%s%s.\n",
+		      obj->value[1], obj->value[2], obj->value[0],
+		      sktmp ? " '" : "",
+		      sktmp ? sktmp->name : "",
+		      sktmp ? "'" : "" );
+		  break;
+		}
+
+		case ITEM_CONTAINER:
+		  ch_printf( ch, "Capacity: %d.\n", obj->value[0] );
+		  break;
+
+		case ITEM_FIGHTERCOMP:
+		case ITEM_MIDCOMP:
+		case ITEM_CAPITALCOMP:
+		{
+		  const char *ship_class = ( obj->item_type == ITEM_FIGHTERCOMP ) ? "Fighter"
+		      : ( obj->item_type == ITEM_MIDCOMP ) ? "Midsize" : "Capital";
+		  ch_printf( ch, "Ship class: %s.  Module: %s, Mod: %d, Size: %d, Cond: %d%%.\n",
+		      ship_class, show_mod_type2( obj->value[1] ),
+		      obj->value[3], obj->value[2], obj->value[0] );
+		  break;
+		}
+
+		case ITEM_AMMO:
+		case ITEM_MEDPAC:
+		  ch_printf( ch, "It has %d charges.\n", obj->value[0] );
+		  break;
+
+		case ITEM_BATTERY:
+		  ch_printf( ch, "It has %d units of charge.\n", obj->value[0] );
 		  break;
 	    }
          
@@ -3037,11 +3124,11 @@ void do_auction (CHAR_DATA *ch, char *argument)
 	    if (IS_IMMORTAL(ch))
 	    {
 		buf = str_printf("Seller: %s.  Bidder: %s.  Round: %d.\n",
-                        auction->seller ? auction->seller->name : "(none)",
-                        auction->buyer ? auction->buyer->name : "(none)",
-                        (auction->going + 1));
+                        auc->seller ? auc->seller->name : "(none)",
+                        auc->buyer ? auc->buyer->name : "(none)",
+                        (auc->going + 1));
 		send_to_char(buf, ch);
-		buf = str_printf("Time left in round: %d.\n", auction->pulse);
+		buf = str_printf("Time left in round: %d.\n", auc->pulse);
 		send_to_char(buf, ch);
 	    }
             return;
@@ -3056,25 +3143,25 @@ void do_auction (CHAR_DATA *ch, char *argument)
 
     if ( IS_IMMORTAL(ch) && !str_cmp(arg1,"stop"))
     {
-      if (auction->item == NULL)
+      if (auc->item == NULL)
       {
         send_to_char ("There is no auction to stop.\n",ch);
         return;
       }
       else /* stop the auction */
       {
-        OBJ_DATA *item = auction->item;
-        CHAR_DATA *seller = auction->seller;
-        CHAR_DATA *buyer = auction->buyer;
-        int bet = auction->bet;
+        OBJ_DATA *item = auc->item;
+        CHAR_DATA *seller = auc->seller;
+        CHAR_DATA *buyer = auc->buyer;
+        int bet = auc->bet;
 
-        auction->item = NULL;
-        auction->seller = NULL;
-        auction->buyer = NULL;
-        auction->bet = 0;
-        auction->going = 0;
-        auction->pulse = 0;
-        auction->starting = 0;
+        auc->item = NULL;
+        auc->seller = NULL;
+        auc->buyer = NULL;
+        auc->bet = 0;
+        auc->going = 0;
+        auc->pulse = 0;
+        auc->starting = 0;
 
 	set_char_color ( AT_LBLUE, ch );
         buf = str_printf("Sale of %s has been stopped by an Immortal.",
@@ -3101,11 +3188,11 @@ void do_auction (CHAR_DATA *ch, char *argument)
 
     if (!str_cmp(arg1,"bid") )
     {
-        if (auction->item != NULL)
+        if (auc->item != NULL)
         {
             int newbet;
 
-	    if ( ch == auction->seller)
+	    if ( ch == auc->seller)
 	    {
 		send_to_char("You can't bid on your own item!\n", ch);
 		return;
@@ -3119,7 +3206,7 @@ void do_auction (CHAR_DATA *ch, char *argument)
                 return;
             }
 
-            newbet = parsebet (auction->bet, arg2);
+            newbet = parsebet (auc->bet, arg2);
             if (newbet <= 0)
             {
                 send_to_char ("Invalid bid amount.\n", ch);
@@ -3127,7 +3214,7 @@ void do_auction (CHAR_DATA *ch, char *argument)
             }
 /*	    ch_printf( ch, "Bid: %d\n",newbet);	*/
 
-	    if (newbet < auction->starting)
+	    if (newbet < auc->starting)
 	    {
 		send_to_char("You must place a bid that is higher than the starting bet.\n", ch);
 		return;
@@ -3137,7 +3224,7 @@ void do_auction (CHAR_DATA *ch, char *argument)
  	       is higher up - changed to 100 for our high economy
             */
 
-            if ((long long)newbet < (long long)auction->bet + 100LL)
+            if ((long long)newbet < (long long)auc->bet + 100LL)
             {
                 send_to_char ("You must at least bid 100 credits over the current bid.\n",ch);
                 return;
@@ -3158,18 +3245,18 @@ void do_auction (CHAR_DATA *ch, char *argument)
             /* the actual bet is OK! */
 
             /* return the gold to the last buyer, if one exists */
-            if (auction->buyer != NULL && auction->buyer != auction->seller)
-                auction->buyer->gold += auction->bet;
+            if (auc->buyer != NULL && auc->buyer != auc->seller)
+                auc->buyer->gold += auc->bet;
 
             ch->gold -= newbet; /* substract the gold - important :) */
 	    if ( BV_IS_SET( ch->game->get_sysdata()->save_flags, SV_AUCTION ) )
 		save_char_obj(ch);
-            auction->buyer = ch;
-            auction->bet   = newbet;
-            auction->going = 0;
-            auction->pulse = PULSE_AUCTION; /* start the auction over again */
+            auc->buyer = ch;
+            auc->bet   = newbet;
+            auc->going = 0;
+            auc->pulse = PULSE_AUCTION; /* start the auction over again */
 
-            buf = str_printf("A bid of %d credits has been received on %s.\n",newbet,auction->item->short_descr);
+            buf = str_printf("A bid of %d credits has been received on %s.\n",newbet,auc->item->short_descr);
             talk_auction (buf);
             return;
 
@@ -3212,9 +3299,9 @@ void do_auction (CHAR_DATA *ch, char *argument)
 	return;
     }
 
-    if ( auction->item != NULL )
+    if ( auc->item != NULL )
     {
-        act (AT_TELL, "Try again later - $p is being auctioned right now!",ch,auction->item,NULL,TO_CHAR);
+        act (AT_TELL, "Try again later - $p is being auctioned right now!",ch,auc->item,NULL,TO_CHAR);
 	WAIT_STATE( ch, (int) ( 1.5 * PULSE_VIOLENCE ) );
         return;
     }
@@ -3263,22 +3350,39 @@ void do_auction (CHAR_DATA *ch, char *argument)
     case ITEM_FABRIC:
     case ITEM_ARMOR:
     case ITEM_CONTAINER:
+    case ITEM_WEAPON:
+    case ITEM_DEVICE:
+    case ITEM_TOOLKIT:
+    case ITEM_MEDPAC:
+    case ITEM_COMLINK:
+    case ITEM_AMMO:
+    case ITEM_BATTERY:
+    case ITEM_SCOPE:
+    case ITEM_DISGUISE:
+    case ITEM_FIGHTERCOMP:
+    case ITEM_MIDCOMP:
+    case ITEM_CAPITALCOMP:
+    case ITEM_FURNITURE:
+    case ITEM_SPICE:
+    case ITEM_SALVE:
+    case ITEM_DRINK_CON:
+    case ITEM_FOOD:
 	separate_obj(obj);
 	obj_from_char (obj);
 	if ( BV_IS_SET( ch->game->get_sysdata()->save_flags, SV_AUCTION ) )
 	    save_char_obj(ch);
-	auction->item = obj;
-	auction->bet = 0;
-	auction->buyer = ch;
-	auction->seller = ch;
-	auction->pulse = PULSE_AUCTION;
-	auction->going = 0;
-	auction->starting = starting_bid;
+	auc->item = obj;
+	auc->bet = 0;
+	auc->buyer = ch;
+	auc->seller = ch;
+	auc->pulse = PULSE_AUCTION;
+	auc->going = 0;
+	auc->starting = starting_bid;
 
-	if (auction->starting > 0)
-	  auction->bet = auction->starting;
+	if (auc->starting > 0)
+	  auc->bet = auc->starting;
 
-	buf = str_printf("A new item is being auctioned: %s at %d credits.", obj->short_descr, auction->starting);
+	buf = str_printf("A new item is being auctioned: %s at %d credits.", obj->short_descr, auc->starting);
 	talk_auction (buf);
 
 	return;

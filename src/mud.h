@@ -141,7 +141,6 @@ typedef struct	obj_data		OBJ_DATA;
 typedef struct	obj_index_data		OBJ_INDEX_DATA;
 typedef struct	pc_data			PC_DATA;
 typedef struct	reset_data		RESET_DATA;
-typedef struct	map_index_data		MAP_INDEX_DATA;   /* maps */
 typedef struct	map_data		MAP_DATA;   /* maps */
 typedef struct	room_index_data		ROOM_INDEX_DATA;
 typedef struct	shop_data		SHOP_DATA;
@@ -153,10 +152,8 @@ typedef struct  cargo_data		CARGO_DATA;
 typedef struct  cargo_data_list		CARGO_DATA_LIST;
 typedef struct  planet_data		PLANET_DATA;
 typedef struct  storeroom		STOREROOM;
-typedef struct  guard_data		GUARD_DATA;
 typedef struct  space_data              SPACE_DATA;
 typedef	struct	clan_data		CLAN_DATA;
-typedef	struct	senate_data		SENATE_DATA;
 typedef struct  ship_data               SHIP_DATA;
 typedef struct  ship_mod_data           SHIP_MOD_DATA;
 typedef struct  turret_data             TURRET_DATA;
@@ -189,7 +186,6 @@ typedef struct	wizent			WIZENT;
 typedef struct	member_data		MEMBER_DATA; /* Individual member data */
 typedef struct	member_list		MEMBER_LIST; /* List of members in clan */
 typedef struct  membersort_data         MS_DATA;     /* List for sorted roster list */
-typedef struct  tracker_data    TRACKER_DATA;
 typedef struct  OlcSession      OLC_SESSION;
 
 
@@ -295,46 +291,9 @@ inline const char* get_flag_name_sparse(const flag_name* table, int index, int c
     return "none";
 }
 /*
- * FLAG SYSTEM STATUS
- *
- * BitSet:
-    PCData Flags
-    Object flags (wear, weapon, extra, magic)
-    Language flags
-    VIP flags
-    Wanted flags
-    Command group
-    Channel flags
-    Room flags
-    Player Act flags
-    Mobile Act flags
-    Affect flags
-    System/Autosave flags
-    Resistance flags    
-    Trigger Flags/Tele flags
-
-    { Flags to continue to convert: }
-    *The remaining important flags
-    Attack Flags
-    Defense flags
-    Part Flags
-
-    [Low Priority]
-    *Very simple, therefore little demand
-    Area loaded flags
-    Area flags
-    Wrap flags
-    RIS_000 flags - Apparently these were never used
-    
-    [These touch all sorts of things and it's a large project]
-    Mprog flags - This might not be so bad - seems to be progtype variables in the three major objects, need to research if anything else is a bitmask rather than an enum
-    Trap Flags - stored in object value currently for ITEM_TRAP.  Also Resets store it.  So this is prohibitive to change.
-    Exit flags - This... doesn't actually look so bad.  The most difficult part will be the OLC system, since it's hacking all sorts of things to get exits editable.
-
-
- * RULE:
+ * BitSet RULE:
  *   BitSet fields use INDEX/enum (not 1 << index)
- *   Bitmask fields use (1 << index)
+ *   Bitmask fields use (1U << index)
  */
 
 // bitset implementation
@@ -770,8 +729,6 @@ static inline const flag_name* find_flag(const flag_name* table, const std::stri
 #define MAX_GOV                   255
 #define MAX_RAN_POP                16
 
-#define	MAX_HERB		   20
-
 #define LEVEL_HERO                 (MAX_LEVEL - 10)
 #define LEVEL_IMMORTAL             (MAX_LEVEL - 9)
 #define LEVEL_SUPREME              MAX_LEVEL
@@ -851,7 +808,6 @@ typedef enum {
 #define PULSE_PER_SECOND	    4
 #define PULSE_MINUTE              ( 60 * PULSE_PER_SECOND)
 #define PULSE_VIOLENCE		  (  3 * PULSE_PER_SECOND)
-#define PULSE_WILD           (  10 * PULSE_PER_SECOND)
 #define PULSE_MOBILE		  (  4 * PULSE_PER_SECOND)
 #define PULSE_TICK		  ( 70 * PULSE_PER_SECOND)
 #define PULSE_AREA		  ( 60 * PULSE_PER_SECOND)
@@ -948,14 +904,125 @@ struct system_data
     bool empty_guild_advisor() { return guild_advisor.empty(); };
 };
 
-// The server runs one world per process. World registries are process-wide.
+#ifndef STR_HASH_SIZE
+#define STR_HASH_SIZE 1024
+#endif
+
+struct hashstr_data
+{
+    struct hashstr_data *next;		/* next hash element */
+    size_t               length;	/* length of string */
+    unsigned short int   links;		/* number of links to this string */
+};
+
+inline constexpr size_t COMMAND_HASH_BUCKETS = 126;
+struct act_prog_data;
+
+// The server runs one world per process. World registries are encapsulated in GameContext.
 class GameContext
 {
     system_data sysdata;
-    public:
-    system_data* get_sysdata() { return &sysdata; };
+    static inline GameContext *active_context = nullptr;
 
+    public:
+    GameContext()
+    {
+        if (!active_context)
+            active_context = this;
+    }
+
+    static GameContext *current()
+    {
+        if (!active_context)
+        {
+            static GameContext fallback_context;
+            active_context = &fallback_context;
+        }
+        return active_context;
+    }
+
+    static void set_current(GameContext *ctx)
+    {
+        active_context = ctx;
+    }
+
+    system_data* get_sysdata() { return &sysdata; }
+
+    /* World entity lists */
+    CHAR_DATA *first_char = nullptr;
+    CHAR_DATA *last_char = nullptr;
+    OBJ_DATA *first_object = nullptr;
+    OBJ_DATA *last_object = nullptr;
+    DESCRIPTOR_DATA *first_descriptor = nullptr;
+    DESCRIPTOR_DATA *last_descriptor = nullptr;
+    int num_descriptors = 0;
+
+    AREA_DATA *first_area = nullptr;
+    AREA_DATA *last_area = nullptr;
+    AREA_DATA *first_build = nullptr;
+    AREA_DATA *last_build = nullptr;
+    AREA_DATA *first_asort = nullptr;
+    AREA_DATA *last_asort = nullptr;
+    AREA_DATA *first_bsort = nullptr;
+    AREA_DATA *last_bsort = nullptr;
+
+    HELP_DATA *first_help = nullptr;
+    HELP_DATA *last_help = nullptr;
+    SHOP_DATA *first_shop = nullptr;
+    SHOP_DATA *last_shop = nullptr;
+    BAN_DATA *first_ban = nullptr;
+    BAN_DATA *last_ban = nullptr;
+    WIZENT *first_wiz = nullptr;
+    WIZENT *last_wiz = nullptr;
+    TELEPORT_DATA *first_teleport = nullptr;
+    TELEPORT_DATA *last_teleport = nullptr;
+    BOARD_DATA *first_board = nullptr;
+    BOARD_DATA *last_board = nullptr;
+
+    CLAN_DATA *first_clan = nullptr;
+    CLAN_DATA *last_clan = nullptr;
+    MEMBER_LIST *first_member_list = nullptr;
+    MEMBER_LIST *last_member_list = nullptr;
+    PLANET_DATA *first_planet = nullptr;
+    PLANET_DATA *last_planet = nullptr;
+
+    SHIP_DATA *first_ship = nullptr;
+    SHIP_DATA *last_ship = nullptr;
+    SPACE_DATA *first_spaceobject = nullptr;
+    SPACE_DATA *last_spaceobject = nullptr;
+    BOUNTY_DATA *first_disintigration = nullptr;
+    BOUNTY_DATA *last_disintigration = nullptr;
+
+    OBJ_DATA *extracted_obj_queue = nullptr;
+    EXTRACT_CHAR_DATA *extracted_char_queue = nullptr;
+    struct act_prog_data *mob_act_list = nullptr;
+    struct act_prog_data *room_act_list = nullptr;
+    AUCTION_DATA *auction = nullptr;
+
+    /* Player save/load I/O tracking pointers */
+    CHAR_DATA *quitting_char = nullptr;
+    CHAR_DATA *loading_char = nullptr;
+    CHAR_DATA *saving_char = nullptr;
+
+    /* Index & registry hash buckets */
+    MOB_INDEX_DATA *mob_index_hash[MAX_KEY_HASH] = {};
+    OBJ_INDEX_DATA *obj_index_hash[MAX_KEY_HASH] = {};
+    ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH] = {};
+    CMDTYPE *command_hash[COMMAND_HASH_BUCKETS] = {};
+    SOCIALTYPE *social_index[27] = {};
+
+    /* Skill table registry */
+    SKILLTYPE *skill_table[MAX_SKILL] = {};
+    int top_sn = 0;
+
+    /* String hash pool */
+    struct hashstr_data *string_hash[STR_HASH_SIZE] = {};
 };
+
+inline GameContext *resolve_game_context(GameContext *game)
+{
+    return game ? game : GameContext::current();
+}
 
 /*
  * do_who output structure -- Narn
@@ -1037,15 +1104,15 @@ struct	wizent
  */
 typedef enum
 {
-  CON_PLAYING,		CON_GET_NAME,		CON_GET_OLD_PASSWORD,
+  CON_PLAYING = 0,	CON_GET_NAME,		CON_GET_OLD_PASSWORD,
   CON_CONFIRM_NEW_NAME,	CON_GET_NEW_PASSWORD,	CON_CONFIRM_NEW_PASSWORD,
   CON_GET_NEW_SEX,	CON_READ_MOTD,
-  CON_GET_NEW_RACE,	CON_GET_EMULATION,	CON_EDITING,
-  CON_GET_WANT_RIPANSI,	CON_TITLE,		CON_PRESS_ENTER,
-  CON_WAIT_1,		CON_WAIT_2,		CON_WAIT_3,
-  CON_ACCEPTED,         CON_GET_PKILL,		CON_READ_IMOTD,
-  CON_GET_NEW_EMAIL,    CON_GET_MSP,            CON_GET_NEW_CLASS,
-  CON_ROLL_STATS,	CON_STATS_OK
+  CON_GET_NEW_RACE,	/* 9: CON_GET_EMULATION retired */
+  CON_EDITING = 10,	CON_GET_WANT_RIPANSI,
+  /* 12: CON_TITLE retired */
+  CON_PRESS_ENTER = 13,
+  /* 14-21: CON_WAIT_1..3, CON_ACCEPTED, CON_GET_PKILL, CON_READ_IMOTD, CON_GET_NEW_EMAIL, CON_GET_MSP retired */
+  CON_GET_NEW_CLASS = 22,	CON_ROLL_STATS,		CON_STATS_OK
 } connection_types;
 
 /*
@@ -1057,7 +1124,7 @@ typedef enum
   SUB_OBJ_EXTRA, SUB_MOB_LONG, SUB_MOB_DESC, SUB_ROOM_DESC, SUB_ROOM_EXTRA,
   SUB_ROOM_EXIT_DESC, SUB_WRITING_NOTE, SUB_MPROG_EDIT, SUB_HELP_EDIT,
   SUB_WRITING_MAP, SUB_PERSONAL_BIO, SUB_REPEATCMD, SUB_RESTRICTED,
-  SUB_DEITYDESC, SUB_CRAFT_MENU,
+  SUB_DEITYDESC, SUB_CRAFT_MENU, SUB_CLAN_DESC, SUB_SHIP_DESC,
   /* timer types ONLY below this point */
   SUB_TIMER_DO_ABORT = 128, SUB_TIMER_CANT_ABORT
 } char_substates;
@@ -1090,7 +1157,6 @@ typedef enum
 } client_type_t;
 
 #define MAX_GMCP_CAPS 64
-#define MAX_GMCP_SUBS 64
 #define GMCP_MAX_CACHE 256
 
 typedef struct
@@ -1224,15 +1290,9 @@ struct	descriptor_data
         char name[64];
         int version;
     } gmcp_cap_t;
-    typedef struct
-    {
-        char name[64];
-    } gmcp_sub_t;
 
     gmcp_cap_t gmcp_caps[MAX_GMCP_CAPS];
     int gmcp_cap_count;
-    gmcp_sub_t gmcp_subs[MAX_GMCP_SUBS];
-    int gmcp_sub_count;
     gmcp_cache_t gmcp_cache;
 
     OlcSession* olc = nullptr;
@@ -1281,16 +1341,6 @@ struct	con_app_type
 struct	cha_app_type
 {
     sh_int	charm;
-};
-
-struct  lck_app_type
-{
-    sh_int	luck;
-};
-
-struct  frc_app_type
-{
-    sh_int	force;
 };
 
 /* ability classes */
@@ -1589,16 +1639,17 @@ CLAN_PLAIN, CLAN_CRIME, CLAN_GUILD, CLAN_SUBCLAN
 } clan_types;
 
 typedef enum {SHIP_CIVILIAN, SHIP_REBEL, SHIP_IMPERIAL, MOB_SHIP} ship_types;
-typedef enum {SHIP_LANDED, SHIP_READY, SHIP_BUSY, SHIP_BUSY_2, SHIP_BUSY_3, SHIP_REFUEL,
-              SHIP_LAUNCH, SHIP_LAUNCH_2, SHIP_LAND, SHIP_LAND_2, SHIP_HYPERSPACE, SHIP_DISABLED, SHIP_FLYING, SHIP_TRACTORED, SHIP_DOCKED, SHIP_DOCK, SHIP_DOCK_2} ship_states;
+typedef enum {SHIP_LANDED=0, SHIP_READY=1, SHIP_BUSY=2, SHIP_BUSY_2=3, SHIP_BUSY_3=4,
+              SHIP_LAUNCH=6, SHIP_LAUNCH_2=7, SHIP_LAND=8, SHIP_LAND_2=9, SHIP_HYPERSPACE=10,
+              SHIP_DISABLED=11, SHIP_TRACTORED=13, SHIP_DOCKED=14, SHIP_DOCK=15, SHIP_DOCK_2=16} ship_states;
 typedef enum {MISSILE_READY, MISSILE_FIRED, MISSILE_RELOAD, MISSILE_RELOAD_2, MISSILE_DAMAGED} missile_states;
 typedef enum {FIGHTER_SHIP, MIDSIZE_SHIP, CAPITAL_SHIP, SHIP_PLATFORM, CLOUD_CAR, OCEAN_SHIP, LAND_SPEEDER, WHEELED, LAND_CRAWLER, WALKER, SHIP_TRAINER, SHIP_DEBRIS } ship_classes;
-typedef enum {CONCUSSION_MISSILE, PROTON_TORPEDO, HEAVY_ROCKET, HEAVY_BOMB} missile_types;
+typedef enum {CONCUSSION_MISSILE, PROTON_TORPEDO, HEAVY_ROCKET} missile_types;
 typedef enum {SPACE_SUN, SPACE_PLANET, SPACE_MOVEOBJ, SPACE_OBJ} spaceobjtypes;
 typedef enum {MOD_NONE, MOD_HYPERSPEED, MOD_REALSPEED, MOD_LASER, MOD_ION, MOD_MAXSHIELD, MOD_ENERGY, 
 	      MOD_LAUNCHER, MOD_TRACTORBEAM, MOD_COMM, MOD_SENSOR, MOD_ASTRO_ARRAY, 
 	      MOD_DEFENSELAUNCHER, MOD_MANUEVER, MOD_HULL, MOD_MISSILE, MOD_TORPEDO, MOD_ROCKET, 
-	      MOD_CHAFF, MOD_GRAVITY_PROJ, MOD_TURRET, MOD_CARGO, MOD_FLAG, MOD_MAX } moduletypes;
+	      MOD_CHAFF, MOD_GRAVITY_PROJ, MOD_TURRET, MOD_CARGO, MOD_FLAG, MOD_ALARM, MOD_MAX } moduletypes;
 typedef enum {STRTYPE_PILOTSEAT, STRTYPE_ENTRANCE, STRTYPE_COSEAT, STRTYPE_ENGINEROOM, STRTYPE_NAVSEAT,
 	      STRTYPE_GUNSEAT, STRTYPE_HANGAR, STRTYPE_COCKPIT, STRTYPE_DEFAULT } strtypes;
 typedef enum {CARGOTYPE_ORE, CARGOTYPE_FOOD, CARGOTYPE_ELECTRONICS, CARGOTYPE_WEAPONS, 
@@ -1694,7 +1745,6 @@ struct space_data
     int          gravity;
     int          low;
     int          high;
-    int          crash;
     bool	 trainer;
     CARGO_DATA_LIST  *first_cargo;
     CARGO_DATA_LIST  *last_cargo;
@@ -1708,26 +1758,6 @@ struct  bounty_data
     char * 	  target;
     long int      amount;
     char *    poster;
-};
-
-struct guard_data
-{
-    GameContext *game = NULL;   /* Pointer to our game context */
-    GUARD_DATA * next;
-    GUARD_DATA * prev;
-    GUARD_DATA * next_on_planet;
-    GUARD_DATA * prev_on_planet;
-    CHAR_DATA  * mob;
-    ROOM_INDEX_DATA * reset_loc;
-    PLANET_DATA * planet;
-};
-
-struct  senate_data
-{
-    GameContext *game = NULL;   /* Pointer to our game context */
-    SENATE_DATA * next;
-    SENATE_DATA * prev;
-    char * 	  name;
 };
 
 struct  storeroom
@@ -1746,8 +1776,6 @@ struct  planet_data
     PLANET_DATA    * prev;
     PLANET_DATA    * next_in_system;
     PLANET_DATA    * prev_in_system;
-    GUARD_DATA     * first_guard;
-    GUARD_DATA     * last_guard;
     SPACE_DATA     * spaceobject;
     AREA_DATA      * first_area;
     AREA_DATA      * last_area;
@@ -1885,20 +1913,14 @@ void link_ship_rooms( GameContext *game, SHIP_DATA *ship );
 struct ship_data
 {
     GameContext *game = NULL;   /* Pointer to our game context */
-	// Johnson 6-24 Begin
-	TRACKER_DATA *trackers;
-	// Johnson 6-24 End
 
     SHIP_DATA * next;
     SHIP_DATA * prev;
-    SHIP_DATA * next_in_spaceobject;
-    SHIP_DATA * prev_in_spaceobject;
     SHIP_DATA * next_in_room;
     SHIP_DATA * prev_in_room;
     ROOM_INDEX_DATA *in_room;
     ROOM_INDEX_DATA *cockpitroom; // COckpit nnum for one-room virtual ships.
     SPACE_DATA * spaceobject;
-    SPACE_DATA * destin;
     char *      filename;
     char *      name;
     char *      personalname;
@@ -1938,13 +1960,11 @@ struct ship_data
     sh_int 	ions;
     sh_int      tractorbeam;
     sh_int      manuever;
-    sh_int      upgradeblock;
     sh_int      dockingports;
     bool        bayopen;
     bool        hatchopen;
     bool 	autorecharge;
     bool        autotrack;
-    bool 	autospeed;
     bool	tracking;
     int		tcount;
     bool	guard;
@@ -2020,9 +2040,7 @@ public:
     SHIP_DATA  *docked;
     sh_int      alarm;
     int maxcargo;
-    sh_int caughtsmugcargo;
     CHAR_DATA *ch;
-    SPACE_DATA *inorbitof;
     int count;
     MODULE_DATA *first_module;
     MODULE_DATA *last_module;
@@ -2292,7 +2310,7 @@ typedef enum
     AFF_FIRESHIELD     = 25,
     AFF_SHOCKSHIELD    = 26,
     AFF_BIND           = 27,
-    AFF_ICESHIELD      = 28,
+    _AFF_RESERVED_28   = 28,
     AFF_POSSESS        = 29,
     AFF_BERSERK        = 30,
     AFF_AQUA_BREATH    = 31,
@@ -2333,104 +2351,79 @@ enum ris_types
 };
 
 /*
- * Attack types
+ * Attack types (retired bits 0-3, 7-9, 11-31 preserved; do not reuse)
  */
-#define ATCK_BITE		  BV00
-#define ATCK_CLAWS		  BV01
-#define ATCK_TAIL		  BV02
-#define ATCK_STING		  BV03
 #define ATCK_PUNCH		  BV04
 #define ATCK_KICK		  BV05
 #define ATCK_TRIP		  BV06
-#define ATCK_BASH		  BV07
-#define ATCK_STUN		  BV08
-#define ATCK_GOUGE		  BV09
 #define ATCK_BACKSTAB		  BV10
-#define ATCK_FEED		  BV11
-#define ATCK_DRAIN		  BV12
-#define ATCK_FIREBREATH		  BV13
-#define ATCK_FROSTBREATH	  BV14
-#define ATCK_ACIDBREATH		  BV15
-#define ATCK_LIGHTNBREATH	  BV16
-#define ATCK_GASBREATH		  BV17
-#define ATCK_POISON		  BV18
-#define ATCK_NASTYPOISON	  BV19
-#define ATCK_GAZE		  BV20
-#define ATCK_BLINDNESS		  BV21
-#define ATCK_CAUSESERIOUS	  BV22
-#define ATCK_EARTHQUAKE		  BV23
-#define ATCK_CAUSECRITICAL	  BV24
-#define ATCK_CURSE		  BV25
-#define ATCK_FLAMESTRIKE	  BV26
-#define ATCK_HARM		  BV27
-#define ATCK_FIREBALL		  BV28
-#define ATCK_COLORSPRAY		  BV29
-#define ATCK_WEAKEN		  BV30
-#define ATCK_SPIRALBLAST	  BV31
 /* 32 USED! DO NOT ADD MORE! SB */
 
+enum AttackFlagBits
+{
+    ATTACK_PUNCH    = 4,
+    ATTACK_KICK     = 5,
+    ATTACK_TRIP     = 6,
+    ATTACK_BACKSTAB = 10,
+    ATTACK_MAX      = 32
+};
+
 /*
- * Defense types
+ * Defense types (retired bits 2-18, 20 preserved; do not reuse)
  */
 #define DFND_PARRY		  BV00
 #define DFND_DODGE		  BV01
-#define DFND_HEAL		  BV02
-#define DFND_CURELIGHT		  BV03
-#define DFND_CURESERIOUS	  BV04
-#define DFND_CURECRITICAL	  BV05
-#define DFND_DISPELMAGIC	  BV06
-#define DFND_DISPELEVIL		  BV07
-#define DFND_SANCTUARY		  BV08
-#define DFND_FIRESHIELD		  BV09
-#define DFND_SHOCKSHIELD	  BV10
-#define DFND_SHIELD		  BV11
-#define DFND_BLESS		  BV12
-#define DFND_STONESKIN		  BV13
-#define DFND_TELEPORT		  BV14
-#define DFND_MONSUM1		  BV15
-#define DFND_MONSUM2		  BV16
-#define DFND_MONSUM3		  BV17
-#define DFND_MONSUM4		  BV18
 #define DFND_DISARM		  BV19
-#define DFND_ICESHIELD 		  BV20
 #define DFND_GRIP		  BV21
 /* 21 def's */
 
-/*
- * Body parts
- */
-#define PART_HEAD		  BV00
-#define PART_ARMS		  BV01
-#define PART_LEGS		  BV02
-#define PART_HEART		  BV03
-#define PART_BRAINS		  BV04
-#define PART_GUTS		  BV05
-#define PART_HANDS		  BV06
-#define PART_FEET		  BV07
-#define PART_FINGERS		  BV08
-#define PART_EAR		  BV09
-#define PART_EYE		  BV10
-#define PART_LONG_TONGUE	  BV11
-#define PART_EYESTALKS		  BV12
-#define PART_TENTACLES		  BV13
-#define PART_FINS		  BV14
-#define PART_WINGS		  BV15
-#define PART_TAIL		  BV16
-#define PART_SCALES		  BV17
-/* for combat */
-#define PART_CLAWS		  BV18
-#define PART_FANGS		  BV19
-#define PART_HORNS		  BV20
-#define PART_TUSKS		  BV21
-#define PART_TAILATTACK		  BV22
-#define PART_SHARPSCALES	  BV23
-#define PART_BEAK		  BV24
+enum DefenseFlagBits
+{
+    DEFENSE_PARRY  = 0,
+    DEFENSE_DODGE  = 1,
+    DEFENSE_DISARM = 19,
+    DEFENSE_GRIP   = 21,
+    DEFENSE_MAX    = 32
+};
 
-#define PART_HAUNCH		  BV25
-#define PART_HOOVES		  BV26
-#define PART_PAWS		  BV27
-#define PART_FORELEGS		  BV28
-#define PART_FEATHERS		  BV29
+/*
+ * Body parts (BitSet indices)
+ */
+enum BodyPartFlags
+{
+    PART_HEAD        = 0,
+    PART_ARMS        = 1,
+    PART_LEGS        = 2,
+    PART_HEART       = 3,
+    PART_BRAINS      = 4,
+    PART_GUTS        = 5,
+    PART_HANDS       = 6,
+    PART_FEET        = 7,
+    PART_FINGERS     = 8,
+    PART_EAR         = 9,
+    PART_EYE         = 10,
+    PART_LONG_TONGUE = 11,
+    PART_EYESTALKS   = 12,
+    PART_TENTACLES   = 13,
+    PART_FINS        = 14,
+    PART_WINGS       = 15,
+    PART_TAIL        = 16,
+    PART_SCALES      = 17,
+    /* for combat */
+    PART_CLAWS       = 18,
+    PART_FANGS       = 19,
+    PART_HORNS       = 20,
+    PART_TUSKS       = 21,
+    PART_TAILATTACK  = 22,
+    PART_SHARPSCALES = 23,
+    PART_BEAK        = 24,
+    PART_HAUNCH      = 25,
+    PART_HOOVES      = 26,
+    PART_PAWS        = 27,
+    PART_FORELEGS    = 28,
+    PART_FEATHERS    = 29,
+    PART_MAX         = 30
+};
 
 /*
  * Autosave flags
@@ -2676,210 +2669,37 @@ typedef enum {
 typedef enum
 {
   ITEM_NONE, ITEM_LIGHT, ITEM_SCROLL, ITEM_WAND, ITEM_STAFF, ITEM_WEAPON,
-  ITEM_FIREWEAPON, ITEM_MISSILE, ITEM_TREASURE, ITEM_ARMOR, ITEM_POTION,
-  ITEM_ROPE, ITEM_FURNITURE, ITEM_TRASH, ITEM_OLDTRAP, ITEM_CONTAINER,
-  ITEM_NOTE, ITEM_DRINK_CON, ITEM_KEY, ITEM_FOOD, ITEM_MONEY, ITEM_PEN,
+  /* 6-7: retired ITEM_FIREWEAPON, ITEM_MISSILE */
+  ITEM_TREASURE = 8, ITEM_ARMOR, ITEM_POTION,
+  ITEM_ROPE, ITEM_FURNITURE, ITEM_TRASH,
+  /* 14: retired ITEM_OLDTRAP */
+  ITEM_CONTAINER = 15,
+  /* 16: retired ITEM_NOTE */
+  ITEM_DRINK_CON = 17, ITEM_KEY, ITEM_FOOD, ITEM_MONEY, ITEM_PEN,
   ITEM_BOAT, ITEM_CORPSE_NPC, ITEM_CORPSE_PC, ITEM_FOUNTAIN, ITEM_PILL,
-  ITEM_BLOOD, ITEM_BLOODSTAIN, ITEM_SCRAPS, ITEM_PIPE, ITEM_HERB_CON,
-  ITEM_HERB, ITEM_INCENSE, ITEM_FIRE, ITEM_BOOK, ITEM_SWITCH, ITEM_LEVER,
-  ITEM_PULLCHAIN, ITEM_BUTTON, ITEM_DIAL, ITEM_RUNE, ITEM_RUNEPOUCH,
-  ITEM_MATCH, ITEM_TRAP, ITEM_MAP, ITEM_PORTAL, ITEM_PAPER,
-  ITEM_TINDER, ITEM_LOCKPICK, ITEM_SPIKE, ITEM_DISEASE, ITEM_OIL, ITEM_FUEL,
-  ITEM_SHORT_BOW, ITEM_LONG_BOW, ITEM_CROSSBOW, ITEM_AMMO, ITEM_QUIVER,
-  ITEM_SHOVEL, ITEM_SALVE, ITEM_RAWSPICE, ITEM_LENS, ITEM_CRYSTAL, ITEM_DURAPLAST,
+  ITEM_BLOOD, ITEM_BLOODSTAIN, ITEM_SCRAPS,
+  /* 30-33: retired ITEM_PIPE, ITEM_HERB_CON, ITEM_HERB, ITEM_INCENSE */
+  ITEM_FIRE = 34, ITEM_BOOK, ITEM_SWITCH, ITEM_LEVER,
+  ITEM_PULLCHAIN, ITEM_BUTTON,
+  /* 40-43: retired ITEM_DIAL, ITEM_RUNE, ITEM_RUNEPOUCH, ITEM_MATCH */
+  ITEM_TRAP = 44, ITEM_MAP, ITEM_PORTAL, ITEM_PAPER,
+  ITEM_TINDER, ITEM_LOCKPICK,
+  /* 50-51: retired ITEM_SPIKE, ITEM_DISEASE */
+  ITEM_OIL = 52, ITEM_FUEL,
+  /* 54-56: retired ITEM_SHORT_BOW, ITEM_LONG_BOW, ITEM_CROSSBOW */
+  ITEM_AMMO = 57,
+  /* 58: retired ITEM_QUIVER */
+  ITEM_SHOVEL = 59, ITEM_SALVE, ITEM_RAWSPICE, ITEM_LENS, ITEM_CRYSTAL, ITEM_DURAPLAST,
   ITEM_BATTERY, ITEM_TOOLKIT, ITEM_DURASTEEL, ITEM_OVEN, ITEM_MIRROR,
   ITEM_CIRCUIT, ITEM_SUPERCONDUCTOR, ITEM_COMLINK, ITEM_MEDPAC, ITEM_FABRIC,
   ITEM_RARE_METAL, ITEM_MAGNET, ITEM_THREAD, ITEM_SPICE, ITEM_SMUT, ITEM_DEVICE, ITEM_SPACECRAFT,
   ITEM_GRENADE, ITEM_LANDMINE, ITEM_GOVERNMENT, ITEM_DROID_CORPSE, ITEM_BOLT, ITEM_SCOPE, 
   ITEM_FIGHTERCOMP, ITEM_MIDCOMP, ITEM_CAPITALCOMP, ITEM_CHEMICAL,
   ITEM_DISGUISE, ITEM_DIS_FABRIC, ITEM_HAIR, ITEM_STUNGRENADE,
-  ITEM_CARGO, ITEM_TRACKINGDEVICE, 
-  ITEM_RESOURCE, ITEM_MATERIAL,  ITEM_COMPOUND,  ITEM_SPECIMEN,  ITEM_SALVAGE,
-    ITEMTYPE_MAX
+  ITEM_CARGO, ITEM_TRACKINGDEVICE,
+  /* 98-102: retired ITEM_RESOURCE, ITEM_MATERIAL, ITEM_COMPOUND, ITEM_SPECIMEN, ITEM_SALVAGE */
+  ITEMTYPE_MAX = 103
 } item_types;
-
-typedef enum resource_class_types
-{
-    RESCLASS_NONE = 0,
-
-    RESCLASS_BIOMASS,       /* wood, bark, reeds, roots, vine fiber */
-    RESCLASS_MEDICINAL,     /* restorative herbs, healing flora, antitoxins */
-    RESCLASS_TOXIN,         /* poisons, corrosives, spores, venom sacs */
-    RESCLASS_FOODSTUFF,     /* edible plants, fruit, animal matter, nutrient growth */
-    RESCLASS_FUNGAL,        /* molds, fungi, spore masses, decay blooms */
-    RESCLASS_WATERBIO,      /* aquatic plants, river organisms, wetland biomass */
-    RESCLASS_MINERAL,       /* ores, crystals, stone, volcanic glass */
-    RESCLASS_ENERGY,        /* fuel sources, reactive compounds, power materials */
-    RESCLASS_SALVAGE,       /* scrap, components, wreckage, reclaimed goods */
-    RESCLASS_ARTIFACT,      /* archaeological finds, relics, culturally significant materials */
-    RESCLASS_EXOTIC,        /* rare or unusual planetary materials */
-    RESCLASS_SPECIMEN,      /* intact biological samples, live captures, unusual tissues */
-
-    MAX_RESOURCE_CLASS
-} RESOURCE_CLASS_TYPE;
-
-typedef enum resource_rarity_types
-{
-    RESRARITY_COMMON = 0,
-    RESRARITY_UNCOMMON,
-    RESRARITY_RARE,
-    RESRARITY_EXOTIC,
-
-    MAX_RESOURCE_RARITY
-} RESOURCE_RARITY_TYPE;
-
-typedef enum resource_subtype_types
-{
-    RST_NONE = 0,
-
-    /*
-     * 1–99 : Biomass / structural organics
-     */
-    RST_TIMBER           = 1,
-    RST_HARDWOOD         = 2,
-    RST_REED             = 5,
-    RST_VINE             = 6,
-    RST_ROOT_MASS        = 10,
-    RST_BARK             = 12,
-    RST_RESIN_WOOD       = 15,
-    RST_FIBER_BUNDLE     = 20,
-    RST_THATCH           = 25,
-    RST_BRUSHWOOD        = 30,
-
-    /*
-     * 100–199 : Medicinal
-     */
-    RST_MEDICINAL_HERB   = 100,
-    RST_RESTORATIVE_LEAF = 101,
-    RST_FEVER_ROOT       = 105,
-    RST_COAGULANT_MOSS   = 110,
-    RST_ANTITOXIN_FLOWER = 115,
-    RST_REGEN_SAP        = 120,
-    RST_STIM_LEAF        = 130,
-    RST_SOOTHING_POLLEN  = 140,
-
-    /*
-     * 200–299 : Toxins
-     */
-    RST_TOXIC_HERB       = 200,
-    RST_NEUROTOXIC_SPORE = 205,
-    RST_CORROSIVE_SAP    = 210,
-    RST_PARALYTIC_POLLEN = 215,
-    RST_VENOM_POD        = 220,
-    RST_IRRITANT_MOLD    = 230,
-    RST_CAUSTIC_FUNGUS   = 240,
-
-    /*
-     * 300–399 : Food
-     */
-    RST_FRUIT            = 300,
-    RST_NUTRIENT_FRUIT   = 301,
-    RST_EDIBLE_FUNGI     = 305,
-    RST_NUTRIENT_ROOT    = 310,
-    RST_SEED_CLUSTER     = 315,
-    RST_PROTEIN_GRUB     = 320,
-    RST_SMALL_GAME       = 330,
-    RST_EGGS             = 340,
-    RST_SHELLFISH        = 350,
-    RST_RIVER_FISH       = 360,
-
-    /*
-     * 400–499 : Fungal
-     */
-    RST_GLOWCAP_CLUSTER  = 400,
-    RST_SWAMP_MOLD       = 405,
-    RST_DECAY_SPORE_MAT  = 410,
-    RST_FUNGAL_BLOOM     = 420,
-    RST_MYCELIAL_MASS    = 430,
-
-    /*
-     * 500–599 : Water biology
-     */
-    RST_ALGAE_MAT        = 500,
-    RST_WATER_REED       = 505,
-    RST_AQUATIC_HERB     = 510,
-    RST_BOG_FLOWER       = 515,
-    RST_MARSH_ROOT       = 520,
-    RST_RIVER_KELP       = 530,
-
-    /*
-     * 600–699 : Minerals
-     */
-    RST_STONE            = 600,
-    RST_CLAY             = 605,
-    RST_SAND             = 610,
-    RST_SALT             = 615,
-    RST_COAL             = 620,
-    RST_IRON_ORE         = 630,
-    RST_COPPER_ORE       = 640,
-    RST_GOLD_ORE         = 650,
-    RST_GEMSTONE         = 660,
-    RST_CRYSTAL          = 670,
-    RST_VOLCANIC_GLASS   = 680,
-    RST_SULFUR           = 690,
-
-    /*
-     * 700–799 : Energy / reactive
-     */
-    RST_FUEL_SLUDGE      = 700,
-    RST_REACTIVE_CRYSTAL = 710,
-    RST_THERMAL_GAS      = 720,
-    RST_VOLATILE_COMPOUND= 730,
-    RST_RADIANT_SHARD    = 740,
-
-    /*
-     * 800–899 : Salvage / industrial
-     */
-    RST_METAL_SCRAP      = 800,
-    RST_ELECTRONIC_SCRAP = 810,
-    RST_MACHINE_PARTS    = 820,
-    RST_CIRCUITRY        = 830,
-    RST_REFINED_ALLOY    = 840,
-    RST_WRECKAGE         = 850,
-    RST_PLASTEEL_SCRAP   = 860,
-    RST_DURASTEEL_SCRAP  = 870,
-    RST_INDUSTRIAL_CHEM  = 880,
-
-    /*
-     * 900–999 : Artifacts / relics
-     */
-    RST_RELIC_FRAGMENT   = 900,
-    RST_CEREMONIAL_RELIC = 910,
-    RST_ANCIENT_TECH     = 920,
-    RST_INSCRIBED_STONE  = 930,
-    RST_RUIN_TABLET      = 940,
-    RST_BURIED_CACHE     = 950,
-
-    /*
-     * 1000+ : Exotic / rare biology
-     */
-    RST_BIOLUMINESCENT_BLOOM = 1000,
-    RST_RESONANT_SEEDPOD     = 1010,
-    RST_ADAPTIVE_PARASITE    = 1020,
-    RST_SYMBIOTIC_LARVA      = 1030,
-    RST_CANOPY_POLYP         = 1040,
-    RST_AQUATIC_MICROCOLONY  = 1050,
-    RST_RARE_EGG_CLUSTER     = 1060,
-    RST_UNUSUAL_TISSUE       = 1070,
-
-    MAX_RESOURCE_SUBTYPE
-} RESOURCE_SUBTYPE_TYPE;
-
-extern const flag_name resource_class_names[MAX_RESOURCE_CLASS];
-extern const flag_name resource_rarity_names[MAX_RESOURCE_RARITY];
-extern const flag_name resource_subtype_names[MAX_RESOURCE_SUBTYPE];
-
-#define RST_IS_BIOMASS(x)   ((x) > 0   && (x) < 100)
-#define RST_IS_MEDICINAL(x) ((x) >= 100 && (x) < 200)
-#define RST_IS_TOXIN(x)     ((x) >= 200 && (x) < 300)
-#define RST_IS_FOOD(x)      ((x) >= 300 && (x) < 400)
-#define RST_IS_FUNGAL(x)    ((x) >= 400 && (x) < 500)
-#define RST_IS_WATERBIO(x)  ((x) >= 500 && (x) < 600)
-#define RST_IS_MINERAL(x)   ((x) >= 600 && (x) < 700)
-#define RST_IS_ENERGY(x)    ((x) >= 700 && (x) < 800)
-#define RST_IS_SALVAGE(x)   ((x) >= 800 && (x) < 900)
-#define RST_IS_ARTIFACT(x)  ((x) >= 900 && (x) < 1000)
-#define RST_IS_EXOTIC(x)    ((x) >= 1000)
 
 /* Blaster settings - only saves on characters */
 #define BLASTER_NORMAL          0
@@ -3016,9 +2836,9 @@ typedef enum
   APPLY_SAVING_PARA, APPLY_SAVING_BREATH, APPLY_SAVING_SPELL, APPLY_CHA,
   APPLY_AFFECT, APPLY_RESISTANT, APPLY_IMMUNE, APPLY_SUSCEPTIBLE,
   APPLY_WEAPONSPELL, APPLY_LCK, APPLY_BACKSTAB, APPLY_PICK, APPLY_TRACK,
-  APPLY_STEAL, APPLY_SNEAK, APPLY_HIDE, APPLY_PALM, APPLY_DETRAP, APPLY_DODGE,
+  APPLY_STEAL, APPLY_SNEAK, APPLY_HIDE, _RESERVED_APPLY_38 = 38, APPLY_DETRAP = 39, APPLY_DODGE,
   APPLY_PEEK, APPLY_SCAN, APPLY_GOUGE, APPLY_SEARCH, APPLY_MOUNT, APPLY_DISARM,   APPLY_KICK, APPLY_PARRY, APPLY_BASH, APPLY_STUN, APPLY_PUNCH, APPLY_CLIMB,
-  APPLY_GRIP, APPLY_SCRIBE, APPLY_BREW, APPLY_WEARSPELL, APPLY_REMOVESPELL,
+  APPLY_GRIP, APPLY_SCRIBE, APPLY_BREW = 55, APPLY_WEARSPELL = 56, APPLY_REMOVESPELL,
   APPLY_EMOTION, APPLY_MENTALSTATE, APPLY_STRIPSN, APPLY_REMOVE, APPLY_DIG,
   APPLY_FULL, APPLY_THIRST, APPLY_DRUNK, APPLY_BLOOD, APPLY_SNIPE, MAX_APPLY_TYPE
 } apply_types;
@@ -3075,7 +2895,7 @@ typedef enum
 
 #define ROOM_CORUSCANT_SHUTTLE     199
 #define ROOM_SENATE_SHUTTLE      10197
-#define ROOM_CORUSCANT_TURBOCAR    226  
+#define ROOM_CORUSCANT_TURBOCAR    399901
 
 /*
  * Room flags.           Holy cow!  Talked about stripped away..
@@ -3152,18 +2972,17 @@ typedef enum
 #define EX_FLY			  BV06
 #define EX_CLIMB		  BV07
 #define EX_DIG			  BV08
-#define EX_RES1                   BV09	/* are these res[1-4] important? */
+/* BV09: retired EX_RES1 */
 #define EX_NOPASSDOOR		  BV10
 #define EX_HIDDEN		  BV11
 #define EX_PASSAGE		  BV12
 #define EX_PORTAL 		  BV13
-#define EX_RES2			  BV14
-#define EX_RES3			  BV15
+/* BV14-BV15: retired EX_RES2, EX_RES3 */
 #define EX_xCLIMB		  BV16
 #define EX_xENTER		  BV17
 #define EX_xLEAVE		  BV18
 #define EX_xAUTO		  BV19
-#define EX_RES4	  		  BV20
+/* BV20: retired EX_RES4 */
 #define EX_xSEARCHABLE		  BV21
 #define EX_BASHED                 BV22
 #define EX_BASHPROOF              BV23
@@ -3173,13 +2992,42 @@ typedef enum
 #define EX_WILDERNESS          BV27  /* Reserved exit flag bit; keep stable in persisted area data. */
 #define MAX_EXFLAG		  27
 
+enum ExitFlagBits
+{
+    EXFLAG_ISDOOR      = 0,
+    EXFLAG_CLOSED      = 1,
+    EXFLAG_LOCKED      = 2,
+    EXFLAG_SECRET      = 3,
+    EXFLAG_SWIM        = 4,
+    EXFLAG_PICKPROOF   = 5,
+    EXFLAG_FLY         = 6,
+    EXFLAG_CLIMB       = 7,
+    EXFLAG_DIG         = 8,
+    EXFLAG_NOPASSDOOR  = 10,
+    EXFLAG_HIDDEN      = 11,
+    EXFLAG_PASSAGE     = 12,
+    EXFLAG_PORTAL      = 13,
+    EXFLAG_xCLIMB      = 16,
+    EXFLAG_xENTER      = 17,
+    EXFLAG_xLEAVE      = 18,
+    EXFLAG_xAUTO       = 19,
+    EXFLAG_xSEARCHABLE = 21,
+    EXFLAG_BASHED      = 22,
+    EXFLAG_BASHPROOF   = 23,
+    EXFLAG_NOMOB       = 24,
+    EXFLAG_WINDOW      = 25,
+    EXFLAG_xLOOK       = 26,
+    EXFLAG_WILDERNESS  = 27,
+    EXFLAG_MAX         = 28
+};
+
 /*
  * Sector types.
  * Used in #ROOMS.
  */
 typedef enum
 {
-  SECT_INSIDE=0, SECT_CITY, SECT_SPACE, SECT_WORLDCITY, SECT_FIELD, SECT_INDUSTRIAL, 
+  SECT_INSIDE=0, SECT_CITY, _RESERVED_SECT_SPACE=2, SECT_WORLDCITY=3, SECT_FIELD, SECT_INDUSTRIAL, 
   SECT_FOREST, SECT_HILLS, SECT_MOUNTAIN, SECT_WATER_SWIM, SECT_WATER_NOSWIM, 
   SECT_OCEAN, SECT_UNDERWATER, SECT_AIR, SECT_DESERT, SECT_WASTELAND, SECT_DUNNO, 
   SECT_OCEANFLOOR, SECT_UNDERGROUND, SECT_FROZEN, SECT_SWAMP, SECT_JUNGLE, SECT_LAVA, 
@@ -3376,10 +3224,14 @@ typedef enum
 #define AREA_DELETED		   BV00
 #define AREA_LOADED                BV01
 
-/* Area flags - Narn Mar/96 */
-#define AFLAG_NOPKILL               BV00
-#define AFLAG_NOQUEST		    BV01
-#define AFLAG_CHANGED		    BV02
+/* Area flags - Narn Mar/96 (BitSet indices) */
+enum AreaFlags
+{
+    AFLAG_NOPKILL = 0,
+    AFLAG_NOQUEST = 1,
+    AFLAG_CHANGED = 2,
+    AFLAG_MAX     = 3
+};
 
 
 /*
@@ -3389,6 +3241,7 @@ typedef enum
 struct	mob_index_data
 {
     GameContext *   game = NULL;
+    AREA_DATA *     area = nullptr;
     MOB_INDEX_DATA *	next;
     MOB_INDEX_DATA *	next_sort;
     SPEC_FUN *		spec_fun;
@@ -3408,7 +3261,6 @@ struct	mob_index_data
     FLAG_SET	act;
     FLAG_SET    affected_by;
     sh_int		alignment;
-    sh_int		mobthac0;		/* Unused */
     sh_int		ac;
     sh_int		hitnodice;
     sh_int		hitsizedice;
@@ -3419,12 +3271,12 @@ struct	mob_index_data
     sh_int		numattacks;
     int			gold;
     int			exp;
-    int			xflags;
+    FLAG_SET		xflags;
     FLAG_SET	resistant;
     FLAG_SET	immune;
     FLAG_SET	susceptible;
-    int			attacks;
-    int			defenses;
+    FLAG_SET		attacks;
+    FLAG_SET		defenses;
     FLAG_SET	speaks;
     int	        speaking;
     sh_int		position;
@@ -3561,12 +3413,12 @@ struct	char_data
     FLAG_SET	affected_by;
     int			carry_weight;
     int			carry_number;
-    int			xflags;
+    FLAG_SET		xflags;
     FLAG_SET	resistant;
     FLAG_SET	immune;
     FLAG_SET	susceptible;
-    int			attacks;
-    int			defenses;
+    FLAG_SET		attacks;
+    FLAG_SET		defenses;
     FLAG_SET	speaks;
     int			speaking;
     sh_int		saving_poison_death;
@@ -3577,7 +3429,6 @@ struct	char_data
     sh_int		alignment;
     sh_int		barenumdie;
     sh_int		baresizedie;
-    sh_int		mobthac0;
     sh_int		hitroll;
     sh_int		damroll;
     sh_int		hitplus;
@@ -3621,7 +3472,6 @@ struct	char_data
     int                 backup_mob;     /* reinforcements */
     sh_int              was_stunned;
     char            *   mob_clan;    /* for spec_clan_guard.. set by postguard */
-    GUARD_DATA      *   guard_data;
     sh_int              main_ability;
     ROOM_INDEX_DATA *   buzzed_home;
     ROOM_INDEX_DATA *   buzzed_from_room;
@@ -3695,11 +3545,9 @@ struct	pc_data
     char *		helled_by;
     char *		bio;		/* Personal Bio */
     char *		authed_by;	/* what crazy imm authed this name ;) */
-    SKILLTYPE *		special_skills[5]; /* personalized skills/spells */
     char *		prompt;		/* User config prompts */
     char *		subprompt;	/* Substate prompt */
     sh_int		pagerlen;	/* For pager (NOT menus) */
-    bool		openedtourney;
     sh_int              addiction[10];
     sh_int              drug_level[10];
     FLAG_SET            wanted_flags;
@@ -3757,6 +3605,7 @@ struct	extra_descr_data
 struct	obj_index_data
 {
     GameContext *   game = NULL;
+    AREA_DATA *     area = nullptr;
     OBJ_INDEX_DATA *	next;
     OBJ_INDEX_DATA *	next_sort;
     EXTRA_DESCR_DATA *	first_extradesc; 
@@ -3781,7 +3630,6 @@ struct	obj_index_data
     FLAG_SET    objflags; 
     int			serial; 
     sh_int		layers; 
-    int			rent;			/* Unused */
 };
 
 
@@ -3846,7 +3694,7 @@ struct	exit_data
     char *		description;	/* Description of exit		*/
     int			vnum;		/* Vnum of room exit leads to	*/
     int			rvnum;		/* Vnum of room in opposite dir	*/
-    int			exit_info;	/* door states & other flags	*/
+    FLAG_SET		exit_info;	/* door states & other flags	*/
     int			key;		/* Key vnum			*/
     sh_int		vdir;		/* Physical "direction"		*/
     sh_int		distance;	/* how far to the next room	*/
@@ -3916,7 +3764,7 @@ struct	area_data
     AREA_DATA *    	prev_on_planet;
     char *		name;
     char *		filename;
-    int                 flags;
+    FLAG_SET            flags;
     sh_int              status;  /* h, 8/11 */
     sh_int		age;
     sh_int		nplayer;
@@ -3944,13 +3792,6 @@ struct	area_data
     int			illegal_pk;
     int			high_economy;
     int			low_economy;
-
-    /* Area cargo production/depletion and supply for trading
-       -Aran 
-    */
-    int         production[8];
-    int         depletion[8];
-    int         supply[8];
 };
 
 
@@ -4098,7 +3939,6 @@ struct	teleport_data
  */
 #define TYPE_UNDEFINED               -1
 #define TYPE_HIT                     1000  /* allows for 1000 skills/spells */
-#define TYPE_HERB		     2000  /* allows for 1000 attack types  */
 #define TYPE_PERSONAL		     3000  /* allows for 1000 herb types    */
 
 /*
@@ -4242,7 +4082,6 @@ extern sh_int   gsn_makearmor;
 extern sh_int   gsn_makeshield;
 extern sh_int   gsn_makecontainer;
 extern sh_int	gsn_makemedpac;
-extern sh_int   gsn_gemcutting;
 extern sh_int   gsn_lightsaber_crafting;
 extern sh_int   gsn_spice_refining;
 extern sh_int   gsn_fake_signal;
@@ -4280,10 +4119,6 @@ extern	sh_int	gsn_hijack;
 extern	sh_int	gsn_disarm;
 extern	sh_int	gsn_enhanced_damage;
 extern	sh_int	gsn_kick;
-extern	sh_int	gsn_bite;
-extern	sh_int	gsn_claw;
-extern	sh_int	gsn_sting;
-extern	sh_int	gsn_tail;
 extern	sh_int	gsn_parry;
 extern	sh_int	gsn_rescue;
 extern	sh_int	gsn_second_attack;
@@ -5036,7 +4871,7 @@ do								                                \
 #define IS_GOD(ch)		(get_trust((ch)) >= LEVEL_GOD)
 #define IS_HERO(ch)		(get_trust((ch)) >= LEVEL_HERO)
 #define IS_AFFECTED(ch, sn)	(BV_IS_SET((ch)->affected_by, (sn)))
-#define HAS_BODYPART(ch, part)	((ch)->xflags == 0 || IS_SET((ch)->xflags, (part)))
+#define HAS_BODYPART(ch, part)	(!(ch)->xflags.any() || BV_IS_SET((ch)->xflags, (part)))
 
 #define IS_GOOD(ch)		((ch)->alignment >= 350)
 #define IS_EVIL(ch)		((ch)->alignment <= -350)
@@ -5073,15 +4908,11 @@ do								                                \
 
 #define CAN_GO(ch, door)	(EXIT((ch),(door))			 \
 				&& (EXIT((ch),(door))->to_room != NULL)  \
-                          	&& !IS_SET(EXIT((ch), (door))->exit_info, EX_CLOSED))
+                          	&& !BV_IS_SET(EXIT((ch), (door))->exit_info, EXFLAG_CLOSED))
 
 #define IS_VALID_SN(sn)		( (sn) >=0 && (sn) < MAX_SKILL		     \
-				&& skill_table[(sn)]			     \
-				&& skill_table[(sn)]->name )
-
-#define IS_VALID_HERB(sn)	( (sn) >=0 && (sn) < MAX_HERB		     \
-				&& herb_table[(sn)]			     \
-				&& herb_table[(sn)]->name )
+				&& GameContext::current()->skill_table[(sn)] \
+				&& GameContext::current()->skill_table[(sn)]->name )
 
 #define SPELL_FLAG(skill, flag)	( IS_SET((skill)->flags, (flag)) )
 #define SPELL_DAMAGE(skill)	( ((skill)->flags     ) & 7 )
@@ -5097,21 +4928,21 @@ do								                                \
    Will need to add some || stuff for spells that need a special GSN. */
 
 #define IS_FIRE(dt)		( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_FIRE )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_FIRE )
 #define IS_COLD(dt)		( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_COLD )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_COLD )
 #define IS_ACID(dt)		( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_ACID )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_ACID )
 #define IS_ELECTRICITY(dt)	( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_ELECTRICITY )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_ELECTRICITY )
 #define IS_ENERGY(dt)		( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_ENERGY )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_ENERGY )
 
 #define IS_DRAIN(dt)		( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_DRAIN )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_DRAIN )
 
 #define IS_POISON(dt)		( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_POISON )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_POISON )
 
 
 
@@ -5175,21 +5006,6 @@ struct	social_type
     char *		others_auto;
 };
 
-// Johnson 6-20-2004: Begin
-struct tracker_data
-{
-	TRACKER_DATA * next;
-	TRACKER_DATA * prev;
-
-	SHIP_DATA * parent;				// The ship that this device has been installed to
-	bool		isInternal;			// Flag for if this device is installed on the inside or outside of the ship
-	int			complexity;			// Complexity of the device, how well it is made,hidden, etcetera
-	char *		owner;				// Who owns the device
-	char *		slot1;				// A slot to add another player to have access to the device
-	char *		slot2;				// A slot to add another player to have access to the device
-	int			duration_installed;	// How long the device has been on the ship
-}; // Johnson: 6-20-2004: End
-
 
 /*
  * Global constants.
@@ -5206,12 +5022,9 @@ extern	const	struct	wis_app_type	wis_app		[26];
 extern	const	struct	dex_app_type	dex_app		[26];
 extern	const	struct	con_app_type	con_app		[26];
 extern	const	struct	cha_app_type	cha_app		[26];
-extern  const	struct	lck_app_type	lck_app		[26];
-extern  const	struct	frc_app_type	frc_app		[26];
 
 extern	const	struct	race_type	race_table	[MAX_RACE];
 extern	const	struct	liq_type	liq_table	[LIQ_MAX];
-extern	char *	const			    attack_table	[13];
 extern	const char *  const	        	ability_name	[MAX_ABILITY];
 
 
@@ -5257,12 +5070,9 @@ extern bool bootup;
 extern	int	numobjsloaded;
 extern	int	nummobsloaded;
 extern	int	physicalobjects;
-extern	int	num_descriptors;
 //extern	struct	system_data		sysdata;
-extern	int	top_sn;
 extern	int	top_shop;
 extern	int	top_vroom;
-extern	int	top_herb;
 extern  long long high_galaxy_cash;
 extern  long long low_galaxy_cash;
 extern		CHAR_DATA	  *	cur_char;
@@ -5275,7 +5085,6 @@ extern		bool			cur_obj_extracted;
 extern		obj_ret			global_objcode;
 extern		time_t			current_time;
 extern		bool			fLogAll;
-extern          AUCTION_DATA      *     auction;
 
 extern		TIME_INFO_DATA		time_info;
 extern		WEATHER_DATA		weather_info;
@@ -5283,74 +5092,12 @@ extern		WEATHER_DATA		weather_info;
 using EquipmentSlots = std::array<std::array<OBJ_DATA *, MAX_LAYERS>, MAX_WEAR>;
 using ObjectNest = std::array<OBJ_DATA *, MAX_NEST>;
 
-inline constexpr size_t COMMAND_HASH_BUCKETS = 126;
-extern CMDTYPE *command_hash[COMMAND_HASH_BUCKETS];
-
 inline constexpr size_t command_hash_bucket(unsigned char initial)
 {
     return LOWER(initial) % COMMAND_HASH_BUCKETS;
 }
 
 static_assert(command_hash_bucket('A') == command_hash_bucket('a'));
-extern		SOCIALTYPE	  *	social_index	[27];
-
-extern		SKILLTYPE	  *	skill_table	[MAX_SKILL];
-extern		SKILLTYPE	  *	herb_table	[MAX_HERB];
-
-// Linked lists
-extern		HELP_DATA	  *	first_help;
-extern		HELP_DATA	  *	last_help;
-extern		SHOP_DATA	  *	first_shop;
-extern		SHOP_DATA	  *	last_shop;
-extern 		SPACE_DATA	  *	first_spaceobject;
-extern 		SPACE_DATA	  *	last_spaceobject;
-extern		BAN_DATA	  *	first_ban;
-extern		BAN_DATA	  *	last_ban;
-extern		CHAR_DATA	  *	first_char;
-extern		CHAR_DATA	  *	last_char;
-extern		DESCRIPTOR_DATA   *	first_descriptor;
-extern		DESCRIPTOR_DATA   *	last_descriptor;
-extern		BOARD_DATA	  *	first_board;
-extern		BOARD_DATA	  *	last_board;
-extern		OBJ_DATA	  *	first_object;
-extern		OBJ_DATA	  *	last_object;
-extern		CLAN_DATA	  *	first_clan;
-extern		CLAN_DATA	  *	last_clan;
-extern		MEMBER_LIST	  *	first_member_list;
-extern		MEMBER_LIST	  *	last_member_list;
-extern		GUARD_DATA	  *	first_guard;
-extern		GUARD_DATA	  *	last_guard;
-extern          SHIP_DATA         *     first_ship;
-extern          SHIP_DATA         *     last_ship;
-extern          SPACE_DATA        *     first_spaceobject;
-extern          SPACE_DATA        *     last_spaceobject;
-extern          PLANET_DATA       *     first_planet;
-extern          PLANET_DATA       *     last_planet;
-extern          SENATE_DATA       *     first_senator;
-extern          SENATE_DATA       *     last_senator;
-extern          BOUNTY_DATA       *     first_bounty;
-extern          BOUNTY_DATA       *     last_bounty;
-extern          BOUNTY_DATA       *     first_disintigration;
-extern          BOUNTY_DATA       *     last_disintigration;
-extern		AREA_DATA	  *	first_area;
-extern		AREA_DATA	  *	last_area;
-extern		AREA_DATA	  *	first_build;
-extern		AREA_DATA	  *	last_build;
-extern		AREA_DATA	  *	first_asort;
-extern		AREA_DATA	  *	last_asort;
-extern		AREA_DATA	  *	first_bsort;
-extern		AREA_DATA	  *	last_bsort;
-extern		TELEPORT_DATA	  *	first_teleport;
-extern		TELEPORT_DATA	  *	last_teleport;
-extern		OBJ_DATA	  *	extracted_obj_queue;
-extern		EXTRACT_CHAR_DATA *	extracted_char_queue;
-extern		CHAR_DATA	  *	quitting_char;
-extern		CHAR_DATA	  *	loading_char;
-extern		CHAR_DATA	  *	saving_char;
-extern		OBJ_DATA	  *	all_obj;
-
-extern		struct act_prog_data *	mob_act_list;
-extern		struct act_prog_data *	room_act_list;
 
 // Log globals
 extern		char			bug_buf		[];
@@ -5370,6 +5117,15 @@ DECLARE_DO_FUN( do_oedit );
 DECLARE_DO_FUN( do_olc );
 DECLARE_DO_FUN( do_olcset );
 DECLARE_DO_FUN( do_olcshow );
+DECLARE_DO_FUN( do_aedit );
+DECLARE_DO_FUN( do_rsedit );
+DECLARE_DO_FUN( do_progedit );
+DECLARE_DO_FUN( do_pedit );
+DECLARE_DO_FUN( do_shedit );
+DECLARE_DO_FUN( do_cledit );
+DECLARE_DO_FUN( do_skedit );
+DECLARE_DO_FUN( do_cmdedit );
+DECLARE_DO_FUN( do_hlpedit );
 DECLARE_DO_FUN( do_mccpstat );
 DECLARE_DO_FUN( do_repair_module );
 DECLARE_DO_FUN( do_maketemplateship);
@@ -5574,6 +5330,7 @@ DECLARE_DO_FUN( do_shiptrack    );
 DECLARE_DO_FUN(	do_clantalk	);
 DECLARE_DO_FUN(	do_allclantalk	);
 DECLARE_DO_FUN(	do_climb	);
+DECLARE_DO_FUN(	do_cloak	);
 DECLARE_DO_FUN(	do_close	);
 DECLARE_DO_FUN(	do_cmdtable	);
 DECLARE_DO_FUN( do_collectgold  );
@@ -5678,7 +5435,6 @@ DECLARE_DO_FUN(	do_look		);
 DECLARE_DO_FUN( do_lookmap );
 DECLARE_DO_FUN(	do_low_purge	);
 DECLARE_DO_FUN( do_mailroom	);
-DECLARE_DO_FUN(	do_make		);
 DECLARE_DO_FUN(	do_makeboard	);
 DECLARE_DO_FUN(	do_makeclan	);
 DECLARE_DO_FUN( do_makeship     );
@@ -5770,7 +5526,6 @@ DECLARE_DO_FUN( do_retran       );
 DECLARE_DO_FUN(	do_return	);
 DECLARE_DO_FUN(	do_revert	);
 DECLARE_DO_FUN(	do_rgrub 	);
-DECLARE_DO_FUN( do_rip		);
 DECLARE_DO_FUN( do_rlist	);
 DECLARE_DO_FUN( do_rreset	);
 DECLARE_DO_FUN(	do_rset		);
@@ -5808,7 +5563,6 @@ DECLARE_DO_FUN(	do_slay		);
 DECLARE_DO_FUN(	do_sleep	);
 DECLARE_DO_FUN( do_slist        );
 DECLARE_DO_FUN(	do_slookup	);
-DECLARE_DO_FUN(	do_smoke	);
 DECLARE_DO_FUN(	do_sneak	);
 DECLARE_DO_FUN(	do_snoop	);
 DECLARE_DO_FUN(	do_sober	);
@@ -5823,7 +5577,6 @@ DECLARE_DO_FUN(	do_stand	);
 DECLARE_DO_FUN(	do_steal	);
 DECLARE_DO_FUN(	do_stun		);
 DECLARE_DO_FUN(	do_switch	);
-DECLARE_DO_FUN(	do_tamp		);
 DECLARE_DO_FUN(	do_tell		);
 DECLARE_DO_FUN(	do_time		);
 DECLARE_DO_FUN(	do_timecmd	);
@@ -5909,50 +5662,29 @@ DECLARE_DO_FUN( do_mpcourier	);
  */
 DECLARE_SPELL_FUN(	spell_null		);
 DECLARE_SPELL_FUN(	spell_notfound		);
-DECLARE_SPELL_FUN(	spell_acid_blast	);
-DECLARE_SPELL_FUN(	spell_animate_dead	);
 DECLARE_SPELL_FUN(	spell_blindness		);
-DECLARE_SPELL_FUN(	spell_burning_hands	);
-DECLARE_SPELL_FUN(	spell_call_lightning	);
-DECLARE_SPELL_FUN(	spell_cause_critical	);
 DECLARE_SPELL_FUN(	spell_cause_critical_no_fighting);
 DECLARE_SPELL_FUN(	spell_cause_light	);
 DECLARE_SPELL_FUN(	spell_cause_serious	);
-DECLARE_SPELL_FUN(	spell_change_sex	);
 DECLARE_SPELL_FUN(	spell_charm_person	);
-DECLARE_SPELL_FUN(	spell_chill_touch	);
-DECLARE_SPELL_FUN(	spell_colour_spray	);
-DECLARE_SPELL_FUN(	spell_control_weather	);
-DECLARE_SPELL_FUN(	spell_create_food	);
-DECLARE_SPELL_FUN(	spell_create_water	);
 DECLARE_SPELL_FUN(	spell_cure_blindness	);
 DECLARE_SPELL_FUN(	spell_cure_poison	);
-DECLARE_SPELL_FUN(	spell_curse		);
 DECLARE_SPELL_FUN(	spell_detect_poison	);
 DECLARE_SPELL_FUN(	spell_dispel_evil	);
 DECLARE_SPELL_FUN(	spell_dispel_magic	);
 DECLARE_SPELL_FUN(      spell_dream             );
 DECLARE_SPELL_FUN(	spell_earthquake	);
-DECLARE_SPELL_FUN(	spell_enchant_weapon	);
 DECLARE_SPELL_FUN(	spell_energy_drain	);
-DECLARE_SPELL_FUN(	spell_faerie_fire	);
-DECLARE_SPELL_FUN(	spell_faerie_fog	);
 DECLARE_SPELL_FUN(	spell_farsight		);
 DECLARE_SPELL_FUN(	spell_fireball		);
 DECLARE_SPELL_FUN(	spell_flamestrike	);
-DECLARE_SPELL_FUN(      spell_knock             );
 DECLARE_SPELL_FUN(	spell_harm		);
 DECLARE_SPELL_FUN(	spell_identify		);
 DECLARE_SPELL_FUN(	spell_invis		);
 DECLARE_SPELL_FUN(	spell_know_alignment	);
 DECLARE_SPELL_FUN(	spell_lightning_bolt	);
-DECLARE_SPELL_FUN(	spell_locate_object	);
-DECLARE_SPELL_FUN(	spell_magic_missile	);
-DECLARE_SPELL_FUN(	spell_pass_door		);
 DECLARE_SPELL_FUN(	spell_poison		);
-DECLARE_SPELL_FUN(	spell_polymorph		);
 DECLARE_SPELL_FUN(	spell_possess		);
-DECLARE_SPELL_FUN(	spell_recharge		);
 DECLARE_SPELL_FUN(	spell_remove_invis	);
 DECLARE_SPELL_FUN(	spell_remove_trap	);
 DECLARE_SPELL_FUN(	spell_shocking_grasp	);
@@ -5960,33 +5692,10 @@ DECLARE_SPELL_FUN(	spell_sleep		);
 DECLARE_SPELL_FUN(	spell_smaug		);
 DECLARE_SPELL_FUN(	spell_ventriloquate	);
 DECLARE_SPELL_FUN(	spell_weaken		);
-DECLARE_SPELL_FUN(	spell_word_of_recall	);
-DECLARE_SPELL_FUN(	spell_acid_breath	);
-DECLARE_SPELL_FUN(	spell_fire_breath	);
-DECLARE_SPELL_FUN(	spell_frost_breath	);
-DECLARE_SPELL_FUN(	spell_gas_breath	);
-DECLARE_SPELL_FUN(	spell_lightning_breath	);
-DECLARE_SPELL_FUN(	spell_spiral_blast	);
 DECLARE_SPELL_FUN(	spell_scorching_surge	);
 
-DECLARE_SPELL_FUN(      spell_ethereal_fist                 );
-DECLARE_SPELL_FUN(      spell_spectral_furor                );
 DECLARE_SPELL_FUN(      spell_hand_of_chaos                 );
-DECLARE_SPELL_FUN(      spell_disruption                    );
-DECLARE_SPELL_FUN(      spell_sonic_resonance               );
-DECLARE_SPELL_FUN(      spell_mind_wrack                    );
-DECLARE_SPELL_FUN(      spell_mind_wrench                   );
-DECLARE_SPELL_FUN(      spell_revive                        );
-DECLARE_SPELL_FUN(      spell_sulfurous_spray               );
-DECLARE_SPELL_FUN(      spell_caustic_fount                 );
-DECLARE_SPELL_FUN(      spell_acetum_primus                 );
-DECLARE_SPELL_FUN(      spell_galvanic_whip                 );
-DECLARE_SPELL_FUN(      spell_magnetic_thrust               );
-DECLARE_SPELL_FUN(      spell_quantum_spike                 );
-DECLARE_SPELL_FUN(      spell_black_hand                    );
-DECLARE_SPELL_FUN(      spell_black_fist                    );
 DECLARE_SPELL_FUN(      spell_black_lightning               );
-DECLARE_SPELL_FUN(      spell_midas_touch                   );
 
 
 /*
@@ -6080,7 +5789,6 @@ char *	crypt		args( ( const char *key, const char *salt ) );
 #define SYSTEM_DIR	"../system/"	/* Main system files		*/
 #define PROG_DIR	"../mudprogs/"	/* MUDProg files		*/
 #define CORPSE_DIR	"../corpses/"	/* Corpses			*/
-#define SHIP_DIR	"../space/"	/* Player files			*/
 #define BACKUPSHIP_DIR	"../space/backup/"    /* Backup Player files		*/
 #define HELP_FILE       "../system/help.txt" // Attempted help file calls
 #define NULL_FILE	"/dev/null"	/* To reserve one stream	*/
@@ -6101,8 +5809,6 @@ char *	crypt		args( ( const char *key, const char *salt ) );
 #define BOARD_FILE	"boards.txt"		/* For bulletin boards	 */
 #define SHUTDOWN_FILE	"shutdown.txt"		/* For 'shutdown'	 */
 
-#define RIPSCREEN_FILE	SYSTEM_DIR "mudrip.rip"
-#define RIPTITLE_FILE	SYSTEM_DIR "mudtitle.rip"
 #define ANSITITLE_FILE	SYSTEM_DIR "mudtitle.ans"
 #define ASCTITLE_FILE	SYSTEM_DIR "mudtitle.asc"
 #define BOOTLOG_FILE	SYSTEM_DIR "boot.txt"	  /* Boot up error file	 */
@@ -6114,7 +5820,6 @@ char *	crypt		args( ( const char *key, const char *salt ) );
 #define WHO_FILE	SYSTEM_DIR "WHO"	  /* Who output file	 */
 #define WEBWHO_FILE	SYSTEM_DIR "WEBWHO"	  /* WWW Who output file */
 #define SKILL_FILE	SYSTEM_DIR "skills.dat"   /* Skill table	 */
-#define HERB_FILE	SYSTEM_DIR "herbs.dat"	  /* Herb table		 */
 #define SOCIAL_FILE	SYSTEM_DIR "socials.dat"  /* Socials		 */
 #define COMMAND_FILE	SYSTEM_DIR "commands.dat" /* Commands		 */
 #define USAGE_FILE	SYSTEM_DIR "usage.txt"    /* How many people are on 
@@ -6137,8 +5842,6 @@ char *	crypt		args( ( const char *key, const char *salt ) );
 #define RD	RESET_DATA
 #define ED	EXIT_DATA
 #define	ST	SOCIALTYPE
-#define	CO	COUNCIL_DATA
-#define DE	DEITY_DATA
 #define SK	SKILLTYPE
 #define SH      SHIP_DATA
 
@@ -6155,7 +5858,6 @@ bool is_valid_lang(size_t lang);
 FLAG_SET make_all_languages(void);
 int     closed          args( ( int d ) );
 int readd               args( ( int handle, char *buffer, int length ) );
-bool	write_to_descriptor_depreciated	args( ( int desc, char *txt, int length ) );
 std::string lang_string(CHAR_DATA *ch,  CHAR_DATA *vch);
 void    sound_to_room( ROOM_INDEX_DATA *room , const std::string&argument );
 bool	circle_follow	args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
@@ -6163,8 +5865,6 @@ void	add_follower	args( ( CHAR_DATA *ch, CHAR_DATA *master ) );
 void	stop_follower	args( ( CHAR_DATA *ch ) );
 void	die_follower	args( ( CHAR_DATA *ch ) );
 bool	is_same_group	args( ( CHAR_DATA *ach, CHAR_DATA *bch ) );
-void	send_rip_screen args( ( CHAR_DATA *ch ) );
-void	send_rip_title	args( ( CHAR_DATA *ch ) );
 void	send_ansi_title args( ( CHAR_DATA *ch ) );
 void	send_ascii_title args( ( CHAR_DATA *ch ) );
 void	to_channel	args( ( const std::string& argument, int channel,
@@ -6227,7 +5927,11 @@ void	free_note	args( ( NOTE_DATA *pnote ) );
 
 /* build.c */
 const char *flag_bit_name(size_t bit, const flag_name *table);
+int	get_exflag	args( ( const std::string& flag ) );
+int	get_areaflag	args( ( const std::string& flag ) );
+int	get_partflag	args( ( const std::string& flag ) );
 size_t get_attackflag( const std::string& flag );
+int	get_defenseflag	args( ( const std::string& flag ) );
 char *flag_string(const FLAG_SET &bv, const char * const flagarray[], size_t max_flags);
 char *	flag_string	args( ( int bitvector, const char * const flagarray[] ) );
 int	get_mpflag	args( ( const std::string& flag ) );
@@ -6258,7 +5962,7 @@ BOUNTY_DATA  * get_disintigration   args( ( char *target ) );
 void        load_bounties   args( ( GameContext *game ) );
 void        save_bounties   args( ( GameContext *game ) );
 void        save_disintigrations   args( ( GameContext *game ) );
-void        remove_disintigration   args( ( BOUNTY_DATA *bounty ) );
+bool        remove_disintigration   args( ( BOUNTY_DATA *bounty ) );
 void	    claim_disintigration    args( ( CHAR_DATA *ch , CHAR_DATA *victim ) );
 bool        is_disintigration args( ( CHAR_DATA *victim ) );
 
@@ -6467,11 +6171,12 @@ OID *	make_object	args( ( GameContext *game, int vnum, int cvnum, const std::str
 MID *	make_mobile	args( ( GameContext *game, int vnum, int cvnum, const std::string& name ) );
 ED  *	make_exit	args( ( ROOM_INDEX_DATA *pRoomIndex, ROOM_INDEX_DATA *to_room, sh_int door ) );
 void	add_help	args( ( HELP_DATA *pHelp ) );
+HELP_DATA * get_help	args( ( CHAR_DATA *ch, const std::string& argument_in ) );
+char *	help_fix	args( ( char *text ) );
 void	fix_area_exits	args( ( AREA_DATA *tarea ) );
 void	load_area_file	args( ( GameContext *game, AREA_DATA *tarea, const std::string& filename ) );
 void	randomize_exits	args( ( ROOM_INDEX_DATA *room, sh_int maxdir ) );
 void	make_wizlist	args( ( GameContext *game ) );
-void	tail_chain	args( ( GameContext *game ) );
 bool    delete_room     args( ( ROOM_INDEX_DATA *room ) );
 bool    delete_obj      args( ( OBJ_INDEX_DATA *obj ) );
 bool    delete_mob      args( ( MOB_INDEX_DATA *mob ) );
@@ -6538,7 +6243,6 @@ void	free_fight	args( ( CHAR_DATA *ch ) );
 CD *	who_fighting	args( ( CHAR_DATA *ch ) );
 void	check_killer	args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
 void	check_attacker	args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
-void	death_cry	args( ( CHAR_DATA *ch ) );
 void	stop_hunting	args( ( CHAR_DATA *ch ) );
 void	stop_hating	args( ( CHAR_DATA *ch ) );
 void	stop_fearing	args( ( CHAR_DATA *ch ) );
@@ -6572,6 +6276,7 @@ void sith_penalty args( ( CHAR_DATA *ch ) );
 
 /* mud_comm.c */
 char *	mprog_type_to_name	args( ( uint32_t type ) );
+int	mprog_name_to_type	args( ( char *name ) );
 
 /* mud_prog.c */
 
@@ -6605,11 +6310,11 @@ void	release_supermob	args( ( GameContext *game ) );
 
 /* player.c */
 void set_title(CHAR_DATA *ch, const std::string& title);
+char *  get_race 	args( (CHAR_DATA *ch) );
 
 /* skills.c */
 bool	check_skill		args( ( CHAR_DATA *ch, const std::string& command, const std::string& argument ) );
 void	learn_from_success	args( ( CHAR_DATA *ch, int sn ) );
-void	learn_from_failure	args( ( CHAR_DATA *ch, int sn ) );
 bool	check_parry		args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
 bool	check_dodge		args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
 bool 	check_grip		args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
@@ -6702,7 +6407,6 @@ ch_ret	check_room_for_traps args( ( CHAR_DATA *ch, int flag ) );
 bool	is_trapped	args( ( OBJ_DATA *obj ) );
 OD *	get_trap	args( ( OBJ_DATA *obj ) );
 ch_ret	spring_trap     args( ( CHAR_DATA *ch, OBJ_DATA *obj ) );
-void	name_stamp_stats args( ( CHAR_DATA *ch ) );
 void	fix_char	args( ( CHAR_DATA *ch ) );
 void	showaffect	args( ( CHAR_DATA *ch, AFFECT_DATA *paf ) );
 void	set_cur_obj	args( ( OBJ_DATA *obj ) );
@@ -6766,15 +6470,12 @@ void	update_userec	args( ( struct timeval *time_used,
 				struct timerset *userec ) );
 
 /* magic.c */
-bool	process_spell_components args( ( CHAR_DATA *ch, int sn ) );
 int	ch_slookup	args( ( CHAR_DATA *ch, const std::string& name ) );
 int	find_spell	args( ( CHAR_DATA *ch, const std::string& name, bool know ) );
 int	find_skill	args( ( CHAR_DATA *ch, const std::string& name, bool know ) );
 int	find_weapon	args( ( CHAR_DATA *ch, const std::string& name, bool know ) );
 int	find_tongue	args( ( CHAR_DATA *ch, const std::string& name, bool know ) );
 int	skill_lookup	args( ( const std::string& name ) );
-int	herb_lookup	args( ( const std::string& name ) );
-int	personal_lookup	args( ( CHAR_DATA *ch, const std::string& name ) );
 int	slot_lookup	args( ( int slot ) );
 int	bsearch_skill	args( ( const std::string& name, int first, int top ) );
 int	bsearch_skill_exact args( ( const std::string& name, int first, int top ) );
@@ -6787,13 +6488,10 @@ ch_ret	obj_cast_spell	args( ( int sn, int level, CHAR_DATA *ch, CHAR_DATA *victi
 int	dice_parse	args( (CHAR_DATA *ch, int level, char *exp) );
 SK *	get_skilltype	args( ( int sn ) );
 
-/* request.c */
-
 /* save.c */
 /* object saving defines for fread/write_obj. -- Altrag */
 #define OS_CARRY	0
 #define OS_CORPSE	1
-void call_to_stop(); // Debugging function that does nothing but can be tracked in gbd and called in specific conditions.
 void fread_bitset_compat(FILE *fp, FLAG_SET &bv);
 void    fwrite_bitset(FILE *fp, const char *name, const FLAG_SET &bv);
 void    fread_bitset(FILE *fp, FLAG_SET &bv);
@@ -6803,8 +6501,6 @@ bool save_clone( CHAR_DATA *ch, const ROOM_INDEX_DATA *room );
 bool	load_char_obj( DESCRIPTOR_DATA *d, const std::string& name, bool preload, long *password_offset = nullptr );
 bool 	load_char_obj_v2( DESCRIPTOR_DATA *d, const std::string& name, bool preload, int undead, long *password_offset = nullptr );
 bool    replace_player_password( const CHAR_DATA *ch, long offset, const char *digest );
-void	set_alarm	args( ( long seconds ) );
-void	requip_char	args( ( CHAR_DATA *ch ) );
 void fwrite_obj(CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest, sh_int os_type,
                 const EquipmentSlots *equipment = nullptr);
 void fread_obj(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_int os_type, ObjectNest &nest);
@@ -6834,8 +6530,6 @@ void	load_commands	args( ( GameContext *game ) );
 void	save_commands	args( ( GameContext *game ) );
 SPELL_FUN *spell_function args( ( const std::string& name ) );
 DO_FUN *skill_function  args( ( const std::string& name ) );
-void	load_herb_table	args( ( GameContext *game ) );
-void	save_herb_table	args( ( GameContext *game ) );
 
 /* track.c */
 void	found_prey	args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
@@ -6847,9 +6541,6 @@ void	gain_exp	args( ( CHAR_DATA *ch, int gain , int ability) );
 void	gain_condition	args( ( CHAR_DATA *ch, int iCond, int value ) );
 void	update_handler	args( ( GameContext *game ) );
 void	reboot_check	args( ( GameContext *game, time_t reset ) );
-#if 0
-void    reboot_check    args( ( char *arg ) );
-#endif
 void    auction_update  args( ( GameContext *game ) );
 void	remove_portal	args( ( OBJ_DATA *portal ) );
 int max_level( CHAR_DATA *ch, int ability);
@@ -6871,9 +6562,6 @@ bool in_hash_table  args( ( const char *str ) );
 /* krearena.c */
 void remove_from_arena(CHAR_DATA *ch);
 
-
-/* newscore.c */
-char *  get_race 	args( (CHAR_DATA *ch) );
 
 /* badname functions */
 bool	check_bad_name		args( ( const std::string& name ) );
@@ -6927,7 +6615,6 @@ void olc_invalidate_target(void *target, const char *reason = nullptr);
 void invalidate_mprog_editors(MPROG_DATA *mprg);
 
 #undef	SK
-#undef	CO
 #undef	ST
 #undef	CD
 #undef	MID
@@ -7072,18 +6759,6 @@ struct  map_data	/* contains per-room data */
 };
 
 
-struct  map_index_data
-{
-  MAP_INDEX_DATA  *next;
-  int 		  vnum;  		  /* vnum of the map */
-  int             map_of_vnums[49][81];   /* room vnums aranged as a map */
-};
-
-
-MAP_INDEX_DATA *get_map_index(int vnum);
-void            init_maps();
-
-
 /*
  * mudprograms stuff
  */
@@ -7101,7 +6776,6 @@ bool oprog_use_trigger( CHAR_DATA *ch, OBJ_DATA *obj,
 char *oprog_type_to_name( int type );
 void oprog_greet_trigger( CHAR_DATA *ch );
 void oprog_speech_trigger( const std::string& txt, CHAR_DATA *ch );
-void oprog_random_trigger( OBJ_DATA *obj );
 void oprog_random_trigger( OBJ_DATA *obj );
 void oprog_remove_trigger( CHAR_DATA *ch, OBJ_DATA *obj );
 void oprog_sac_trigger( CHAR_DATA *ch, OBJ_DATA *obj );
@@ -7147,8 +6821,7 @@ void oprog_push_trigger( CHAR_DATA *ch, OBJ_DATA *obj );
 #define DROP_PROG	   BV20
 #define DAMAGE_PROG	   BV21  
 #define REPAIR_PROG	   BV22
-#define RANDIW_PROG	   BV23  
-#define SPEECHIW_PROG	   BV24  
+/* BV23-BV24: retired RANDIW_PROG, SPEECHIW_PROG */
 #define PULL_PROG	   BV25  
 #define PUSH_PROG	   BV26  
 #define SLEEP_PROG         BV27  

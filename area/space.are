@@ -79,7 +79,7 @@ An imperial customs officer is here checking for illegal weapons.
 This is an older officer dressed in a dull black uniform. As each
 person passes by he looks them over and briefly scans them.
 ~
-1073741827 0 -500 Z
+3 0 -500 Z
 30 0 25 0d0+0 4d4+0
 86 0
 8 8 0
@@ -179,7 +179,7 @@ The imperial flight instructer is dressed in a navy blue uniform. It
 is decorated with his rank insignia and several medals. He would be
 an excellent teacher for pilots. 
 ~
-1073742851 0 -500 Z
+1027 0 -500 Z
 100 0 -150 20d10+1000 10d4+2
 100 0
 8 8 0
@@ -263,7 +263,7 @@ The training officer is dressed in a light beigh uniform. He is an
 older man who has probably seen years of service. Rumor has it he
 fought in the battle of Hoth. 
 ~
-1073743363 0 0 Z
+1539 0 0 Z
 100 0 -150 20d10+1000 10d4+2
 0 0
 8 8 1
@@ -421,7 +421,7 @@ The Quarren are more commonly know as squidheads throughout the galaxy
 due to the shape of their heads. The come from the ocean world of Mon
 Calamari.
 ~
-1090519041 0 0 Z
+16777217 0 0 Z
 8 0 88 0d0+0 1d4+0
 0 0
 8 8 1
@@ -3339,6 +3339,26 @@ D3
 ~
 ~
 0 -1 32017
+D5
+A planetary shuttle ramp descends toward Coruscant's Manarai Spaceport.
+~
+~
+0 -1 301
+D6
+A boarding gantry connects to the Star Destroyer Dark Hand's main hangar.
+~
+~
+0 -1 600
+D7
+A docking tube links to the Mon Calamari cruiser Home One (MC90).
+~
+~
+0 -1 6700
+D8
+A long-range transport shuttle stands ready for Dagobah's landing zone.
+~
+~
+0 -1 8201
 S
 #32016
 Coruscant Shipyard: Docking Platform Delta-N~
@@ -4078,6 +4098,11 @@ openings allow spacecraft to leave the shipyard into the surrounding
 starsystem.
 ~
 0 536870928 1
+D0
+A heavy imperial docking gantry extends north into the Dark Hand's hangar.
+~
+~
+0 -1 600
 D2
 ~
 ~
@@ -5112,7 +5137,7 @@ other posted information. There are a couple desks situated on one
 side of the foyer. One of them has recruiting information available
 for those wishing to join the ranks of the galactic Empire. 
 ~
-0 536870912 1
+0 671088640 1
 D0
 ~
 door~
@@ -9149,7 +9174,7 @@ Tatooine Defense Grid~
 The grid is tatooine's main defense against invasion.  It's two turrets and
 several missile launchers make it a good match for many capitol ships
 ~
-0 1610612736 1
+0 536870912 1
 D0
 ~
 gate~
@@ -9168,7 +9193,7 @@ East Turret~
 The power you feel as you hold the controls of this quad-laser turret flows
 over you. 
 ~
-0 1610612736 1
+0 536870912 1
 D3
 ~
 ~
@@ -9179,7 +9204,7 @@ West Turret~
 The power you feel as you hold the controls of this quad-laser turret flows
 over you. 
 ~
-0 1610612736 1
+0 536870912 1
 D1
 ~
 ~
@@ -9191,7 +9216,7 @@ This bay is where the defense grid puts any contenders it can get a tractor
 beam on to.  With no exit but a detension cell, they are stuck here until
 someone comes to free them.
 ~
-0 1619001344 1
+0 545259520 1
 D2
 ~
 ~
@@ -9200,7 +9225,7 @@ S
 #32425
 Dont Blinking Fly This! Its The Blinking Cassia!!!~
 ~
-0 1073741828 1
+0 4 1
 S
 #32426
 Entrance to the Cassia~
@@ -9319,7 +9344,7 @@ You stand in a dark room that is very cold and damp. to have been put here
 you must have dont something wrong. You are starting to wish you had done
 what you were told. 
 ~
-0 1073741828 1
+0 4 1
 > rand_prog 100~
 mpecho The bouncers show mercy on you, and let you out.
 mptransfer $n 32426
@@ -9329,12 +9354,12 @@ S
 #32434
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32435
 DONT LAUNCH THIS SHIP!! ITS THE BLINKING SERIN SIEGO!!!~
 ~
-0 1073741828 1
+0 4 1
 S
 #32436
 Siego Entrance~
@@ -9396,122 +9421,122 @@ S
 #32440
 DONT LAUNCH THIS SHIP! ITS THE BLINKING EDENA~
 ~
-0 1073741828 1
+0 4 1
 S
 #32441
 Serin Edena's entrance~
 ~
-0 1073741828 1
+0 4 1
 S
 #32442
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32443
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32444
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32445
 DONT LAUNCH THIS BLINKING SHIP!! ITS THE BLOODY OMASA~
 ~
-0 1073741828 1
+0 4 1
 S
 #32446
 Serin Amose's Entrance~
 ~
-0 1073741828 1
+0 4 1
 S
 #32447
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32448
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32449
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32450
 DONT LAUNCH THIS SHIP!! ITS THE BLINKING ODANI!!!~
 ~
-0 1073741828 1
+0 4 1
 S
 #32451
 DONT DO ANYTHING WITH THIS ROOM! ITS USED BY MOBSHIPS!~
 ~
-0 1073741828 1
+0 4 1
 S
 #32452
 Serin Odani's entrance~
 ~
-0 1073741828 1
+0 4 1
 S
 #32454
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32455
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32456
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32458
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32459
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32460
 Z-100 TZ32460~
 ~
-0 1073741828 1
+0 4 1
 S
 #32461
 Z-100 TZ32461~
 ~
-0 1610612740 1
+0 536870916 1
 S
 #32462
 Z-100 TZ32462~
 ~
-0 1610612740 1
+0 536870916 1
 S
 #32463
 Z-100 TZ32463~
 ~
-0 1073741828 1
+0 4 1
 S
 #32464
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32465
 AS32465 - Trainer~
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -9524,7 +9549,7 @@ S
 #32466
 Co-pilot's Seat~
 ~
-0 1073741824 1
+0 0 1
 D3
 ~
 ~
@@ -9537,7 +9562,7 @@ S
 #32467
 Turret~
 ~
-0 1073741824 1
+0 0 1
 D6
 ~
 ~
@@ -9550,7 +9575,7 @@ S
 #32468
 AS32468 : Trainer~
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -9563,7 +9588,7 @@ S
 #32469
 Co-pilot's Seat~
 ~
-0 1073741824 1
+0 0 1
 D3
 ~
 ~
@@ -9576,7 +9601,7 @@ S
 #32470
 Turret~
 ~
-0 1073741824 1
+0 0 1
 D6
 ~
 ~
@@ -9589,112 +9614,112 @@ S
 #32471
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32472
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32473
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32474
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32475
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32476
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32477
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32478
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32479
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32480
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32481
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32482
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32483
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32484
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32485
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32486
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32487
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32488
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32489
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32490
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #32497
 Imperial Defense Platform, Honoghr. COckpit~
 ~
-0 1073741828 1
+0 4 1
 S
 #32498
 A defense platform turret~
 ~
-0 1073741824 1
+0 0 1
 D2
 ~
 ~
@@ -9770,7 +9795,6 @@ M 1 32112 10 32023
 E 1 53 1 16
 M 1 32036 1 32035
 E 1 53 1 16
-* Duplicate wield reset: E 1 53 1 16
 M 1 32037 2 32037
 M 1 32037 2 32037
 E 1 53 1 16

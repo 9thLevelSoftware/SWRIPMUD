@@ -14,15 +14,20 @@ from tests.e2e.static_scanners import strip_comments
 from tests.e2e.telnet_client import (
     DEFAULT_PROMPT_RE,
     DONT,
+    IAC,
+    SB,
+    SE,
     TELOPT_COMPRESS2,
     TELOPT_GMCP,
     TELOPT_LINEMODE,
+    TELOPT_NAWS,
+    TELOPT_TTYPE,
     WILL,
     GmcpEvent,
     TelnetClient,
     strip_ansi,
 )
-from tests.e2e.wsl_env import SwripProcess, sha256_hash
+from tests.e2e.wsl_env import SwripProcess, seed_des_legacy_fixture, seed_immortal_fixture, sha256_hash
 
 IMM_NAME = "Immtest"
 IMM_PASS = "E2eImmPass1"
@@ -321,6 +326,75 @@ def test_t2_f01_01(ctx: E2EContext) -> None:
 
 
 @test_case(
+    "T2-F01-02",
+    2,
+    "F01",
+    "Abrupt RST disconnect on half-auth, MOTD, and active pager descriptors leaks 0 bytes",
+    requires_server=True,
+    fresh_server=True,
+)
+def test_t2_f01_02(ctx: E2EContext) -> None:
+    proc = ctx.start_fresh_server("f01_rst_teardown", ready_timeout=15.0)
+    clients: list[TelnetClient] = []
+    probe: TelnetClient | None = None
+    try:
+        # Seed 4 distinct accounts (level 105 exempts check_multi while keeping distinct names in check_playing)
+        for acct in ("Rstha", "Rsthb", "Rstma", "Rstmb"):
+            seed_immortal_fixture(proc.work_dir, name=acct, password="PassRst1", level=105)
+
+        # 2 half-authenticated descriptors stopped at Password prompt
+        for acct in ("Rstha", "Rsthb"):
+            c = ctx.make_client(port=proc.port, timeout=5.0)
+            clients.append(c)
+            _read_until_assert(c, r"(?:Please enter your name:|Name:)\s*$", desc="Name prompt")
+            c.send_line(acct)
+            _read_until_assert(c, r"Password:\s*", desc="Password prompt")
+
+        # 2 mid-MOTD descriptors stopped at Press enter...
+        for acct in ("Rstma", "Rstmb"):
+            c = ctx.make_client(port=proc.port, timeout=5.0)
+            clients.append(c)
+            _read_until_assert(c, r"(?:Please enter your name:|Name:)\s*$", desc="Name prompt")
+            c.send_line(acct)
+            _read_until_assert(c, r"Password:\s*", desc="Password prompt")
+            c.send_line("PassRst1")
+            _read_until_assert(c, r"(?:Press enter\.\.\.|Welcome|Reconnecting\.)", desc="MOTD/reconnect")
+
+        # 2 active pager descriptors mid-output
+        for idx in range(2):
+            c = ctx.make_client(port=proc.port, timeout=5.0)
+            clients.append(c)
+            _assert_create_character(c, f"Rstpager{chr(ord('a') + idx)}", "PassRst1")
+            c.cmd("config +pager")
+            c.send_line("areas")
+            c.drain(0.15)
+
+        # Force TCP RST on all 6 descriptors simultaneously
+        for c in clients:
+            if c.sock is not None:
+                try:
+                    c.sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                except OSError:
+                    pass
+            c.close()
+        clients.clear()
+
+        time.sleep(0.3)
+        probe = ctx.make_client(port=proc.port, timeout=5.0)
+        _assert_login(probe, IMM_NAME, IMM_PASS)
+        assert len(probe.cmd("look").strip()) > 0
+        _clean_quit(probe)
+        probe = None
+
+        _shutdown_and_assert_clean(ctx, proc)
+    finally:
+        for c in clients:
+            c.close()
+        _clean_quit(probe)
+        _safe_stop_proc(proc)
+
+
+@test_case(
     "T2-F01-03",
     2,
     "F01",
@@ -371,6 +445,51 @@ def test_t2_f01_03(ctx: E2EContext) -> None:
     finally:
         if c is not None:
             c.close()
+        _safe_stop_proc(proc)
+
+
+@test_case(
+    "T2-F01-04",
+    2,
+    "F01",
+    "Oversized string-hash, title, oset, and MUDProg copy allocations stay within bounds",
+    requires_server=True,
+    fresh_server=True,
+)
+def test_t2_f01_04(ctx: E2EContext) -> None:
+    proc = ctx.start_fresh_server("f01_alloc_bounds", ready_timeout=15.0)
+    c: TelnetClient | None = None
+    try:
+        c = ctx.make_client(port=proc.port, timeout=8.0)
+        _assert_login(c, IMM_NAME, IMM_PASS)
+        _goto_checked(c, 10300)
+        assert "Ok." in c.cmd("oinvoke 10311")
+
+        long_seg = "X" * 3500
+        # Exercise oversized string-hash / title / oset / rset / MUDProg buffer paths without overflow
+        c.send_line(f"title {long_seg}")
+        t_out = strip_ansi(c.drain(0.35))
+        assert "Line too long." in t_out or DEFAULT_PROMPT_RE.search(t_out) or len(c.cmd("look").strip()) > 0
+
+        med_seg = "Y" * 180
+        c.cmd(f"oset glowrod short {med_seg}")
+        c.cmd(f"oset glowrod name glowrod {med_seg}")
+        ostat = strip_ansi(c.cmd("ostat glowrod"))
+        assert "Short description:" in ostat
+
+        # Exercise MUDProg edit/copy via progedit without ASan heap-buffer-overflow
+        ent = c.cmd("progedit mob 10342", require_prompt=True)
+        assert "mudprog inline editing mode enabled." in ent.lower(), ent
+        c.cmd(f"arglist {med_seg[:120]}", require_prompt=True)
+        abt = c.cmd("stop abort", require_prompt=True)
+        assert "Changes discarded." in abt
+
+        c.cmd("purge glowrod")
+        _clean_quit(c)
+        c = None
+        _shutdown_and_assert_clean(ctx, proc)
+    finally:
+        _clean_quit(c)
         _safe_stop_proc(proc)
 
 
@@ -1079,9 +1198,207 @@ def test_t2_f04_02(ctx: E2EContext) -> None:
             c.close()
 
 
+@test_case(
+    "T2-F04-03",
+    2,
+    "F04",
+    "nanny rejects oversized, non-ASCII, NUL-embedded names and malformed creation inputs safely",
+    requires_server=True,
+    fresh_server=True,
+)
+def test_t2_f04_03(ctx: E2EContext) -> None:
+    proc = ctx.start_fresh_server("f04_nanny_fuzz", ready_timeout=15.0)
+    c: TelnetClient | None = None
+    c2: TelnetClient | None = None
+    try:
+        c = ctx.make_client(port=proc.port, timeout=5.0)
+        _read_until_assert(c, r"(?:Please enter your name:|Name:)\s*$", desc="Name prompt")
+
+        # NUL bytes, non-ASCII bytes, control bytes, and oversized login names
+        for raw_payload in (
+            b"Bad\x00Name\r\n",
+            b"\xff\xfe\xfdAdmin\r\n",
+            b"A" * 40 + b"\r\n",
+            b"\x01\x02\x03BadCtrl\r\n",
+        ):
+            c.send_raw(raw_payload)
+            out = strip_ansi(c.drain(0.6))
+            assert "Illegal name" in out or "Name:" in out or "Did I get that right" in out or c.eof, (
+                f"Unexpected nanny reply to {raw_payload!r}: {out!r}"
+            )
+            if "Did I get that right" in out:
+                c.send_line("N")
+                _read_until_assert(c, r"Ok, what IS it, then\?", timeout=5.0, desc="re-prompt on N")
+            elif c.eof:
+                c.close()
+                c = ctx.make_client(port=proc.port, timeout=5.0)
+                _read_until_assert(c, r"(?:Please enter your name:|Name:)\s*$", desc="Name prompt")
+
+        # Malformed character creation inputs (short password, invalid sex/race/ability)
+        c.send_line("Fuzzcreate")
+        _read_until_assert(c, r"Did I get that right", timeout=5.0, desc="confirm")
+        c.send_line("Y")
+        _read_until_assert(c, r"(?:Give me a password|Pick a good password)", timeout=5.0, desc="password prompt")
+        c.send_line("abc")
+        _read_until_assert(c, r"at least five characters", timeout=5.0, desc="short password reject")
+        c.send_line("ValidPass1")
+        _read_until_assert(c, r"retype the password", timeout=5.0, desc="retype prompt")
+        c.send_line("Mismatch1")
+        _read_until_assert(c, r"don't match", timeout=5.0, desc="mismatch reject")
+        c.close()
+        c = None
+
+        c2 = ctx.make_client(port=proc.port, timeout=5.0)
+        _assert_login(c2, IMM_NAME, IMM_PASS)
+        assert len(c2.cmd("look").strip()) > 0
+        _clean_quit(c2)
+        c2 = None
+        _shutdown_and_assert_clean(ctx, proc)
+    finally:
+        if c is not None:
+            c.close()
+        _clean_quit(c2)
+        _safe_stop_proc(proc)
+
+
+@test_case(
+    "T2-F04-04",
+    2,
+    "F04",
+    "Repeated bad passwords and simultaneous duplicate logins clean descriptors with 0 leaks",
+    requires_server=True,
+    fresh_server=True,
+)
+def test_t2_f04_04(ctx: E2EContext) -> None:
+    proc = ctx.start_fresh_server("f04_dup_login", ready_timeout=15.0)
+    c1: TelnetClient | None = None
+    c2: TelnetClient | None = None
+    try:
+        # 5 rapid wrong-password cycles
+        for i in range(5):
+            bad = ctx.make_client(port=proc.port, timeout=5.0)
+            try:
+                _read_until_assert(bad, r"(?:Please enter your name:|Name:)\s*$", desc="Name prompt")
+                bad.send_line(IMM_NAME)
+                _read_until_assert(bad, r"Password:\s*", desc="Password prompt")
+                bad.send_line(f"WrongPass{i}")
+                out = _read_until_assert(bad, r"Wrong password\.", timeout=5.0, desc="Wrong password")
+                assert "Wrong password." in strip_ansi(out)
+            finally:
+                bad.close()
+
+        # Duplicate login on active Immtest: c1 enters CON_PLAYING, then c2 reconnect-kicks c1 cleanly
+        c1 = ctx.make_client(port=proc.port, timeout=5.0)
+        _assert_login(c1, IMM_NAME, IMM_PASS)
+        assert len(c1.cmd("look").strip()) > 0
+
+        c2 = ctx.make_client(port=proc.port, timeout=5.0)
+        _assert_login(c2, IMM_NAME, IMM_PASS)
+        assert len(c2.cmd("look").strip()) > 0
+        c1.close()
+        c1 = None
+        _clean_quit(c2)
+        c2 = None
+        _shutdown_and_assert_clean(ctx, proc)
+    finally:
+        if c1 is not None:
+            c1.close()
+        _clean_quit(c2)
+        _safe_stop_proc(proc)
+
+
+@test_case(
+    "T2-F04-05",
+    2,
+    "F04",
+    "Oversized line bursts (>MAX_INPUT_LENGTH) and mid-frame EOF disconnects recover cleanly",
+    requires_server=True,
+    fresh_server=True,
+)
+def test_t2_f04_05(ctx: E2EContext) -> None:
+    proc = ctx.start_fresh_server("f04_line_burst", ready_timeout=15.0)
+    c_eof: TelnetClient | None = None
+    c: TelnetClient | None = None
+    try:
+        # Mid-frame EOF during nanny without trailing newline
+        c_eof = ctx.make_client(port=proc.port, timeout=5.0)
+        _read_until_assert(c_eof, r"(?:Please enter your name:|Name:)\s*$", desc="Name prompt")
+        c_eof.send_raw(b"PartialNameWithoutNewline")
+        if c_eof.sock is not None:
+            c_eof.sock.shutdown(socket.SHUT_WR)
+        c_eof.drain(0.2)
+        c_eof.close()
+        c_eof = None
+
+        # Post-login oversized single-line burst (>254 chars -> Line too long., <4096 flood limit)
+        c = ctx.make_client(port=proc.port, timeout=5.0)
+        _assert_login(c, IMM_NAME, IMM_PASS)
+        c.send_raw(b"say " + (b"B" * 500) + b"\r\n")
+        burst_out = strip_ansi(c.drain(0.6))
+        assert "Line too long." in burst_out or "You say" in burst_out, (
+            f"Expected Line too long or safe truncation:\n{burst_out!r}"
+        )
+        # Server must remain completely responsive afterwards
+        lk = c.cmd("look")
+        assert len(lk.strip()) > 0
+        # Also test >4096 byte/sec input flood disconnect cleanup
+        c.send_raw(b"say " + (b"F" * 5000) + b"\r\n")
+        c.drain(0.5)
+        _clean_quit(c)
+        c = None
+
+        c_after = ctx.make_client(port=proc.port, timeout=5.0)
+        _assert_login(c_after, IMM_NAME, IMM_PASS)
+        assert len(c_after.cmd("look").strip()) > 0
+        _clean_quit(c_after)
+        _shutdown_and_assert_clean(ctx, proc)
+    finally:
+        if c_eof is not None:
+            c_eof.close()
+        _clean_quit(c)
+        _safe_stop_proc(proc)
+
+
 # ===========================================================================
 # Feature F05: Telnet FSM, MCCP2, UTF-8/Color, Pager & MSSP (Tier 2)
 # ===========================================================================
+
+
+@test_case(
+    "T2-F05-01",
+    2,
+    "F05",
+    "Telnet FSM recovers from truncated IAC, unterminated/oversized SB, and IAC IAC escapes",
+    requires_server=True,
+    fresh_server=True,
+)
+def test_t2_f05_01(ctx: E2EContext) -> None:
+    proc = ctx.start_fresh_server("f05_telnet_fuzz", ready_timeout=15.0)
+    c: TelnetClient | None = None
+    try:
+        c = ctx.make_client(port=proc.port, timeout=5.0)
+        _assert_login(c, IMM_NAME, IMM_PASS)
+
+        # 1. Oversized NAWS & TTYPE suboptions (>512 bytes)
+        c.send_raw(bytes((IAC, SB, TELOPT_NAWS)) + (b"\x00\x50" * 300) + bytes((IAC, SE)))
+        c.send_raw(bytes((IAC, SB, TELOPT_TTYPE, 0)) + (b"X" * 700) + bytes((IAC, SE)))
+        # 2. Doubled IAC (0xFF 0xFF) inside a command line
+        c.send_raw(b"say Escaped" + bytes((IAC, IAC)) + b"Test\r\n")
+        # 3. Unterminated SB closed later, plus trailing lone IAC before normal command
+        c.send_raw(bytes((IAC, SB, TELOPT_NAWS, 0, 80)) + b"garbage" + bytes((IAC, SE)))
+        c.send_raw(bytes((IAC,)))
+        time.sleep(0.05)
+        c.send_raw(bytes((241,)) + b"\r\n")  # complete IAC NOP + newline
+        c.drain(0.3)
+
+        lk = c.cmd("look")
+        assert len(lk.strip()) > 0 and "Huh?" not in lk, f"Telnet FSM stuck after fuzz:\n{lk!r}"
+        _clean_quit(c)
+        c = None
+        _shutdown_and_assert_clean(ctx, proc)
+    finally:
+        _clean_quit(c)
+        _safe_stop_proc(proc)
 
 
 @test_case(
@@ -1310,9 +1627,84 @@ def test_t2_f06_02(ctx: E2EContext) -> None:
         _clean_quit(c)
 
 
-# NOTE: T2-F06-03 & T2-F06-04 trigger ASan SEGV / TelnetState UBSan hang on the
-# unfixed binary (verified in diagnostic run), so fresh_server=True is required
-# to isolate shared_server from process crashes/hangs.
+# ===========================================================================
+# T2-F06-03 & T2-F06-04 run with fresh_server=True to isolate adversarial GMCP
+# boundary payloads under ASan/UBSan/LSan.
+# ===========================================================================
+
+
+@test_case(
+    "T2-F06-03",
+    2,
+    "F06",
+    "Malformed and oversized GMCP IAC SB frames & Core.Supports edge payloads stay safe",
+    requires_server=True,
+    fresh_server=True,
+)
+def test_t2_f06_03(ctx: E2EContext) -> None:
+    proc = ctx.start_fresh_server("f06_malformed_gmcp", ready_timeout=15.0)
+    c: TelnetClient | None = None
+    try:
+        c = ctx.make_client(port=proc.port, timeout=5.0)
+        _login_with_pre_options(c, IMM_NAME, IMM_PASS, gmcp=True)
+        c.drain(0.25)
+
+        # Empty, invalid JSON, oversized (2048B, within 4KB/s flood cap), and malformed Core.Supports.Set
+        c.send_sb(TELOPT_GMCP, b"")
+        c.send_sb(TELOPT_GMCP, b"   ")
+        c.send_sb(TELOPT_GMCP, b"Core.Hello {not-valid-json")
+        c.send_sb(TELOPT_GMCP, b"Core.Supports.Set [123, null, \"\"]")
+        c.send_sb(TELOPT_GMCP, b"Core.Supports.Remove [bad")
+        c.send_sb(TELOPT_GMCP, b"Evil.Unknown " + (b"Z" * 2048))
+        c.drain(0.6)
+
+        # Valid Core.Ping must still succeed and all emitted GMCP JSON must be valid
+        before_pings = len([ev for ev in c.gmcp_events if ev.module == "Core.Ping"])
+        c.send_gmcp("Core.Ping")
+        c.drain(0.35)
+        after_pings = [ev for ev in c.gmcp_events if ev.module == "Core.Ping"]
+        assert len(after_pings) > before_pings, "Core.Ping failed after malformed GMCP frames"
+        _assert_all_gmcp_valid(c)
+        assert len(c.cmd("look").strip()) > 0
+        _clean_quit(c)
+        c = None
+        _shutdown_and_assert_clean(ctx, proc)
+    finally:
+        _clean_quit(c)
+        _safe_stop_proc(proc)
+
+
+@test_case(
+    "T2-F06-04",
+    2,
+    "F06",
+    "Non-UTF8, control-byte, and quote/backslash GMCP fields emit valid RFC 8259 JSON",
+    requires_server=True,
+    fresh_server=True,
+)
+def test_t2_f06_04(ctx: E2EContext) -> None:
+    proc = ctx.start_fresh_server("f06_json_escape", ready_timeout=15.0)
+    c: TelnetClient | None = None
+    try:
+        c = ctx.make_client(port=proc.port, timeout=5.0)
+        _login_with_pre_options(c, IMM_NAME, IMM_PASS, gmcp=True)
+        c.drain(0.25)
+
+        # Set bamfin/title with quotes, backslashes, and raw invalid UTF-8 bytes
+        c.cmd('bamfin %s arrives "quoted" \\\\escaped\\\\!')
+        c.send_raw(b'title Immtest \xff\xfe"JSON"\\Test\x07\r\n')
+        c.drain(0.35)
+
+        _assert_all_gmcp_valid(c)
+        st = _latest_gmcp(c, "Char.Status")
+        assert st is not None and st.json_valid is True, f"Char.Status invalid JSON: {st}"
+        assert "JSON" in str(st.data.get("fullname", "")), f"Title not reflected in Char.Status: {st.data}"
+        _clean_quit(c)
+        c = None
+        _shutdown_and_assert_clean(ctx, proc)
+    finally:
+        _clean_quit(c)
+        _safe_stop_proc(proc)
 
 
 @test_case(

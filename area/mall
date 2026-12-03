@@ -42,7 +42,7 @@ A hutt in a flimsy pink neglige.
 Dressed in nothing but a skimpy pink outfit your simply amased how any one
 but durga could find this even remotly sexy. but to each his own they say.
 ~
-1107296259 0 0 Z
+33554435 0 0 Z
 1 0 0 0d0+0 0d0+0
 10000 0
 8 8 0
@@ -108,7 +108,7 @@ This has got to be the Biggest gamorrean ever, he is simply giant.  Muscles
 bulk where the shouldn't even exist. He snarls at you and adjusts the
 settings on his blaster. 
 ~
-1073778691 4194344 0 Z
+36867 4194344 0 Z
 102 0 -155 50d20+3000 10d4+150
 0 0
 8 8 0
@@ -220,7 +220,7 @@ Crazy Mike is here to take your cash
 Dressed in what is possibly the ugliest suit you have ever seen this human
 is trying to seel you any ship on his lot as your dream ship.
 ~
-1107298307 0 0 Z
+33556483 0 0 Z
 100 0 -150 20d10+1000 10d4+2
 0 0
 8 8 0
@@ -269,7 +269,7 @@ A small man is here selling some equipment.
 An oldwer faile jedi is here selling off his slightly used equipment at
 very resonable rates.
 ~
-1107297283 0 0 Z
+33555459 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -334,7 +334,7 @@ Dressed in the same uniform they wore in the 20th century these delivery
 people truely look like freaks. Thank all your gods that you don't need to
 where a uniform for contract work. 
 ~
-1073741827 0 0 Z
+3 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -379,7 +379,7 @@ Looking up from doin her nails the secratary asks if you have an
 appointment with one  of the managers or were just comming buy to use the
 board.
 ~
-1073741827 0 0 Z
+3 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -413,7 +413,7 @@ a newly created peon~
 Some god abandoned a newly created peon here.
 ~
 ~
-1075838977 0 0 Z
+2097153 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -422,13 +422,6 @@ Some god abandoned a newly created peon here.
 0 0 0 0 1 1 0
 0 0 0 0 0 0 0 0
 0 0 0 0 0 0 0 0
-> all_greet_prog 0~
-' test
-if name (visiting)
-kill visiting
-endif
-~
-|
 #7315
 visiting senator~
 A short fat Man~
@@ -438,7 +431,7 @@ This man is a visiting senator from an Imperial planet , rumor has it he is
 wanted by the coruscant police for war crimes and he is in need of escort
 to the government buildings  are you up to the job
 ~
-1207961601 0 0 Z
+134219777 0 0 Z
 55 0 -37 11d10+550 5d4+2
 0 0
 8 8 0
@@ -474,7 +467,7 @@ A man dressed in an old overcoat.
 ~
 This guy looks alot like bleeds.
 ~
-1073741825 0 0 Z
+1 0 0 Z
 70 0 -75 14d10+3000 7d4+2
 0 0
 8 8 0
@@ -610,7 +603,7 @@ mall credit card~
 Mall Credit Card~
 A small black card lies here. ~
 ~
-84 1073741824 0
+84 0 0
 0 0 0 0
 1 0 0
 #7310
@@ -634,7 +627,7 @@ Idea Board~
 &R Galactic Improvenemt Idea Board &W~
 &R Galactic Improvenemt Idea Board &W~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 6000 0 0
 #7313
@@ -642,7 +635,7 @@ Nail file~
 a Nail file~
 A Nail file is here.~
 ~
-18 1073741824 0
+18 0 0
 0 0 0 0
 1 0 0
 #7314
@@ -650,7 +643,7 @@ generic key~
 a generic key~
 A generic key is here.~
 ~
-13 1073741824 1
+13 0 1
 0 0 0 0
 1 0 0
 #7315
@@ -673,6 +666,22 @@ E
 privates~
 Your one sick individual.
 ~
+#1454
+complaint box desk~
+a complaint dropbox~
+A sturdy complaint dropbox sits beside the terminal.~
+~
+13 0 0
+0 0 0 0
+10 0 0
+#21203
+directory kiosk terminal~
+a mall directory kiosk~
+A glowing holo-directory kiosk stands in the concourse.~
+~
+12 0 0
+0 0 0 0
+10 0 0
 #0
 
 
@@ -1450,7 +1459,7 @@ S
 #7350
 MALL COMMAND ROOM~
 ~
-0 1073741828 1
+0 4 1
 D2
 ~
 ~
@@ -1462,7 +1471,7 @@ This is a small dark backroom behind the infamous pleasure clothing. A
 small man stands here selling some unique equipment that only thoose that
 are force capable may use.
 ~
-0 1073741824 1
+0 0 1
 D4
 ~
 ~
@@ -1475,7 +1484,7 @@ motto , if its fragile it might get there undamaged. This company has been
 around for forever it seems , chances are you can get an odd job here
 delivering a package to somewhere obscure.
 ~
-0 1073741836 1
+0 12 1
 D1
 ~
 closet~
@@ -1488,7 +1497,7 @@ S
 #7353
 The Back Room~
 ~
-0 1073741824 1
+0 0 1
 D3
 ~
 ~
@@ -1501,7 +1510,7 @@ the far wall, you can see the complaint terminal. Use this board to post
 complaints about roleplay conditions, problems you have with immortals, or
 anything else you feel the need to vent on. Please post responsibly.
 ~
-0 1073741828 1
+0 4 1
 D1
 ~
 ~
@@ -1521,7 +1530,7 @@ carpeted fluff that you can seem to feel getting inbetween your toes  even
 though your boots are still apparently on your feet... What a strange
 place.
 ~
-0 1142947840 1
+0 69206016 1
 D0
 ~
 ~
@@ -1533,7 +1542,7 @@ The offices off the builders and creators of the realms are along this
 hallway each door has a nameplate attached to it.  Although we wouldn't
 siggest bothering them without an appointment.
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1573,7 +1582,7 @@ The offices off the builders and creators of the realms are along this
 hallway each door has a nameplate attached to it.  Although we wouldn't
 siggest bothering them without an appointment.
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1589,7 +1598,7 @@ The offices off the builders and creators of the realms are along this
 hallway each door has a nameplate attached to it.  Although we wouldn't
 siggest bothering them without an appointment.
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1605,7 +1614,7 @@ The offices off the builders and creators of the realms are along this
 hallway each door has a nameplate attached to it.  Although we wouldn't
 siggest bothering them without an appointment.
 ~
-0 1073741824 1
+0 0 1
 D3
 ~
 ~
@@ -1617,7 +1626,7 @@ The offices off the builders and creators of the realms are along this
 hallway each door has a nameplate attached to it.  Although we wouldn't
 siggest bothering them without an appointment.
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1633,7 +1642,7 @@ The offices off the builders and creators of the realms are along this
 hallway each door has a nameplate attached to it.  Although we wouldn't
 siggest bothering them without an appointment.
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1649,7 +1658,7 @@ The offices off the builders and creators of the realms are along this
 hallway each door has a nameplate attached to it.  Although we wouldn't
 siggest bothering them without an appointment.
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1662,7 +1671,7 @@ of the galactic administration works out of here. So tred lightly and try
 not to bloody the carpets.
  A small sign is off the side of the path. 
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1693,7 +1702,7 @@ spotless and comfortable chairs line the area a comely secratary sits
 behind a desk keeping the appointment schedule going. Off in one corner is
 a small booth with a message terminal
 ~
-0 1073742852 1
+0 1028 1
 D0
 ~
 ~
@@ -1706,7 +1715,7 @@ S
 #7399
 Bleeds's Terminal room~
 ~
-0 1073745412 1
+0 3588 1
 D4
 ~
 ~
@@ -1761,14 +1770,14 @@ M 1 7309 1 7319
 G 1 32280 1
 G 1 32210 1
 G 1 32281 1
-* Unavailable prototype: M 1 204 48 7300
-* Unavailable prototype: M 1 204 48 7300
+M 1 204 48 7300
+M 1 204 48 7300
 O 1 7303 1 7300
-* Unavailable prototype: O 1 21203 1 7311
+O 1 21203 1 7311
 M 1 7310 1 7351
 G 1 7308 1
 G 1 7307 1
-* Unavailable prototype: O 1 1454 1 7388
+O 1 1454 1 7388
 M 1 7304 1 7344
 G 1 6607 1
 G 1 7304 1

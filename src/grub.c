@@ -11,10 +11,15 @@
  ****************************************************************************/
 
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <ctype.h>
+#include <dirent.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include <algorithm>
+#include <fstream>
+#include <sstream>
 #include "mud.h"
 
 		
@@ -24,7 +29,22 @@
 #define  MAX_FIELD_LENGTH      20
 #define  MAX_NUM_OPS           32
 #define  GR_NUM_FIELDS         12
-#define  GO_NUM_FIELDS         24
+
+enum go_num_field
+{
+   OCOUNT = 0, OVNUM, OTYPE, OLEVEL, OWEAR, OAVG, OHR, ODR, OHP, OMP, OMV, OAC,
+   OSTR, ODEX, OCON, OWIS, OINT, OCHA, OLUCK,
+   OSAV0, OSAV1, OSAV2, OSAV3, OSAV4,
+   GO_NUM_NUMERIC_FIELDS
+};
+
+enum go_str_field
+{
+   CNAME = 0, ONAME,
+   GO_NUM_STR_FIELDS
+};
+
+#define  GO_NUM_FIELDS         (GO_NUM_NUMERIC_FIELDS + GO_NUM_STR_FIELDS)
 //#define  UMIN(a, b)            ((a) < (b) ? (a) : (b))
 
 typedef  struct gr_struct       GR_STRUCT;
@@ -78,8 +98,8 @@ struct  gr_struct               /* input record containing pfile info    */
 
 struct  go_struct                /* input record containing object data  */
 {
-short  n[22];
-char  *s[2];
+short  n[GO_NUM_NUMERIC_FIELDS];
+char  *s[GO_NUM_STR_FIELDS];
 };
 
 /*
@@ -106,7 +126,6 @@ send_to_char( "   e.g. rgrub st 2 - list all rooms sectortype 2.\n", ch );
 
 void do_rgrub (CHAR_DATA *ch, char *argument)
 {
-extern    ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
 std::string arg1; 
 std::string arg2; 
 std::string arg3; 
@@ -136,10 +155,11 @@ if (!str_cmp(arg1, "st"))
    hi = (!arg4.empty()) ? strtoi (arg4) : 32767;
 
    ch_printf (ch, "\nRoom Vnums\n");
+   GameContext *ctx = resolve_game_context(ch->game);
    for (cou = 0; cou < MAX_KEY_HASH; cou++)
    {
-      if ( room_index_hash[cou] )
-         for (pRoom = room_index_hash[cou]; pRoom; pRoom = pRoom->next)
+      if ( ctx->room_index_hash[cou] )
+         for (pRoom = ctx->room_index_hash[cou]; pRoom; pRoom = pRoom->next)
          {
             if (pRoom->vnum >= lo && pRoom->vnum <= hi)
             {
@@ -186,74 +206,124 @@ void go_init (void)
 
   for (cou=0; cou<GO_NUM_FIELDS; cou++)
       go_fd[cou].num=TRUE;
-  go_fd[22].num=FALSE;
-  go_fd[23].num=FALSE;
+  go_fd[GO_NUM_NUMERIC_FIELDS + CNAME].num=FALSE;
+  go_fd[GO_NUM_NUMERIC_FIELDS + ONAME].num=FALSE;
 
-  SPRINTF(go_fd[ 0].nam, "count");
-  SPRINTF(go_fd[ 1].nam, "vnum" );
-  SPRINTF(go_fd[ 2].nam, "type" );
-  SPRINTF(go_fd[ 3].nam, "level");
-  SPRINTF(go_fd[ 4].nam, "wear" );
-  SPRINTF(go_fd[ 5].nam, "avg"  );
-  SPRINTF(go_fd[ 6].nam, "hr"   );
-  SPRINTF(go_fd[ 7].nam, "dr"   );
-  SPRINTF(go_fd[ 8].nam, "hp"   );
-  SPRINTF(go_fd[ 9].nam, "mp"   );
-  SPRINTF(go_fd[10].nam, "ac"   );
-  SPRINTF(go_fd[11].nam, "str"  );
-  SPRINTF(go_fd[12].nam, "dex"  );
-  SPRINTF(go_fd[13].nam, "con"  );
-  SPRINTF(go_fd[14].nam, "wis"  );
-  SPRINTF(go_fd[15].nam, "int"  );
-  SPRINTF(go_fd[16].nam, "luck" );
-  SPRINTF(go_fd[17].nam, "sav0" );
-  SPRINTF(go_fd[18].nam, "sav1" );
-  SPRINTF(go_fd[19].nam, "sav2" );
-  SPRINTF(go_fd[20].nam, "sav3" );
-  SPRINTF(go_fd[21].nam, "sav4" );
-  SPRINTF(go_fd[22].nam, "cname" );
-  SPRINTF(go_fd[23].nam, "name" );
+  SPRINTF(go_fd[OCOUNT].nam, "count");
+  SPRINTF(go_fd[OVNUM ].nam, "vnum" );
+  SPRINTF(go_fd[OTYPE ].nam, "type" );
+  SPRINTF(go_fd[OLEVEL].nam, "level");
+  SPRINTF(go_fd[OWEAR ].nam, "wear" );
+  SPRINTF(go_fd[OAVG  ].nam, "avg"  );
+  SPRINTF(go_fd[OHR   ].nam, "hr"   );
+  SPRINTF(go_fd[ODR   ].nam, "dr"   );
+  SPRINTF(go_fd[OHP   ].nam, "hp"   );
+  SPRINTF(go_fd[OMP   ].nam, "mp"   );
+  SPRINTF(go_fd[OMV   ].nam, "mv"   );
+  SPRINTF(go_fd[OAC   ].nam, "ac"   );
+  SPRINTF(go_fd[OSTR  ].nam, "str"  );
+  SPRINTF(go_fd[ODEX  ].nam, "dex"  );
+  SPRINTF(go_fd[OCON  ].nam, "con"  );
+  SPRINTF(go_fd[OWIS  ].nam, "wis"  );
+  SPRINTF(go_fd[OINT  ].nam, "int"  );
+  SPRINTF(go_fd[OCHA  ].nam, "cha"  );
+  SPRINTF(go_fd[OLUCK ].nam, "luck" );
+  SPRINTF(go_fd[OSAV0 ].nam, "sav0" );
+  SPRINTF(go_fd[OSAV1 ].nam, "sav1" );
+  SPRINTF(go_fd[OSAV2 ].nam, "sav2" );
+  SPRINTF(go_fd[OSAV3 ].nam, "sav3" );
+  SPRINTF(go_fd[OSAV4 ].nam, "sav4" );
+  SPRINTF(go_fd[GO_NUM_NUMERIC_FIELDS + CNAME].nam, "cname" );
+  SPRINTF(go_fd[GO_NUM_NUMERIC_FIELDS + ONAME].nam, "name" );
 }
 
 const char *go_otype_to_disp (int arg)
 {
-  if ( arg==ITEM_LIGHT     ) return "lt";
-  if ( arg==ITEM_SCROLL    ) return "sc";
-  if ( arg==ITEM_WAND      ) return "wa";
-  if ( arg==ITEM_STAFF     ) return "st";
-  if ( arg==ITEM_WEAPON    ) return "wp";
-  if ( arg==ITEM_TREASURE  ) return "tr";
-  if ( arg==ITEM_ARMOR     ) return "ar";
-  if ( arg==ITEM_FURNITURE ) return "fu";
-  if ( arg==ITEM_TRASH     ) return "th";
-  if ( arg==ITEM_POTION    ) return "po";
-  if ( arg==ITEM_CONTAINER ) return "cn";
-  if ( arg==ITEM_DRINK_CON ) return "dc";
-  if ( arg==ITEM_NOTE      ) return "no";
-  if ( arg==ITEM_KEY       ) return "ky";
-  if ( arg==ITEM_FOOD      ) return "fo";
-  if ( arg==ITEM_CORPSE_PC ) return "pc";
-  if ( arg==ITEM_CORPSE_NPC) return "mc";
-  if ( arg==ITEM_PILL      ) return "pi";
-  if ( arg==ITEM_BOOK      ) return "bk";
-  if ( arg==ITEM_FOUNTAIN  ) return "fn";
-  if ( arg==ITEM_AMMO      ) return "am";
-  if ( arg==ITEM_SHOVEL    ) return "sh";
-  if ( arg==ITEM_CRYSTAL   ) return "cr";
-  if ( arg==ITEM_FABRIC    ) return "fb";
-  if ( arg==ITEM_SPICE     ) return "sp";
-  if ( arg==ITEM_GRENADE   ) return "gr";
-  if ( arg==ITEM_SWITCH    ) return "sw";
-  if ( arg==ITEM_LEVER     ) return "lv";
-  if ( arg==ITEM_BUTTON    ) return "bt";
-  if ( arg==ITEM_TRAP      ) return "tp";
-  if ( arg==ITEM_SALVE     ) return "sa";
-  if ( arg==ITEM_SPACECRAFT) return "ss";
-  if ( arg==ITEM_MEDPAC    ) return "md";
-  if ( arg==ITEM_COMLINK   ) return "cm";
-  if ( arg==ITEM_DEVICE    ) return "dv";
-  if ( arg==ITEM_DROID_CORPSE ) return "dr";
-  return "??";
+  switch ( arg )
+  {
+     case ITEM_NONE:           return "nn";
+     case ITEM_LIGHT:          return "lt";
+     case ITEM_SCROLL:         return "sc";
+     case ITEM_WAND:           return "wa";
+     case ITEM_STAFF:          return "st";
+     case ITEM_WEAPON:         return "wp";
+     case ITEM_TREASURE:       return "tr";
+     case ITEM_ARMOR:          return "ar";
+     case ITEM_POTION:         return "po";
+     case ITEM_ROPE:           return "rp";
+     case ITEM_FURNITURE:      return "fu";
+     case ITEM_TRASH:          return "th";
+     case ITEM_CONTAINER:      return "cn";
+     case 16:                  return "no"; /* retired ITEM_NOTE */
+     case ITEM_DRINK_CON:      return "dc";
+     case ITEM_KEY:            return "ky";
+     case ITEM_FOOD:           return "fo";
+     case ITEM_MONEY:          return "mn";
+     case ITEM_PEN:            return "pn";
+     case ITEM_BOAT:           return "bn";
+     case ITEM_CORPSE_NPC:     return "mc";
+     case ITEM_CORPSE_PC:      return "pc";
+     case ITEM_FOUNTAIN:       return "fn";
+     case ITEM_PILL:           return "pi";
+     case ITEM_BLOOD:          return "bl";
+     case ITEM_BLOODSTAIN:     return "bs";
+     case ITEM_SCRAPS:         return "sr";
+     case ITEM_FIRE:           return "fr";
+     case ITEM_BOOK:           return "bk";
+     case ITEM_SWITCH:         return "sw";
+     case ITEM_LEVER:          return "lv";
+     case ITEM_PULLCHAIN:      return "pl";
+     case ITEM_BUTTON:         return "bt";
+     case ITEM_TRAP:           return "tp";
+     case ITEM_MAP:            return "mp";
+     case ITEM_PORTAL:         return "pt";
+     case ITEM_PAPER:          return "pp";
+     case ITEM_TINDER:         return "ti";
+     case ITEM_LOCKPICK:       return "lp";
+     case ITEM_OIL:            return "oi";
+     case ITEM_FUEL:           return "fl";
+     case ITEM_AMMO:           return "am";
+     case ITEM_SHOVEL:         return "sh";
+     case ITEM_SALVE:          return "sa";
+     case ITEM_RAWSPICE:       return "rs";
+     case ITEM_LENS:           return "ln";
+     case ITEM_CRYSTAL:        return "cr";
+     case ITEM_DURAPLAST:      return "dp";
+     case ITEM_BATTERY:        return "ba";
+     case ITEM_TOOLKIT:        return "tk";
+     case ITEM_DURASTEEL:      return "ds";
+     case ITEM_OVEN:           return "ov";
+     case ITEM_MIRROR:         return "mr";
+     case ITEM_CIRCUIT:        return "ci";
+     case ITEM_SUPERCONDUCTOR: return "su";
+     case ITEM_COMLINK:        return "cm";
+     case ITEM_MEDPAC:         return "md";
+     case ITEM_FABRIC:         return "fb";
+     case ITEM_RARE_METAL:     return "rm";
+     case ITEM_MAGNET:         return "mg";
+     case ITEM_THREAD:         return "td";
+     case ITEM_SPICE:          return "sp";
+     case ITEM_SMUT:           return "sm";
+     case ITEM_DEVICE:         return "dv";
+     case ITEM_SPACECRAFT:     return "ss";
+     case ITEM_GRENADE:        return "gr";
+     case ITEM_LANDMINE:       return "lm";
+     case ITEM_GOVERNMENT:     return "gv";
+     case ITEM_DROID_CORPSE:   return "dr";
+     case ITEM_BOLT:           return "bo";
+     case ITEM_SCOPE:          return "so";
+     case ITEM_FIGHTERCOMP:    return "fc";
+     case ITEM_MIDCOMP:        return "mi";
+     case ITEM_CAPITALCOMP:    return "cc";
+     case ITEM_CHEMICAL:       return "ch";
+     case ITEM_DISGUISE:       return "dg";
+     case ITEM_DIS_FABRIC:     return "df";
+     case ITEM_HAIR:           return "hr";
+     case ITEM_STUNGRENADE:    return "sg";
+     case ITEM_CARGO:          return "cg";
+     case ITEM_TRACKINGDEVICE: return "tv";
+     default:                  return "??";
+  }
 }
 
 char *owear_to_disp (short arg)
@@ -366,22 +436,20 @@ if (i < right) go_sort (ch, p, ind, i, right, n_s, sor_dir );
 
 void go_accum_aff (GO_STRUCT *r, int loc, int mod)
 {
-  enum {OCOUNT, OVNUM, OTYPE, OLEVEL, OWEAR, OAVG, OHR, ODR, OHP, OMP, OAC,
-        OSTR, ODEX, OCON, OWIS, OINT, OLUCK,
-        OSAV0, OSAV1, OSAV2, OSAV3, OSAV4};
-
 switch (loc)
   {
      case APPLY_HITROLL       : {r->n[OHR]  += mod; break;}
      case APPLY_DAMROLL       : {r->n[ODR]  += mod; break;}
      case APPLY_HIT           : {r->n[OHP]  += mod; break;}
      case APPLY_MANA          : {r->n[OMP]  += mod; break;}
+     case APPLY_MOVE          : {r->n[OMV]  += mod; break;}
      case APPLY_AC            : {r->n[OAC]  += mod; break;}
      case APPLY_STR           : {r->n[OSTR] += mod; break;}
      case APPLY_DEX           : {r->n[ODEX] += mod; break;}
      case APPLY_CON           : {r->n[OCON] += mod; break;}
      case APPLY_WIS           : {r->n[OWIS] += mod; break;}
      case APPLY_INT           : {r->n[OINT] += mod; break;}
+     case APPLY_CHA           : {r->n[OCHA] += mod; break;}
      case APPLY_LCK           : {r->n[OLUCK]+= mod; break;}
      case APPLY_SAVING_POISON : {r->n[OSAV0]+= mod; break;}
      case APPLY_SAVING_ROD    : {r->n[OSAV1]+= mod; break;}
@@ -424,9 +492,6 @@ void display_operand_table (CHAR_DATA *ch, int op_num)
 bool go_parse_operator (CHAR_DATA *ch, char *pch, int *op_num)
 {
   enum op_type {EQ, NE, SU, GE, GT, LE, LT};
-  enum {OCOUNT, OVNUM, OTYPE, OLEVEL, OWEAR, OAVG, OHR, ODR, OHP, OMP, OAC,
-        OSTR, ODEX, OCON, OWIS, OINT, OLUCK,
-        OSAV0, OSAV1, OSAV2, OSAV3, OSAV4};  
   int  cou;
   char opstr [7][3] = { "=", "!=", "<>", ">=", ">", "<=", "<" };
 
@@ -550,7 +615,7 @@ bool go_parse_operand( CHAR_DATA *ch, const std::string &arg_in, int *op_num, in
 /*
  * Evaluate one string criteria
  */
-bool go_eval_str (char *lval, int op, char *rval)
+bool go_eval_str (const char *lval, int op, const char *rval)
 {
   enum op_type {EQ, NE, SU, GE, GT, LE, LT};
   switch (op)
@@ -596,10 +661,8 @@ bool go_eval_num (long lval, int op, long rval)
  */
 bool go_eval_and (CHAR_DATA *ch, GO_STRUCT *r, int op_num)
 {
-  enum {OCOUNT, OVNUM, OTYPE, OLEVEL, OWEAR, OAVG, OHR, ODR, OHP, OMP, OAC,
-        OSTR, ODEX, OCON, OWIS, OINT, OLUCK,
-        OSAV0, OSAV1, OSAV2, OSAV3, OSAV4};  
- int  cou;
+  (void)ch;
+  int  cou;
 
   for (cou=0; cou<op_num; cou++)
   {
@@ -627,9 +690,7 @@ bool go_eval_and (CHAR_DATA *ch, GO_STRUCT *r, int op_num)
  */
 bool go_eval_or (CHAR_DATA *ch, GO_STRUCT *r, int op_num)
 {
-  enum {OCOUNT, OVNUM, OTYPE, OLEVEL, OWEAR, OAVG, OHR, ODR, OHP, OMP, OAC,
-        OSTR, ODEX, OCON, OWIS, OINT, OLUCK,
-        OSAV0, OSAV1, OSAV2, OSAV3, OSAV4};  
+  (void)ch;
   int  cou;
   for (cou=0; cou<op_num; cou++)
   {
@@ -654,11 +715,6 @@ bool go_eval_or (CHAR_DATA *ch, GO_STRUCT *r, int op_num)
 void go_display( CHAR_DATA *ch, int dis_num, int tot_match, bool d2_sw,
                  GO_STRUCT **p)
 {
-  enum {OCOUNT, OVNUM, OTYPE, OLEVEL, OWEAR, OAVG, OHR, ODR, OHP, OMP, OAC,
-        OSTR, ODEX, OCON, OWIS, OINT, OLUCK,
-        OSAV0, OSAV1, OSAV2, OSAV3, OSAV4};  
-  enum {CNAME, ONAME};
-
   GO_STRUCT r;
   int cou, lim;
   char pri_cname[MAX_NAME_LENGTH];
@@ -668,16 +724,16 @@ void go_display( CHAR_DATA *ch, int dis_num, int tot_match, bool d2_sw,
   {
   if ( !d2_sw )
       pager_printf(ch,
-         "\n%-12s%3s %5s %2s %-12s %2s %2s %2s %2s %2s %3s %3s %3s "
-         "%11s\n",
+         "\n%-12s%3s %5s %2s %-12s %2s %2s %2s %2s %2s %3s %3s %3s %3s "
+         "%13s\n",
          "Character", "Cou", "OVnum", "Lv", "OName", "Ty", "We",
-         "Av", "Hr", "Dr", "Hp", "Mp", "AC", "S D C W I L");
+         "Av", "Hr", "Dr", "Hp", "Mp", "Mv", "AC", "S D C W I C L");
   else
       pager_printf(ch,
-         "\n%-12s%3s %5s %2s %-12s %2s %2s %2s %2s %2s %3s %3s %2s "
+         "\n%-12s%3s %5s %2s %-12s %2s %2s %2s %2s %2s %3s %3s %3s %2s "
          "%2s %2s %2s %2s\n",
          "Character", "Cou", "OVnum", "Lv", "OName", "Ty", "We",
-         "Av", "Hr", "Dr", "Hp", "Mp", "S0", "S1", "S2", "S3", "S4");
+         "Av", "Hr", "Dr", "Hp", "Mp", "Mv", "S0", "S1", "S2", "S3", "S4");
    }
    lim = UMIN(tot_match, dis_num);
 
@@ -690,23 +746,23 @@ void go_display( CHAR_DATA *ch, int dis_num, int tot_match, bool d2_sw,
       pri_oname[ MAX_NAME_LENGTH - 1] = '\0';
       if ( !d2_sw )
          pager_printf(ch,
-            "%-12s%3d %5d%3d %-12s %2s %2s%3d%3d%3d%4d%4d%4d"
-            "%2d%2d%2d%2d%2d%2d\n", 
+            "%-12s%3d %5d%3d %-12s %2s %2s%3d%3d%3d%4d%4d%4d%4d"
+            "%2d%2d%2d%2d%2d%2d%2d\n", 
             pri_cname, r.n[OCOUNT], r.n[OVNUM], r.n[OLEVEL],
             pri_oname, go_otype_to_disp( r.n[OTYPE] ),
             owear_to_disp( r.n[OWEAR] ),
             r.n[OAVG], r.n[OHR], r.n[ODR],
-            r.n[OHP], r.n[OMP], r.n[OAC], r.n[OSTR], r.n[ODEX],
-            r.n[OCON], r.n[OWIS], r.n[OINT], r.n[OLUCK]);
+            r.n[OHP], r.n[OMP], r.n[OMV], r.n[OAC], r.n[OSTR], r.n[ODEX],
+            r.n[OCON], r.n[OWIS], r.n[OINT], r.n[OCHA], r.n[OLUCK]);
       else
          pager_printf(ch,
-            "%-12s%3d %5d%3d %-12s %2s %2s%3d%3d%3d%4d%4d%3d"
+            "%-12s%3d %5d%3d %-12s %2s %2s%3d%3d%3d%4d%4d%4d%3d"
             "%3d%3d%3d%3d\n", 
             pri_cname, r.n[OCOUNT], r.n[OVNUM], r.n[OLEVEL],
             pri_oname, go_otype_to_disp( r.n[OTYPE] ),
             owear_to_disp( r.n[OWEAR] ),
             r.n[OAVG], r.n[OHR], r.n[ODR],
-            r.n[OHP], r.n[OMP], r.n[OSAV0], r.n[OSAV1], r.n[OSAV2],
+            r.n[OHP], r.n[OMP], r.n[OMV], r.n[OSAV0], r.n[OSAV1], r.n[OSAV2],
             r.n[OSAV3], r.n[OSAV4]);
   }
   if (tot_match == 0 )
@@ -726,7 +782,6 @@ void go_display( CHAR_DATA *ch, int dis_num, int tot_match, bool d2_sw,
 bool go_read_names( CHAR_DATA *ch, OBJ_DATA *po, GO_STRUCT *r, bool np_sw, 
                     bool nm_sw, bool ng_sw )
 {
-  enum {CNAME, ONAME};
   OBJ_DATA *pt;
   static char ground[] = "(none)";
   static char ack[] = "(error in data structure)";
@@ -771,9 +826,6 @@ bool go_read( CHAR_DATA *ch, int dis_num, int op_num, int sor_ind,
             bool sor_dir, bool or_sw, bool np_sw, bool nm_sw, bool ng_sw,
             bool d2_sw )
 {
-  enum {OCOUNT, OVNUM, OTYPE, OLEVEL, OWEAR, OAVG, OHR, ODR, OHP, OMP, OAC,
-        OSTR, ODEX, OCON, OWIS, OINT, OLUCK,
-        OSAV0, OSAV1, OSAV2, OSAV3, OSAV4};  
   OBJ_INDEX_DATA  *px;
   OBJ_DATA        *po;
   AFFECT_DATA     *pa;
@@ -785,7 +837,7 @@ bool go_read( CHAR_DATA *ch, int dis_num, int op_num, int sor_ind,
   int ind;			       /* indicates the sort field        */
 
 
-  for (po=first_object; po; po=po->next)   /* Loop through all objects   */
+  for (po=resolve_game_context(ch->game)->first_object; po; po=po->next)   /* Loop through all objects   */
   {
       memset(&r, 0, sizeof r);
       if ( !go_read_names( ch, po, &r, np_sw, nm_sw, ng_sw ) )
@@ -826,9 +878,6 @@ bool go_read( CHAR_DATA *ch, int dis_num, int op_num, int sor_ind,
 
 void do_ogrub (CHAR_DATA *ch, char *argument)
 {
-  enum {OCOUNT, OVNUM, OTYPE, OLEVEL, OWEAR, OAVG, OHR, ODR, OHP, OMP, OAC,
-        OSTR, ODEX, OCON, OWIS, OINT, OLUCK,
-        OSAV0, OSAV1, OSAV2, OSAV3, OSAV4};  
   std::string arg1;
   std::string argstr = argument;
   int  dis_num;                            /* display lines requested     */
@@ -897,131 +946,334 @@ char *gr_strc (char c)           /* convert a char to a str */
   return s;
 }
 
+struct GrubPlayerEntry
+{
+   GR_STRUCT rec;
+   int full_level;
+   int full_room;
+   char clan_abbrev[4];
+};
+
+static char gr_class_char( size_t cls_idx )
+{
+   static constexpr char kClassChars[] = "CPEBSDLFM";
+   static_assert( sizeof(kClassChars) - 1 == MAX_ABILITY, "kClassChars must match MAX_ABILITY" );
+   return ( cls_idx < MAX_ABILITY ) ? kClassChars[cls_idx] : '?';
+}
+
+static const char *gr_race_abbrev( size_t race_idx )
+{
+   static constexpr const char *kRaceAbbrev[MAX_RACE] = {
+      "Hu", "Wo", "Tw", "Ro", "Ht", "MC", "Sh", "Ga", "Ja", "Ad",
+      "Ew", "Ve", "De", "Tr", "CF", "Qu", "Su", "Fa", "It", "Dv",
+      "Go", "Dr", "Fi", "Ba", "Bo", "To", "Du", "Ku", "Se", "Gr",
+      "Ye", "Gn", "Ds", "Co", "PD", "AD", "GD", "As", "ID", "Gd",
+      "No"
+   };
+   static_assert( sizeof(kRaceAbbrev) / sizeof(kRaceAbbrev[0]) == MAX_RACE,
+                  "kRaceAbbrev must match MAX_RACE" );
+   return ( race_idx < MAX_RACE ) ? kRaceAbbrev[race_idx] : "??";
+}
+
+static void gr_format_clan_abbrev( const char *name, char out[4] )
+{
+   if ( !name || name[0] == '\0' )
+   {
+      memcpy( out, "   ", 4 );
+      return;
+   }
+   size_t i = 0;
+   while ( i < 3 && name[i] != '\0' )
+   {
+      out[i] = name[i];
+      ++i;
+   }
+   while ( i < 3 )
+      out[i++] = ' ';
+   out[3] = '\0';
+}
+
+static int gr_clan_find_index( const std::string &clan_name )
+{
+   if ( clan_name.empty() )
+      return 0;
+
+   GameContext *ctx = GameContext::current();
+   int idx = 1;
+   for ( CLAN_DATA *c = ctx->first_clan; c; c = c->next, ++idx )
+   {
+      if ( c->name && !str_cmp( c->name, clan_name.c_str() ) )
+         return idx;
+   }
+   idx = 1;
+   for ( CLAN_DATA *c = ctx->first_clan; c; c = c->next, ++idx )
+   {
+      if ( c->name && !str_prefix( clan_name.c_str(), c->name ) )
+         return idx;
+   }
+   return 0;
+}
+
+static void gr_clan_abbrev_by_index( size_t clan_idx, char out[4] )
+{
+   if ( clan_idx == 0 )
+   {
+      memcpy( out, "   ", 4 );
+      return;
+   }
+   size_t idx = 1;
+   for ( CLAN_DATA *c = GameContext::current()->first_clan; c; c = c->next, ++idx )
+   {
+      if ( idx == clan_idx )
+      {
+         gr_format_clan_abbrev( c->name, out );
+         return;
+      }
+   }
+   memcpy( out, "???", 4 );
+}
+
+static const char *gr_council_abbrev( size_t coun_idx )
+{
+   return ( coun_idx == 0 ) ? "   " : "???";
+}
+
+static void gr_trim_right( std::string &s )
+{
+   while ( !s.empty() && ( s.back() == '\r' || s.back() == '\n' || s.back() == ' ' || s.back() == '\t' ) )
+      s.pop_back();
+}
+
+static void gr_copy_cstr( char *dst, size_t dst_size, const std::string &src )
+{
+   if ( dst_size == 0 )
+      return;
+   size_t len = std::min( src.size(), dst_size - 1 );
+   if ( len > 0 )
+      memcpy( dst, src.data(), len );
+   dst[len] = '\0';
+}
+
+static bool gr_is_tilde_key( const std::string &key )
+{
+   return !str_cmp( key, "Name" ) || !str_cmp( key, "ShortDescr" )
+       || !str_cmp( key, "LongDescr" ) || !str_cmp( key, "Description" )
+       || !str_cmp( key, "Password" ) || !str_cmp( key, "Bamfin" )
+       || !str_cmp( key, "Email" ) || !str_cmp( key, "Bamfout" )
+       || !str_cmp( key, "Rank" ) || !str_cmp( key, "Bestowments" )
+       || !str_cmp( key, "Title" ) || !str_cmp( key, "Homepage" )
+       || !str_cmp( key, "Bio" ) || !str_cmp( key, "AuthedBy" )
+       || !str_cmp( key, "Prompt" ) || !str_cmp( key, "Clan" )
+       || !str_cmp( key, "Targ" ) || !str_cmp( key, "Helled" );
+}
+
+static bool gr_parse_pfile( const std::string &filepath, const std::string &fallback_name, GrubPlayerEntry &entry )
+{
+   std::ifstream fp( filepath );
+   if ( !fp.is_open() )
+      return false;
+
+   std::string line;
+   bool saw_header = false;
+   while ( std::getline( fp, line ) )
+   {
+      gr_trim_right( line );
+      if ( line.empty() )
+         continue;
+      saw_header = ( line == "#PLAYER" );
+      break;
+   }
+   if ( !saw_header )
+      return false;
+
+   memset( &entry, 0, sizeof(entry) );
+   gr_copy_cstr( entry.rec.name, sizeof(entry.rec.name), fallback_name );
+   entry.rec.pkill = 'N';
+   memcpy( entry.clan_abbrev, "   ", 4 );
+
+   while ( std::getline( fp, line ) )
+   {
+      gr_trim_right( line );
+      size_t start = line.find_first_not_of( " \t" );
+      if ( start == std::string::npos )
+         continue;
+      if ( line[start] == '*' )
+         continue;
+
+      size_t sep = line.find_first_of( " \t", start );
+      std::string key = ( sep == std::string::npos ) ? line.substr( start ) : line.substr( start, sep - start );
+      if ( key == "End" || key == "#OBJECT" || key == "#END" )
+         break;
+
+      std::string rest;
+      if ( sep != std::string::npos )
+      {
+         size_t val_start = line.find_first_not_of( " \t", sep );
+         if ( val_start != std::string::npos )
+            rest = line.substr( val_start );
+      }
+
+      if ( gr_is_tilde_key( key ) )
+      {
+         std::string extra;
+         while ( rest.find( '~' ) == std::string::npos && std::getline( fp, extra ) )
+            rest += extra;
+         size_t tilde = rest.find( '~' );
+         if ( tilde != std::string::npos )
+            rest.resize( tilde );
+      }
+      else if ( !str_cmp( key, "Alias" ) )
+      {
+         std::string extra;
+         while ( std::count( rest.begin(), rest.end(), '~' ) < 2 && std::getline( fp, extra ) )
+            rest += extra;
+      }
+
+      if ( !str_cmp( key, "Name" ) )
+      {
+         gr_copy_cstr( entry.rec.name, sizeof(entry.rec.name), rest );
+      }
+      else if ( !str_cmp( key, "Sex" ) )
+      {
+         int v = atoi( rest.c_str() );
+         entry.rec.sex = static_cast<char>( URANGE( 0, v, 2 ) );
+      }
+      else if ( !str_cmp( key, "Race" ) )
+      {
+         int v = atoi( rest.c_str() );
+         entry.rec.race = static_cast<char>( URANGE( 0, v, MAX_RACE - 1 ) );
+      }
+      else if ( !str_cmp( key, "MainAbility" ) )
+      {
+         int v = atoi( rest.c_str() );
+         entry.rec.plrclass = static_cast<char>( URANGE( 0, v, MAX_ABILITY - 1 ) );
+      }
+      else if ( !str_cmp( key, "Toplevel" ) )
+      {
+         int v = atoi( rest.c_str() );
+         entry.full_level = v;
+         entry.rec.level = static_cast<char>( URANGE( 0, v, 255 ) );
+      }
+      else if ( !str_cmp( key, "Room" ) )
+      {
+         int v = atoi( rest.c_str() );
+         entry.full_room = v;
+         entry.rec.room = static_cast<short>( URANGE( -32768, v, 32767 ) );
+      }
+      else if ( !str_cmp( key, "Gold" ) )
+      {
+         entry.rec.gold = strtol( rest.c_str(), nullptr, 10 );
+      }
+      else if ( !str_cmp( key, "Clan" ) )
+      {
+         int clan_idx = gr_clan_find_index( rest );
+         entry.rec.clan = static_cast<char>( URANGE( 0, clan_idx, 127 ) );
+         gr_format_clan_abbrev( rest.c_str(), entry.clan_abbrev );
+      }
+      else if ( !str_cmp( key, "Site" ) )
+      {
+         std::istringstream iss( rest );
+         std::string site_tok;
+         iss >> site_tok;
+         gr_copy_cstr( entry.rec.site, sizeof(entry.rec.site), site_tok );
+      }
+      else if ( !str_cmp( key, "Lastplayed" ) )
+      {
+         entry.rec.last = strtol( rest.c_str(), nullptr, 10 );
+      }
+      else if ( !str_cmp( key, "PKills" ) )
+      {
+         if ( atoi( rest.c_str() ) > 0 )
+            entry.rec.pkill = 'Y';
+      }
+   }
+
+   return true;
+}
+
+static std::vector<GrubPlayerEntry> gr_scan_pfiles( void )
+{
+   std::vector<GrubPlayerEntry> entries;
+
+   for ( char letter = 'a'; letter <= 'z'; ++letter )
+   {
+      std::string dir_path = str_printf( "%s%c", PLAYER_DIR, letter );
+      DIR *dp = opendir( dir_path.c_str() );
+      if ( !dp )
+         continue;
+
+      std::vector<std::string> names;
+      while ( struct dirent *de = readdir( dp ) )
+      {
+         const char *fname = de->d_name;
+         if ( !fname || fname[0] == '.' || strchr( fname, '.' ) != nullptr )
+            continue;
+         std::string full_path = dir_path + "/" + fname;
+         struct stat st;
+         if ( stat( full_path.c_str(), &st ) == 0 && S_ISREG( st.st_mode ) )
+            names.emplace_back( fname );
+      }
+      closedir( dp );
+
+      std::sort( names.begin(), names.end() );
+      for ( const std::string &fname : names )
+      {
+         GrubPlayerEntry entry;
+         if ( gr_parse_pfile( dir_path + "/" + fname, fname, entry ) )
+            entries.push_back( entry );
+      }
+   }
+
+   return entries;
+}
+
+/*
+ * Evaluate one operand against a player entry
+ */
+static bool gr_eval_field( const GrubPlayerEntry &e, int cou )
+{
+   switch ( gr_op[cou].field )
+   {
+   case name:     return go_eval_str( e.rec.name, gr_op[cou].op, gr_op[cou].sval );
+   case sex:      return go_eval_num( static_cast<unsigned char>( e.rec.sex ), gr_op[cou].op, gr_op[cou].nval );
+   case plrclass: return go_eval_num( static_cast<unsigned char>( e.rec.plrclass ), gr_op[cou].op, gr_op[cou].nval );
+   case race:     return go_eval_num( static_cast<unsigned char>( e.rec.race ), gr_op[cou].op, gr_op[cou].nval );
+   case level:    return go_eval_num( e.full_level, gr_op[cou].op, gr_op[cou].nval );
+   case room:     return go_eval_num( e.full_room, gr_op[cou].op, gr_op[cou].nval );
+   case gold:     return go_eval_num( e.rec.gold, gr_op[cou].op, gr_op[cou].nval );
+   case clan:     return go_eval_num( static_cast<unsigned char>( e.rec.clan ), gr_op[cou].op, gr_op[cou].nval );
+   case council:  return go_eval_num( static_cast<unsigned char>( e.rec.council ), gr_op[cou].op, gr_op[cou].nval );
+   case site:     return go_eval_str( e.rec.site, gr_op[cou].op, gr_op[cou].sval );
+   case last:     return go_eval_num( e.rec.last, gr_op[cou].op, gr_op[cou].nval );
+   case pkill:    return go_eval_str( gr_strc( e.rec.pkill ), gr_op[cou].op, gr_op[cou].sval );
+   default:       return FALSE;
+   }
+}
+
 /*
  * Evaluate one input record to see if it matches all search criteria
  */
-bool gr_eval_and (GR_STRUCT r, int op_num)
+bool gr_eval_and ( const GrubPlayerEntry &e, int op_num )
 {
-  int  cou;
-  for (cou=0; cou<op_num; cou++)
-  {
-     switch (gr_op[cou].field)
-     {
-     case name:
-        if ( !go_eval_str (r.name, gr_op[cou].op, gr_op[cou].sval) )
-           return FALSE;
-        else break;
-     case sex:
-        if ( !go_eval_num (r.sex, gr_op[cou].op, gr_op[cou].nval) )
-           return FALSE;
-        else break;
-     case plrclass:
-        if ( !go_eval_num (r.plrclass, gr_op[cou].op, gr_op[cou].nval) )
-           return FALSE;
-        else break;
-     case race:
-        if ( !go_eval_num (r.race, gr_op[cou].op, gr_op[cou].nval) )
-           return FALSE;
-        else break;
-     case level:
-        if ( !go_eval_num (r.level, gr_op[cou].op, gr_op[cou].nval) )
-           return FALSE;
-        else break;
-     case room:
-        if ( !go_eval_num (r.room, gr_op[cou].op, gr_op[cou].nval) )
-           return FALSE;
-        else break;
-     case gold:
-        if ( !go_eval_num (r.gold, gr_op[cou].op, gr_op[cou].nval) )
-           return FALSE;
-        else break;
-     case clan:
-        if ( !go_eval_num (r.clan, gr_op[cou].op, gr_op[cou].nval) )
-           return FALSE;
-        else break;
-     case council:
-        if ( !go_eval_num (r.council, gr_op[cou].op, gr_op[cou].nval) )
-           return FALSE;
-        else break;
-     case site:
-        if ( !go_eval_str (r.site, gr_op[cou].op, gr_op[cou].sval) )
-           return FALSE;
-        else break;
-     case last:
-        if ( !go_eval_num (r.last, gr_op[cou].op, gr_op[cou].nval) )
-           return FALSE;
-        else break;
-     case pkill:
-        if ( !go_eval_str (gr_strc(r.pkill), gr_op[cou].op, gr_op[cou].sval) )
-           return FALSE;
-        else break;
-     }
-  }
-  return TRUE;
+   for ( int cou = 0; cou < op_num; cou++ )
+   {
+      if ( !gr_eval_field( e, cou ) )
+         return FALSE;
+   }
+   return TRUE;
 }
 
 /*
  * Evaluate one input record to see if it matches any search criteria
  */
-bool gr_eval_or (GR_STRUCT r, int op_num)
+bool gr_eval_or ( const GrubPlayerEntry &e, int op_num )
 {
-  int cou;
-  for (cou=0; cou<op_num; cou++)
-  {
-     switch (gr_op[cou].field)
-     {
-     case name:
-        if ( go_eval_str (r.name, gr_op[cou].op, gr_op[cou].sval) )
-           return TRUE;
-        else break;
-     case sex:
-        if ( go_eval_num (r.sex, gr_op[cou].op, gr_op[cou].nval) )
-           return TRUE;
-        else break;
-     case plrclass:
-        if ( go_eval_num (r.plrclass, gr_op[cou].op, gr_op[cou].nval) )
-           return TRUE;
-        else break;
-     case race:
-        if ( go_eval_num (r.race, gr_op[cou].op, gr_op[cou].nval) )
-           return TRUE;
-        else break;
-     case level:
-        if ( go_eval_num (r.level, gr_op[cou].op, gr_op[cou].nval) )
-           return TRUE;
-        else break;
-     case room:
-        if ( go_eval_num (r.room, gr_op[cou].op, gr_op[cou].nval) )
-           return TRUE;
-        else break;
-     case gold:
-        if ( go_eval_num (r.gold, gr_op[cou].op, gr_op[cou].nval) )
-           return TRUE;
-        else break;
-     case clan:
-        if ( go_eval_num (r.clan, gr_op[cou].op, gr_op[cou].nval) )
-           return TRUE;
-        else break;
-     case council:
-        if ( go_eval_num (r.council, gr_op[cou].op, gr_op[cou].nval) )
-           return TRUE;
-        else break;
-     case site:
-        if ( go_eval_str (r.site, gr_op[cou].op, gr_op[cou].sval) )
-           return TRUE;
-        else break;
-     case last:
-        if ( go_eval_num (r.last, gr_op[cou].op, gr_op[cou].nval) )
-           return TRUE;
-        else break;
-     case pkill:
-        if ( go_eval_str (gr_strc(r.pkill), gr_op[cou].op, gr_op[cou].sval) )
-           return TRUE;
-        else break;
-
-     }
-  }
-  return FALSE;
+   for ( int cou = 0; cou < op_num; cou++ )
+   {
+      if ( gr_eval_field( e, cou ) )
+         return TRUE;
+   }
+   return FALSE;
 }
 
 void gr_init (void)
@@ -1084,8 +1336,71 @@ bool gr_parse_operator( CHAR_DATA *ch, const std::string &pch_in, int *op_num )
 
     if ( gr_fd[gr_op[*op_num].field].num )
     {
-        gr_op[*op_num].num  = TRUE;
-        gr_op[*op_num].nval = strtoi( pch );   /* store num operand value in table */
+        gr_op[*op_num].num = TRUE;
+        const bool is_num = isdigit( static_cast<unsigned char>( pch[0] ) )
+            || ( ( pch[0] == '-' || pch[0] == '+' ) && pch.size() > 1
+                 && isdigit( static_cast<unsigned char>( pch[1] ) ) );
+        if ( is_num )
+        {
+            gr_op[*op_num].nval = strtoi( pch );
+        }
+        else if ( gr_op[*op_num].field == plrclass )
+        {
+            int matched = -1;
+            for ( int i = 0; i < MAX_ABILITY; ++i )
+            {
+                if ( ability_name[i] && !str_prefix( pch.c_str(), ability_name[i] ) )
+                {
+                    matched = i;
+                    break;
+                }
+            }
+            if ( matched < 0 )
+            {
+                ch_printf( ch, "Invalid class value: %s\n", pch.c_str() );
+                return FALSE;
+            }
+            gr_op[*op_num].nval = matched;
+        }
+        else if ( gr_op[*op_num].field == race )
+        {
+            int matched = -1;
+            for ( int i = 0; i < MAX_RACE; ++i )
+            {
+                if ( race_table[i].race_name[0] != '\0' && !str_prefix( pch.c_str(), race_table[i].race_name ) )
+                {
+                    matched = i;
+                    break;
+                }
+            }
+            if ( matched < 0 )
+            {
+                ch_printf( ch, "Invalid race value: %s\n", pch.c_str() );
+                return FALSE;
+            }
+            gr_op[*op_num].nval = matched;
+        }
+        else if ( gr_op[*op_num].field == clan )
+        {
+            if ( !str_cmp( pch.c_str(), "none" ) )
+            {
+                gr_op[*op_num].nval = 0;
+            }
+            else
+            {
+                int matched = gr_clan_find_index( pch );
+                if ( matched <= 0 )
+                {
+                    ch_printf( ch, "Invalid clan value: %s\n", pch.c_str() );
+                    return FALSE;
+                }
+                gr_op[*op_num].nval = matched;
+            }
+        }
+        else
+        {
+            gr_op[*op_num].nval = strtoi( pch );   /* store num operand value in table */
+        }
     }
     else
     {
@@ -1135,76 +1450,113 @@ bool gr_parse_operand( CHAR_DATA *ch, const std::string &arg_in, bool *or_sw, in
     return FALSE;
 }
 
+static void gr_emit_entry( CHAR_DATA *ch, const GrubPlayerEntry &e, int op_num,
+                           bool or_sw, int dis_num, bool &title_sw, int &tot_match )
+{
+   static constexpr char kSexChars[] = "NMF";
+   bool res = or_sw ? gr_eval_or( e, op_num ) : gr_eval_and( e, op_num );
+   if ( !res )
+      return;
+
+   tot_match++;
+   if ( !title_sw && dis_num > 0 )
+   {
+      ch_printf( ch,
+         "\n%-12s %-2s %1s %-2s %1s %3s %3s %5s %11s %-15s %-6s %s\n",
+         "Name", "Lv", "S", "R", "C", "Cln", "Cou", "Room", "Gold",
+         "Site", "Last", "Pk" );
+      title_sw = TRUE;
+   }
+   if ( tot_match <= dis_num )
+   {
+      size_t sex_idx  = static_cast<unsigned char>( e.rec.sex );
+      size_t race_idx = static_cast<unsigned char>( e.rec.race );
+      size_t cls_idx  = static_cast<unsigned char>( e.rec.plrclass );
+      size_t coun_idx = static_cast<unsigned char>( e.rec.council );
+
+      char sex_ch = ( sex_idx < sizeof(kSexChars) - 1 ) ? kSexChars[sex_idx] : '?';
+      char cls_ch = gr_class_char( cls_idx );
+      const char *race_str = gr_race_abbrev( race_idx );
+      const char *coun_str = gr_council_abbrev( coun_idx );
+      char pkill_ch = isprint( static_cast<unsigned char>( e.rec.pkill ) ) ? e.rec.pkill : '?';
+
+      ch_printf( ch,
+         "%-12s %2d %c %2s %c %3s %3s %5d %11ld %-15s %6ld %c\n",
+         e.rec.name, e.full_level, sex_ch,
+         race_str, cls_ch, e.clan_abbrev, coun_str,
+         e.full_room, e.rec.gold, e.rec.site, e.rec.last, pkill_ch );
+   }
+}
+
+static void gr_rebuild( CHAR_DATA *ch )
+{
+   std::vector<GrubPlayerEntry> entries = gr_scan_pfiles();
+   const char *tmp_path = SYSTEM_DIR "grub.dat.tmp";
+   const char *dst_path = SYSTEM_DIR "grub.dat";
+
+   FILE *fp = fopen( tmp_path, "wb" );
+   if ( !fp )
+   {
+      ch_printf( ch, "Unable to open %s for writing.\n", tmp_path );
+      return;
+   }
+
+   for ( const GrubPlayerEntry &e : entries )
+   {
+      if ( fwrite( &e.rec, sizeof(e.rec), 1, fp ) != 1 )
+      {
+         FCLOSE( fp );
+         remove( tmp_path );
+         ch_printf( ch, "Error writing %s.\n", tmp_path );
+         return;
+      }
+   }
+
+   FCLOSE( fp );
+   if ( rename( tmp_path, dst_path ) != 0 )
+   {
+      remove( tmp_path );
+      ch_printf( ch, "Error replacing %s.\n", dst_path );
+      return;
+   }
+
+   ch_printf( ch, "Rebuilt %s with %zu player record(s).\n", dst_path, entries.size() );
+}
+
 /*
- * Read the input file to select records matching the search criteria
+ * Read the input file (or scan live pfiles when grub.dat is absent)
+ * to select records matching the search criteria
  */
 void gr_read (
      CHAR_DATA *ch, int op_num, bool or_sw, int dis_num)
 {
   FILE *fp;
-  bool res;                                 /* result of a boolean exp   */
   bool title_sw = FALSE;                    /* only print title once     */
   int  tot_match = 0;                       /* total records matched     */
   GR_STRUCT r;                              /* input (physical record)   */
-  char sex[]   = "NMF";                     /* convert sex to text       */
-  char plrclass[] = "MCTWVDRAPN";           /* convert class to text     */
-  char race[][3] =                          /* convert race to text      */
-  {"Hu", "El", "Dw", "Ha", "Px", "Va", "Og", "HO", "HT", "HE", "Gi",
-   "Dr", "SE", "Li", "Gn"};
-  char clan[][4] = {
-  "   ", "Gui", "DS ", "MS ", "RB ", "AR ", "Bru", "Las","Nos", "Tre",
-  "Ven", "Inc", "Baa", "Rol"};
-  char council[][4] =
-  {"   ", "CoE", "MC ", "NC ", "Pro", "PK ", "QC ", "Neo", "Cod", "AC ",
-   "Sym", "VC "};
 
-  if ( ( fp = fopen( SYSTEM_DIR "grub.dat", "rb" ) ) == NULL )
+  if ( ( fp = fopen( SYSTEM_DIR "grub.dat", "rb" ) ) != NULL )
   {
-     ch_printf( ch, "Grub data file is not available.\n" );
-     return;
-  }
-  while ( fread( &r, sizeof(r), 1, fp ) == 1 ) /* read each input record    */
-  {
-     r.name[MAX_NAME_LENGTH - 1] = '\0';
-     r.site[MAX_SITE_LENGTH - 1] = '\0';
-     if ( or_sw )                           /* is this an "or" search?   */
-        res = gr_eval_or( r, op_num );
-     else res = gr_eval_and( r, op_num );
-     if ( res )                             /* record is a match         */
+     while ( fread( &r, sizeof(r), 1, fp ) == 1 ) /* read each input record */
      {
-        tot_match++;
-        if ( !title_sw && dis_num > 0 )     /* print title if applicable */
-        {
-           ch_printf(ch,
-           "\n%-12s %-2s %1s %-2s %1s %3s %3s %5s %11s %-15s %-6s %s\n",
-           "Name", "Lv", "S", "R", "C", "Cln", "Cou", "Room", "Gold",
-           "Site", "Last", "Pk");
-           title_sw = TRUE;
-        }
-        if ( tot_match <= dis_num )         /* print record if applicable */
-        {
-           size_t sex_idx  = static_cast<unsigned char>( r.sex );
-           size_t race_idx = static_cast<unsigned char>( r.race );
-           size_t cls_idx  = static_cast<unsigned char>( r.plrclass );
-           size_t clan_idx = static_cast<unsigned char>( r.clan );
-           size_t coun_idx = static_cast<unsigned char>( r.council );
-
-           char sex_ch = ( sex_idx < sizeof(sex) - 1 ) ? sex[sex_idx] : '?';
-           char cls_ch = ( cls_idx < sizeof(plrclass) - 1 ) ? plrclass[cls_idx] : '?';
-           const char *race_str = ( race_idx < sizeof(race) / sizeof(race[0]) ) ? race[race_idx] : "??";
-           const char *clan_str = ( clan_idx < sizeof(clan) / sizeof(clan[0]) ) ? clan[clan_idx] : "???";
-           const char *coun_str = ( coun_idx < sizeof(council) / sizeof(council[0]) ) ? council[coun_idx] : "???";
-           char pkill_ch = isprint( static_cast<unsigned char>( r.pkill ) ) ? r.pkill : '?';
-
-           ch_printf(ch,
-  "%-12s %2d %c %2s %c %3s %3s %5hd %11ld %-15s %6ld %c\n",
-              r.name, static_cast<int>( r.level ), sex_ch,
-              race_str, cls_ch, clan_str, coun_str,
-              r.room, r.gold, r.site, r.last, pkill_ch);
-        }
+        r.name[MAX_NAME_LENGTH - 1] = '\0';
+        r.site[MAX_SITE_LENGTH - 1] = '\0';
+        GrubPlayerEntry entry;
+        entry.rec = r;
+        entry.full_level = static_cast<unsigned char>( r.level );
+        entry.full_room = r.room;
+        gr_clan_abbrev_by_index( static_cast<unsigned char>( r.clan ), entry.clan_abbrev );
+        gr_emit_entry( ch, entry, op_num, or_sw, dis_num, title_sw, tot_match );
      }
+     FCLOSE (fp);
   }
-  FCLOSE (fp);
+  else
+  {
+     std::vector<GrubPlayerEntry> entries = gr_scan_pfiles();
+     for ( const GrubPlayerEntry &entry : entries )
+        gr_emit_entry( ch, entry, op_num, or_sw, dis_num, title_sw, tot_match );
+  }
+
   if (tot_match == 0 )
      ch_printf(ch, "Zero matches were found.\n");
   else ch_printf(ch, "%5d matches in total\n", tot_match);
@@ -1240,6 +1592,12 @@ void do_grub (CHAR_DATA *ch, char *argument)
   if ( arg1.empty() )
   {
      ch_printf(ch, "Syntax <max results> [keywords] [operands].\n");
+     ch_printf(ch, "       grub rebuild\n");
+     return;
+  }
+  if ( !str_cmp( arg1, "rebuild" ) )
+  {
+     gr_rebuild( ch );
      return;
   }
   if ( isdigit(static_cast<unsigned char>(*arg1.c_str())) )        /* first argument is number of display lines */
@@ -1277,7 +1635,6 @@ void do_grub (CHAR_DATA *ch, char *argument)
 
 void do_showlayers( CHAR_DATA *ch, char *argument )
 {
-extern    OBJ_INDEX_DATA  *obj_index_hash[MAX_KEY_HASH];
 OBJ_INDEX_DATA *pObj;
 std::string arg1;
 std::string argstr = argument;
@@ -1297,9 +1654,10 @@ return;
 
 display_limit = strtoi(arg1);
 pager_printf(ch, "      Vnum      Wear Layer   Description \n");
+GameContext *ctx = resolve_game_context(ch->game);
 for (hash = 0; hash < MAX_KEY_HASH; hash++) /* loop thru obj_index_hash */
-  if ( obj_index_hash[hash] )
-     for (pObj=obj_index_hash[hash]; pObj; pObj=pObj->next)
+  if ( ctx->obj_index_hash[hash] )
+     for (pObj=ctx->obj_index_hash[hash]; pObj; pObj=pObj->next)
          if (pObj->layers > 0)
          {
             if (++cou <= display_limit)
@@ -1376,6 +1734,8 @@ send_to_char( "diagnose mrc num racevnum1 vnum2 - mobs/race/class\n"
    "   display all mobs of a particular race/class combo.\n"
    "   e.g. diagnose mrc 50 0 3 7500 7534 - show 50 human warriors "
    " in Edo.\n", ch);
+send_to_char( "diagnose time  -  display current server month/day/hour/min\n", ch );
+send_to_char( "diagnose visit -  inspect carried object hierarchy\n", ch );
 
 }
 
@@ -1387,6 +1747,7 @@ send_to_char( "diagnose mrc num racevnum1 vnum2 - mobs/race/class\n"
 
 void diag_ins (OBJ_INDEX_DATA *p, int siz, OBJ_INDEX_DATA **f, CHAR_DATA *ch)
 {
+    (void)ch;
 int  cou =  0;                             /* temporary counter */
 int  ins = -1;                             /* insert pos in dynamic f array */
 
@@ -1411,9 +1772,6 @@ if ( ins>=0 )                              /* if vnum occurs more frequently */
 void do_diagnose( CHAR_DATA *ch, char *argument )
 {
 #define   DIAG_MAX_SIZE  1000
-extern    OBJ_INDEX_DATA  *obj_index_hash[MAX_KEY_HASH];
-extern    ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
-extern    MOB_INDEX_DATA  *mob_index_hash[MAX_KEY_HASH];
 OBJ_INDEX_DATA *pObj;
 OBJ_INDEX_DATA **freq;                        /* dynamic array of pointers */
 std::string arg1;
@@ -1468,10 +1826,11 @@ if (!str_cmp(arg1, "rf"))
    hi = (!arg4.empty()) ? strtoi (arg4) : 32767;
 
    ch_printf (ch, "\nRoom Vnums\n");
+   GameContext *ctx = resolve_game_context(ch->game);
    for (cou = 0; cou < MAX_KEY_HASH; cou++)
    {
-      if ( room_index_hash[cou] )
-         for (pRoom = room_index_hash[cou]; pRoom; pRoom = pRoom->next)
+      if ( ctx->room_index_hash[cou] )
+         for (pRoom = ctx->room_index_hash[cou]; pRoom; pRoom = pRoom->next)
          {
             if (pRoom->vnum >= lo && pRoom->vnum <= hi)
             {
@@ -1497,9 +1856,10 @@ if (!str_cmp(arg1, "of")) {
    CREATE_ARRAY(freq, OBJ_INDEX_DATA *, num);           /* dynamic freq array */
    for (cou = 0; cou < num; cou++)                /* initialize freq array */
        freq[cou] = NULL;                          /* to NULL pointers */
+   GameContext *ctx = resolve_game_context(ch->game);
    for (cou = 0; cou < MAX_KEY_HASH; cou++) {     /* loop thru obj_index_hash */
-       if ( obj_index_hash[cou] )                 /* safety check */
-          for (pObj=obj_index_hash[cou];          /* loop thru all pObjInd */
+       if ( ctx->obj_index_hash[cou] )                 /* safety check */
+          for (pObj=ctx->obj_index_hash[cou];          /* loop thru all pObjInd */
                pObj; pObj=pObj->next)
                diag_ins (pObj, num, freq, ch);    /* insert pointer into list */
        }
@@ -1507,54 +1867,6 @@ if (!str_cmp(arg1, "of")) {
    for (cou = 0; cou < num && freq[cou]; cou++)
        ch_printf(ch, "%3d%8d%8d\n", cou+1,freq[cou]->vnum,freq[cou]->count);
    DISPOSE_ARRAY(freq);
-   return;
-   }
-
-if (!str_cmp(arg1, "mm")) {
-   DESCRIPTOR_DATA *d;
-   CHAR_DATA *victim;
-
-   if ( arg2.empty() )
-      return;
-
-   if ( get_trust(ch) < LEVEL_SUB_IMPLEM )
-      return;
-
-   if ( ( victim = get_char_world( ch, arg2 ) ) == NULL )
-      {
-      send_to_char( "Not here.\n", ch );
-      return;
-      }
-
-   if ( !victim->desc )
-      {
-      send_to_char( "No descriptor.\n", ch );
-      return;
-      }
-
-   if ( victim == ch )
-      {
-      send_to_char( "Cancelling.\n", ch );
-      for ( d = first_descriptor; d; d = d->next )
-          if ( d->snoop_by == ch->desc )
-             d->snoop_by = NULL;
-      return;
-      }
-
-   if ( victim->desc->snoop_by )
-      {
-      send_to_char( "Busy.\n", ch );
-      return;
-      }
-
-   if ( get_trust( victim ) >= get_trust( ch ) )
-      {
-       send_to_char( "Busy.\n", ch );
-       return;
-       }
-
-   victim->desc->snoop_by = ch->desc;
-   send_to_char( "Ok.\n", ch );
    return;
    }
 
@@ -1569,9 +1881,10 @@ if (!str_cmp(arg1, "zero"))
 
    if (!arg2.empty())
       zero_num = strtoi (arg2);
+   GameContext *ctx = resolve_game_context(ch->game);
    for (cou = 0; cou < MAX_KEY_HASH; cou++)     /* loop thru obj_index_hash */
-       if ( obj_index_hash[cou] )
-          for (pObj=obj_index_hash[cou]; pObj; pObj=pObj->next)
+       if ( ctx->obj_index_hash[cou] )
+          for (pObj=ctx->obj_index_hash[cou]; pObj; pObj=pObj->next)
               if (pObj->weight == 0) {
                  zero_obj_ind++;
                  zero_obj += pObj->count;
@@ -1598,92 +1911,6 @@ diag_visit_obj( ch, ch->first_carrying);
 return;
 }
 
-
-if (!str_cmp(arg1, "xxxobxxx"))
-{
-//OBJ_INDEX_DATA *px;
-OBJ_DATA       *po, *pt = NULL;
-//AFFECT_DATA    *pa;
-int            i=0;
-char           buf[MAX_STRING_LENGTH];
-
-//pa=NULL;
-ch_printf(ch, "CHAR name=%s \n", ch->name);
-SPRINTF(buf, "%s", ch->first_carrying ? ch->first_carrying->name : "NULL");
-ch_printf(ch, "   first_carry=%s\n", buf);
-SPRINTF(buf, "%s", ch->last_carrying ? ch->last_carrying->name : "NULL");
-ch_printf(ch, "   last_carry=%s\n", buf);
-
-/*
-for (pa=ch->first_affect; pa; pa=pa->next)
-   ch_printf(ch,
-   "   type=%d duration=%d location=%d modifier=%d bitvector=%d\n",
-   pa->type, pa->duration, pa->location, pa->modifier, pa->bitvector);
- */
-
-for (po=first_object; po; po=po->next)
-{
-    i++;
-    pt=NULL;
-    if ( !po->carried_by && !po->in_obj ) continue;
-    if ( !po->carried_by )
-    {
-       pt = po;
-       while( pt->in_obj )           /* could be in a container on ground */
-              pt=pt->in_obj;
-    }
-    if ( ch==po->carried_by || (pt && ch==pt->carried_by) )
-    {
-//       px = po->pIndexData;
-       ch_printf(ch, "\n%d OBJ name=%s \n", i, po->name);
-       SPRINTF(buf, "%s", po->next_content ? po->next_content->name : "NULL");
-       ch_printf(ch, "   next_content=%s\n", buf);
-       SPRINTF(buf, "%s", po->prev_content ? po->prev_content->name : "NULL");
-       ch_printf(ch, "   prev_content=%s\n", buf);
-       SPRINTF(buf, "%s", po->first_content ? po->first_content->name : "NULL");
-       ch_printf(ch, "   first_content=%s\n", buf);
-       SPRINTF(buf, "%s", po->last_content ? po->last_content->name : "NULL");
-       ch_printf(ch, "   last_content=%s\n", buf);
-       ch_printf(ch, "Flags: %s\n", bitset_to_string(po->objflags, obj_flag_table).c_str());
-/*  
-     ch_printf(ch, 
-       "\nINDEX_DATA vnum=%d name=%s level=%d extra_flags=%d\n",
-       px->vnum, px->name, px->level, px->extra_flags);
-
-       ch_printf(ch,
-       "v0=%d v1=%d v2=%d v3=%d v4=%d v5=%d item_type=%d\n",
-       px->value[0], px->value[1], px->value[2], px->value[3],
-       px->value[4], px->value[5], px->item_type);
-*/
-/*
-       for (pa=px->first_affect; pa; pa=pa->next)
-           ch_printf(ch,
-           "   type=%d duration=%d location=%d modifier=%d bitvector=%d\n",
-           pa->type, pa->duration, pa->location, pa->modifier, pa->bitvector);
-*/
-/*
-      ch_printf(ch,
-      "\nOBJECT_DATA %d name=%s level=%d wear_flags=%d wear_loc=%d\n",
-      i, po->name, po->level, po->wear_flags, po->wear_loc);
-*/
-/*
-      ch_printf(ch,
-      "v0=%d v1=%d v2=%d v3=%d v4=%d v5=%d item_type=%d\n",
-       po->value[0], po->value[1], po->value[2], po->value[3],
-       po->value[4], po->value[5], po->item_type);
-*/
-/*
-       for (pa=po->first_affect; pa; pa=pa->next)
-           ch_printf(ch,
-           "   type=%d duration=%d location=%d modifier=%d bitvector=%d\n",
-           pa->type, pa->duration, pa->location, pa->modifier, pa->bitvector);
-*/
-
-    }
-}
-return;
-}
-
 if (!str_cmp(arg1, "mrc"))
 {
    MOB_INDEX_DATA *pm;
@@ -1704,10 +1931,11 @@ if (!str_cmp(arg1, "mrc"))
 
    send_to_char("\n", ch);
 
+   GameContext *ctx = resolve_game_context(ch->game);
    for (cou = 0; cou < MAX_KEY_HASH; cou++)
    {
-      if ( mob_index_hash[cou] )
-         for (pm = mob_index_hash[cou]; pm; pm = pm->next)
+      if ( ctx->mob_index_hash[cou] )
+         for (pm = ctx->mob_index_hash[cou]; pm; pm = pm->next)
          {
             if ( pm->vnum >= vnum1 && pm->vnum <= vnum2
             &&   pm->race==race && dis_cou++ < dis_num )

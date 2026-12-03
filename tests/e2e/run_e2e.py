@@ -10,6 +10,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import uuid
@@ -302,6 +303,67 @@ def _run_self_check(repo: Path, mode: str, keep_workspaces: bool) -> dict[str, A
     }
 
 
+PERSISTENCE_SCRIPTS: tuple[str, ...] = (
+    "clan_roster_test.py",
+    "clone_save_test.py",
+    "home_recovery_test.py",
+    "bounty_recovery_test.py",
+)
+
+
+def _run_persistence_suite(repo: Path, binary_path: Path, keep_workspaces: bool) -> dict[str, Any]:
+    """Execute all 4 persistence recovery scripts against `binary_path`."""
+    persist_dir = repo / "tests" / "persistence"
+    results: list[dict[str, Any]] = []
+    for script_name in PERSISTENCE_SCRIPTS:
+        script_path = persist_dir / script_name
+        cmd = [
+            sys.executable,
+            "-B",
+            str(script_path),
+            "--repo",
+            str(repo),
+            "--binary",
+            str(binary_path),
+        ]
+        if keep_workspaces:
+            cmd.append("--keep-workspaces")
+        t0 = time.monotonic()
+        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        duration_s = time.monotonic() - t0
+        combined = ((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip()
+        passed = proc.returncode == 0
+        results.append(
+            {
+                "name": script_path.stem,
+                "script": str(script_path.relative_to(repo)),
+                "passed": passed,
+                "returncode": proc.returncode,
+                "duration_s": round(duration_s, 2),
+                "output_tail": "\n".join(combined.splitlines()[-15:]),
+            }
+        )
+        status_tag = "PASS" if passed else "FAIL"
+        line = f"[{status_tag}] persistence/{script_name} ({duration_s:.2f}s)"
+        if not passed and combined:
+            line += f"\n    {results[-1]['output_tail']}"
+        print(line, flush=True)
+
+    passed_count = sum(1 for item in results if item["passed"])
+    failed_count = len(results) - passed_count
+    print(
+        f"Persistence: total={len(results)} PASS={passed_count} FAIL={failed_count}",
+        flush=True,
+    )
+    return {
+        "total": len(results),
+        "passed": passed_count,
+        "failed": failed_count,
+        "all_passed": failed_count == 0 and len(results) == len(PERSISTENCE_SCRIPTS),
+        "results": results,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     rc_wsl = _maybe_reexec_in_wsl(raw_argv)
@@ -313,10 +375,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--feature", action="append", default=None, help="Filter by feature (e.g. F01)")
     parser.add_argument("--test", action="append", default=None, help="Filter by test ID")
     parser.add_argument("--mode", choices=("diagnostic", "gate"), default="diagnostic")
+    parser.add_argument(
+        "--include-persistence",
+        action="store_true",
+        help="Run the 4 tests/persistence/* recovery scripts with the suite",
+    )
+    parser.add_argument(
+        "--skip-persistence",
+        action="store_true",
+        help="Skip tests/persistence/* scripts when running --tier all --mode gate",
+    )
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--static-only", action="store_true", help="Run only static scanners")
     action.add_argument("--self-check", action="store_true", help="Verify E2E harness subsystems end-to-end")
     action.add_argument("--list", action="store_true", help="Verify and list the adopted case manifest")
+    action.add_argument(
+        "--persistence-only",
+        action="store_true",
+        help="Build once and run only the 4 tests/persistence/* recovery scripts",
+    )
     parser.add_argument("--json-out", default=None, help="Write JSON report to file")
     parser.add_argument("--repo", default=str(_REPO_ROOT), help="Path to SWRIPMUD repo")
     parser.add_argument("--keep-workspaces", action="store_true", help="Preserve /var/tmp/swrip-e2e-* workspaces")
@@ -349,6 +426,33 @@ def main(argv: list[str] | None = None) -> int:
             exit_code = 0 if report_payload["all_passed"] else 1
         else:
             exit_code = 0
+    elif args.persistence_only:
+        from tests.e2e.framework import E2EContext
+
+        ctx = E2EContext(
+            repo_path=repo,
+            mode=args.mode,
+            keep_workspaces=args.keep_workspaces,
+        )
+        persist_bin_dir = Path(tempfile.mkdtemp(prefix="swrip-e2e-pbin-", dir="/var/tmp"))
+        try:
+            bin_src = ctx.ensure_compiled_binary()
+            persist_bin = persist_bin_dir / "swrip"
+            shutil.copy2(bin_src, persist_bin)
+            persist_bin.chmod(0o755)
+            ctx.cleanup()
+            persistence_meta = _run_persistence_suite(repo, persist_bin, args.keep_workspaces)
+            report_payload = {
+                "mode": args.mode,
+                "persistence_only": True,
+                "persistence": persistence_meta,
+            }
+            if args.mode == "gate":
+                exit_code = 0 if persistence_meta["all_passed"] else 1
+        finally:
+            ctx.cleanup()
+            if not args.keep_workspaces and persist_bin_dir.exists():
+                shutil.rmtree(persist_bin_dir, ignore_errors=True)
     else:
         from tests.e2e.framework import E2EContext, get_registered_tests, run_tests
         from tests.e2e.manifest import EXCLUDED_CASES, gate_passed, validate_registry
@@ -384,17 +488,44 @@ def main(argv: list[str] | None = None) -> int:
         if args.list:
             report_payload = {
                 "loaded_tier_modules": loaded_modules,
+                "case_count": len(specs),
                 "case_ids": [spec.id for spec in specs],
+                "excluded_count": len(EXCLUDED_CASES),
                 "excluded_cases": EXCLUDED_CASES,
+                "persistence_scripts": list(PERSISTENCE_SCRIPTS),
             }
             print(json.dumps(report_payload, indent=2))
         else:
+            run_persistence = args.include_persistence or (
+                args.tier == "all"
+                and args.mode == "gate"
+                and not args.feature
+                and not args.test
+                and not args.skip_persistence
+            )
             ctx = E2EContext(
                 repo_path=repo,
                 mode=args.mode,
                 keep_workspaces=args.keep_workspaces,
             )
-            results, meta = run_tests(specs, ctx)
+            persist_bin_dir: Path | None = None
+            persist_bin: Path | None = None
+            try:
+                if run_persistence:
+                    persist_bin_dir = Path(tempfile.mkdtemp(prefix="swrip-e2e-pbin-", dir="/var/tmp"))
+                    bin_src = ctx.ensure_compiled_binary()
+                    persist_bin = persist_bin_dir / "swrip"
+                    shutil.copy2(bin_src, persist_bin)
+                    persist_bin.chmod(0o755)
+
+                results, meta = run_tests(specs, ctx)
+                persistence_meta: dict[str, Any] | None = None
+                if run_persistence and persist_bin is not None:
+                    persistence_meta = _run_persistence_suite(repo, persist_bin, args.keep_workspaces)
+            finally:
+                if not args.keep_workspaces and persist_bin_dir is not None and persist_bin_dir.exists():
+                    shutil.rmtree(persist_bin_dir, ignore_errors=True)
+
             report_payload = {
                 "mode": args.mode,
                 "loaded_tier_modules": loaded_modules,
@@ -403,6 +534,8 @@ def main(argv: list[str] | None = None) -> int:
                 "summary": meta,
                 "results": [asdict(r) for r in results],
             }
+            if persistence_meta is not None:
+                report_payload["persistence"] = persistence_meta
 
             for r in results:
                 line = f"[{r.status}] {r.id} ({r.feature} T{r.tier}, {r.duration_s:.2f}s) - {r.title}"
@@ -416,7 +549,10 @@ def main(argv: list[str] | None = None) -> int:
                 f"SKIP={c['SKIP']} ERROR={c['ERROR']} sanitizer_clean={meta['sanitizer_clean']}"
             )
             if args.mode == "gate":
-                exit_code = 0 if gate_passed(specs, results, meta) else 1
+                ok = gate_passed(specs, results, meta)
+                if persistence_meta is not None:
+                    ok = ok and persistence_meta["all_passed"]
+                exit_code = 0 if ok else 1
             else:
                 exit_code = 0
 

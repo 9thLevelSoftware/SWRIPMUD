@@ -23,7 +23,7 @@ Dammsg       dispel evil~
 Wearoff      !Dispel Evil!~
 Teachers     50~
 Alignment   1001
-Minlevel     105
+Minlevel     40
 End
 
 #SKILL
@@ -75,6 +75,7 @@ Minpos       8
 Slot         236
 Mana         50
 Rounds       12
+Guild        7
 Code         spell_smaug
 Dammsg       ~
 Wearoff      Your lungs revert to their original state.~
@@ -84,7 +85,7 @@ Hitroom      $N's lungs take on the ability to breathe water...~
 Teachers     50 605~
 AffectEx       'l*23' 0 '' 31
 Alignment   100
-Minlevel     101
+Minlevel     20
 End
 
 #SKILL
@@ -185,7 +186,6 @@ Wearoff      Your pent up energy disperses into the deck.~
 Hitchar      $N's eyelids seem heavy for a moment.~
 Hitvict      You prepare to absorb incoming energy.~
 Hitroom      $N's eyelids seem heavy for a moment.~
-Dice         none~
 Value        30
 Teachers     50 605~
 AffectEx       'l*5' 28 '3' -1
@@ -606,7 +606,6 @@ Code         spell_smaug
 Dammsg       spiritual wrath~
 Dice         44*W~
 Participants 3
-Components   V@43~
 Teachers     605~
 AffectEx       '6' 0 '' 0
 Alignment   -1001
@@ -1148,7 +1147,6 @@ Dammsg       ~
 Hitvict      A warm feeling flows through you.~
 Hitroom      A warm feeling flows through $N.~
 Participants 2
-Components   V@43~
 Teachers     50~
 AffectEx       '' 13 '200' -1
 Alignment   1001
@@ -1582,7 +1580,7 @@ Name         cloak~
 Type         Skill
 Flags        0
 Guild        7
-Code         do_disguise
+Code         do_cloak
 Dammsg       ~
 Teachers     605 50~
 Minlevel     50
@@ -1593,7 +1591,7 @@ Name         cutdoor~
 Type         Skill
 Flags        0
 Guild        7
-Code         spell_null
+Code         do_cutdoor
 Dammsg       ~
 Teachers     50 605 6112 7310~
 Minlevel     20
@@ -1744,7 +1742,7 @@ Guild        2
 Code         spell_null
 Dammsg       ~
 Teachers     32010 206~
-Minlevel     105
+Minlevel     60
 End
 
 #SKILL
@@ -1819,19 +1817,6 @@ Wearoff      !!~
 Difficulty   4
 Teachers     32011 10104 10504~
 Minlevel     100
-End
-
-#SKILL
-Name         gemcutting~
-Type         Skill
-Flags        0
-Minpos       5
-Guild        2
-Code         spell_null
-Dammsg       ~
-Wearoff      !done!~
-Teachers     32010 206~
-Minlevel     50
 End
 
 #SKILL
@@ -2128,7 +2113,7 @@ Guild        2
 Code         spell_null
 Dammsg       ~
 Teachers     28607 32010 206~
-Minlevel     101
+Minlevel     30
 End
 
 #SKILL
@@ -2384,7 +2369,7 @@ Target       1
 Minpos       7
 Rounds       8
 Guild        0
-Code         spell_null
+Code         do_punch
 Dammsg       punch~
 Wearoff      !Punch!~
 Teachers     32012 32011 412 10509 9757 9718~
@@ -2409,11 +2394,13 @@ End
 Name         repair_module~
 Type         Skill
 Flags        0
+Minpos       5
+Rounds       12
 Guild        2
 Code         do_repair_module
 Dammsg       ~
-Teachers     32010 206~
-Minlevel     110
+Teachers     32010~
+Minlevel     35
 End
 
 #SKILL
@@ -2434,11 +2421,13 @@ End
 Name         sabotage~
 Type         Skill
 Flags        0
+Minpos       8
+Rounds       12
 Guild        2
 Code         do_sabotage
 Dammsg       ~
 Teachers     10340 32007 32008 32040~
-Minlevel     120
+Minlevel     60
 End
 
 #SKILL
@@ -2583,11 +2572,11 @@ Name         slicing~
 Type         Skill
 Flags        134217728
 Rounds       3
-Guild        7
+Guild        2
 Code         spell_null
 Dammsg       ~
 Teachers     32010 206~
-Minlevel     105
+Minlevel     45
 End
 
 #SKILL
@@ -2760,7 +2749,7 @@ Type         Skill
 Flags        0
 Minpos       6
 Guild        7
-Code         spell_null
+Code         do_study
 Dammsg       ~
 Minlevel     10
 End
@@ -2772,11 +2761,12 @@ Flags        4
 Target       1
 Minpos       7
 Rounds       8
-Code         do_punch
+Guild        0
+Code         do_stun
 Dammsg       stun~
 Wearoff      You regain consciousness.~
 Teachers     32012 32011 412~
-Minlevel     105
+Minlevel     55
 End
 
 #SKILL
@@ -2996,7 +2986,7 @@ End
 Name         binary~
 Type         Tongue
 Flags        0
-Code         spell_smaug
+Code         spell_null
 Dammsg       ~
 Minlevel     0
 End
@@ -3053,7 +3043,7 @@ End
 Name         devaronese~
 Type         Tongue
 Flags        0
-Code         spell_smaug
+Code         spell_null
 Dammsg       ~
 Minlevel     0
 End
@@ -3091,7 +3081,7 @@ End
 Name         falleen~
 Type         Tongue
 Flags        0
-Code         spell_smaug
+Code         spell_null
 Dammsg       ~
 Minlevel     0
 End
@@ -3128,7 +3118,7 @@ End
 Name         gotalse~
 Type         Tongue
 Flags        0
-Code         spell_smaug
+Code         spell_null
 Dammsg       ~
 Minlevel     0
 End
@@ -3156,7 +3146,7 @@ End
 Name         ithorese~
 Type         Tongue
 Flags        0
-Code         spell_smaug
+Code         spell_null
 Dammsg       ~
 Minlevel     0
 End
@@ -3276,56 +3266,6 @@ Flags        0
 Code         spell_null
 Dammsg       ~
 Minlevel     0
-End
-
-#SKILL
-Name         bite~
-Type         Skill
-Flags        0
-Minpos       7
-Code         spell_null
-Dammsg       bite~
-Minlevel     105
-End
-
-#SKILL
-Name         claw~
-Type         Skill
-Flags        0
-Minpos       7
-Code         spell_null
-Dammsg       claw~
-Minlevel     105
-End
-
-#SKILL
-Name         sting~
-Type         Skill
-Flags        0
-Minpos       7
-Code         spell_null
-Dammsg       sting~
-Minlevel     105
-End
-
-#SKILL
-Name         tail~
-Type         Skill
-Flags        0
-Minpos       7
-Code         spell_null
-Dammsg       tail~
-Minlevel     105
-End
-
-#SKILL
-Name         brew~
-Type         Skill
-Flags        0
-Minpos       5
-Code         spell_null
-Dammsg       ~
-Minlevel     105
 End
 
 #SKILL

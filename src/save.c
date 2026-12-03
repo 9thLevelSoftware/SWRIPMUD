@@ -43,10 +43,6 @@
  */
 #define SAVEVERSION	3
 
-
-CHAR_DATA *quitting_char, *loading_char, *saving_char;
-
-
 /*
  * Externals
  */
@@ -65,8 +61,6 @@ static void fread_obj_versioned(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_i
                                int file_version, ObjectNest &nest, EquipmentSlots *equipment = nullptr);
 void	write_corpses	args( ( CHAR_DATA *ch, const std::string& name ) );
 CHAR_DATA *  fread_mobile( GameContext *game, FILE *fp, int file_version = SAVEVERSION );
-void write_char_mobile( CHAR_DATA *ch , char *argument );
-void read_char_mobile( GameContext *game, char *argument );
 void fwrite_mobile( FILE *fp, CHAR_DATA *mob );
 
 
@@ -97,7 +91,7 @@ void de_equip_char(CHAR_DATA *ch, EquipmentSlots &equipment)
  */
 void re_equip_char(CHAR_DATA *ch, const EquipmentSlots &equipment)
 {
-    if (quitting_char == ch)
+    if (resolve_game_context(ch ? ch->game : nullptr)->quitting_char == ch)
         return;
 
     for (int wear = 0; wear < MAX_WEAR; ++wear)
@@ -343,7 +337,8 @@ bool save_char_obj( CHAR_DATA *ch )
     if ( !ch->name || !ch->name[0] || !ch->pcdata )
 	return false;
 
-    saving_char = ch;
+    GameContext *game = resolve_game_context( ch->game );
+    game->saving_char = ch;
     /* Keep the player's clan data in sync. */
     if ( ch->pcdata->clan )
 	save_clan( ch->pcdata->clan );
@@ -431,8 +426,8 @@ bool save_char_obj( CHAR_DATA *ch )
     }
 
     write_corpses(ch, "");
-    quitting_char = NULL;
-    saving_char   = NULL;
+    game->quitting_char = NULL;
+    game->saving_char   = NULL;
     return saved;
 }
 
@@ -455,8 +450,9 @@ bool save_clone( CHAR_DATA *ch, const ROOM_INDEX_DATA *room )
         return false;
     }
 
-    CHAR_DATA *previous_saving_char = saving_char;
-    saving_char = ch;
+    GameContext *game = resolve_game_context( ch->game );
+    CHAR_DATA *previous_saving_char = game->saving_char;
+    game->saving_char = ch;
     EquipmentSlots equipment;
     de_equip_char(ch, equipment);
     ++ch->pcdata->clones;
@@ -469,7 +465,7 @@ bool save_clone( CHAR_DATA *ch, const ROOM_INDEX_DATA *room )
 
     --ch->pcdata->clones;
     re_equip_char(ch, equipment);
-    saving_char = previous_saving_char;
+    game->saving_char = previous_saving_char;
 
     if ( complete )
     {
@@ -589,11 +585,6 @@ void fread_bitset(FILE *fp, FLAG_SET &bv)
         if ( feof( fp ) || ferror( fp ) )
             break;
     }
-}
-
-void call_to_stop()
-{
-	;
 }
 
 void fread_bitset_compat(FILE *fp, FLAG_SET &bv)
@@ -746,6 +737,8 @@ static void fwrite_char( CHAR_DATA *ch, FILE *fp, const ROOM_INDEX_DATA *saved_r
       fprintf( fp, "Description  %s~\n",	ch->description	);
     fprintf( fp, "Sex          %d\n",	ch->sex			);
     fprintf( fp, "Race         %d\n",	ch->race		);
+    fprintf( fp, "Height       %d\n",	ch->height		);
+    fprintf( fp, "Weight       %d\n",	ch->weight		);
     fprintf( fp, "MainAbility  %d\n",	ch->main_ability	);
     fprintf( fp, "Speaking    %d\n", ch->speaking );
 	fwrite_bitset( fp, "Speaks", ch->speaks);
@@ -889,6 +882,8 @@ static void fwrite_char( CHAR_DATA *ch, FILE *fp, const ROOM_INDEX_DATA *saved_r
 	}
 	if ( ch->pcdata->clan_name && ch->pcdata->clan_name[0] != '\0' )
 	  fprintf( fp, "Clan         %s~\n",	ch->pcdata->clan_name	);
+	if ( ch->pcdata->whoCloak )
+	  fprintf( fp, "WhoCloak     %d\n",	1			);
 	fwrite_bitset(fp, "FlagsEx", ch->pcdata->flags);
         if ( ch->pcdata->release_date > current_time )
             fprintf( fp, "Helled       %lld %s~\n",
@@ -934,26 +929,27 @@ static void fwrite_char( CHAR_DATA *ch, FILE *fp, const ROOM_INDEX_DATA *saved_r
 	else
             fprintf( fp, "Site         (Link-Dead)\n" );
 	
-	for ( sn = 1; sn < top_sn; sn++ )
+	GameContext *game = resolve_game_context( ch->game );
+	for ( sn = 1; sn < game->top_sn; sn++ )
 	{
-	    if ( skill_table[sn]->name && ch->pcdata->learned[sn] > 0 )
-		switch( skill_table[sn]->type )
+	    if ( game->skill_table[sn]->name && ch->pcdata->learned[sn] > 0 )
+		switch( game->skill_table[sn]->type )
 		{
 		    default:
 			fprintf( fp, "Skill        %d '%s'\n",
-			  ch->pcdata->learned[sn], skill_table[sn]->name );
+			  ch->pcdata->learned[sn], game->skill_table[sn]->name );
 			break;
 		    case SKILL_SPELL:
 			fprintf( fp, "Spell        %d '%s'\n",
-			  ch->pcdata->learned[sn], skill_table[sn]->name );
+			  ch->pcdata->learned[sn], game->skill_table[sn]->name );
 			break;
 		    case SKILL_WEAPON:
 			fprintf( fp, "Weapon       %d '%s'\n",
-			  ch->pcdata->learned[sn], skill_table[sn]->name );
+			  ch->pcdata->learned[sn], game->skill_table[sn]->name );
 			break;
 		    case SKILL_TONGUE:
 			fprintf( fp, "Tongue       %d '%s'\n",
-			  ch->pcdata->learned[sn], skill_table[sn]->name );
+			  ch->pcdata->learned[sn], game->skill_table[sn]->name );
 			break;
 		}
 	}
@@ -1093,39 +1089,42 @@ void fwrite_obj( CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest,
       fprintf( fp, "Values       %d %d %d %d %d %d\n",
 	obj->value[0], obj->value[1], obj->value[2],
 	obj->value[3], obj->value[4], obj->value[5]     );
+    if ( obj->item_type == ITEM_WEAPON && obj->blaster_setting )
+      fprintf( fp, "BlasterSetting %d\n", obj->blaster_setting );
 	fwrite_bitset(fp, "Objflags", obj->objflags);
+    GameContext *game = resolve_game_context( ch ? ch->game : obj->game );
     switch ( obj->item_type )
     {
     case ITEM_PILL: /* was down there with staff and wand, wrongly - Scryn */
     case ITEM_POTION:
 	if ( IS_VALID_SN(obj->value[1]) )
 	    fprintf( fp, "Spell 1      '%s'\n",
-		skill_table[obj->value[1]]->name );
+		game->skill_table[obj->value[1]]->name );
 
 	if ( IS_VALID_SN(obj->value[2]) )
 	    fprintf( fp, "Spell 2      '%s'\n",
-		skill_table[obj->value[2]]->name );
+		game->skill_table[obj->value[2]]->name );
 
 	if ( IS_VALID_SN(obj->value[3]) )
 	    fprintf( fp, "Spell 3      '%s'\n",
-		skill_table[obj->value[3]]->name );
+		game->skill_table[obj->value[3]]->name );
 
 	break;
 
     case ITEM_DEVICE:
 	if ( IS_VALID_SN(obj->value[3]) )
 	    fprintf( fp, "Spell 3      '%s'\n",
-		skill_table[obj->value[3]]->name );
+		game->skill_table[obj->value[3]]->name );
 
 	break;
     case ITEM_SALVE:
 	if ( IS_VALID_SN(obj->value[4]) )
 	    fprintf( fp, "Spell 4      '%s'\n",
-		skill_table[obj->value[4]]->name );
+		game->skill_table[obj->value[4]]->name );
 
 	if ( IS_VALID_SN(obj->value[5]) )
 	    fprintf( fp, "Spell 5      '%s'\n",
-		skill_table[obj->value[5]]->name );
+		game->skill_table[obj->value[5]]->name );
 	break;
     }
 	if (obj->trig_flags.any() )
@@ -1136,7 +1135,7 @@ void fwrite_obj( CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest,
 	/*
 	 * Save extra object affects				-Thoric
 	 */
-	if ( paf->type < 0 || paf->type >= top_sn )
+	if ( paf->type < 0 || paf->type >= game->top_sn )
 	{
 	  fprintf( fp, "AffectEx       %d %d %d %d %d\n",
 	    paf->type,
@@ -1146,21 +1145,21 @@ void fwrite_obj( CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest,
 	    || paf->location == APPLY_REMOVESPELL
 	    || paf->location == APPLY_STRIPSN)
 	    && IS_VALID_SN(paf->modifier))
-	    ? skill_table[paf->modifier]->slot : paf->modifier,
+	    ? game->skill_table[paf->modifier]->slot : paf->modifier,
 	    paf->location,
 	    paf->bitvector
 	    );
 	}
 	else
 	  fprintf( fp, "AffectDataEx   '%s' %d %d %d %d\n",
-	    skill_table[paf->type]->name,
+	    game->skill_table[paf->type]->name,
 	    paf->duration,
 	     ((paf->location == APPLY_WEAPONSPELL
 	    || paf->location == APPLY_WEARSPELL
 	    || paf->location == APPLY_REMOVESPELL
 	    || paf->location == APPLY_STRIPSN)
 	    && IS_VALID_SN(paf->modifier))
-	    ? skill_table[paf->modifier]->slot : paf->modifier,
+	    ? game->skill_table[paf->modifier]->slot : paf->modifier,
 	    paf->location,
 	    paf->bitvector
 	    );
@@ -1211,7 +1210,8 @@ bool load_char_obj_v2( DESCRIPTOR_DATA *d, const std::string& name, bool preload
     CREATE( ch, CHAR_DATA, 1 );
 	ch->game = d->game;
     clear_char( ch );
-    loading_char = ch;
+    GameContext *game = resolve_game_context( ch->game );
+    game->loading_char = ch;
 
 	ch->game = d->game;
 	ch->pcdata = new PC_DATA();
@@ -1232,8 +1232,6 @@ bool load_char_obj_v2( DESCRIPTOR_DATA *d, const std::string& name, bool preload
     ch->perm_con			= 10;
     ch->perm_cha			= 10;
     ch->perm_lck			= 10;
-    ch->pcdata->condition[COND_THIRST]	= 48;
-    ch->pcdata->condition[COND_FULL]	= 48;
     ch->pcdata->condition[COND_BLOODTHIRST] = 10;
     ch->pcdata->wizinvis		= 0;
     ch->mental_state			= -10;
@@ -1250,6 +1248,7 @@ bool load_char_obj_v2( DESCRIPTOR_DATA *d, const std::string& name, bool preload
     ch->saving_spell_staff		= 0;
     ch->pcdata->comments                = NULL;    /* comments */
     ch->pcdata->pagerlen		= 24;
+    ch->pcdata->whoCloak		= false;
     ch->mob_clan                        = STRALLOC( "" );
     ch->was_sentinel                    = NULL;
     ch->plr_home                        = NULL;
@@ -1433,7 +1432,7 @@ bool load_char_obj_v2( DESCRIPTOR_DATA *d, const std::string& name, bool preload
 	    re_equip_char(ch, equipment);
 
     }
-    loading_char = NULL;
+    game->loading_char = NULL;
     return found;
 }
 
@@ -1585,6 +1584,7 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
              
 	    if ( !str_cmp( word, "Affect" ) || !str_cmp( word, "AffectData" ) )
 	    {
+			constexpr int LEGACY_TYPE_HERB = 2000;
 			AFFECT_DATA *paf;
 
 			if ( preload )
@@ -1603,12 +1603,7 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 				char *sname = fread_word(fp);
 
 				if ( (sn=skill_lookup(sname)) < 0 )
-				{
-				if ( (sn=herb_lookup(sname)) < 0 )
-					bug( "Fread_char: unknown skill." );
-				else
-					sn += TYPE_HERB;
-				}
+					bug( "Fread_char: unknown skill '%s' (skipping legacy affect).", sname );
 				paf->type = sn;
 			}
 
@@ -1616,12 +1611,19 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 			paf->modifier	= fread_number( fp );
 			paf->location	= fread_number( fp );
 			paf->bitvector	= first_set_bit(fread_number( fp ));
+			if ( paf->type < 0 || (paf->type >= LEGACY_TYPE_HERB && paf->type < TYPE_PERSONAL) )
+			{
+				DISPOSE( paf );
+				fMatch = TRUE;
+				break;
+			}
 			LINK(paf, ch->first_affect, ch->last_affect, next, prev );
 			fMatch = TRUE;
 			break;
 	    }
 	    if ( !str_cmp( word, "AffectEx" ) || !str_cmp( word, "AffectDataEx" ) )
 	    {
+			constexpr int LEGACY_TYPE_HERB = 2000;
 			AFFECT_DATA *paf;
 
 			if ( preload )
@@ -1640,12 +1642,7 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 				char *sname = fread_word(fp);
 
 				if ( (sn=skill_lookup(sname)) < 0 )
-				{
-				if ( (sn=herb_lookup(sname)) < 0 )
-					bug( "Fread_char: unknown skill." );
-				else
-					sn += TYPE_HERB;
-				}
+					bug( "Fread_char: unknown skill '%s' (skipping legacy affect).", sname );
 				paf->type = sn;
 			}
 
@@ -1653,6 +1650,12 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 			paf->modifier	= fread_number( fp );
 			paf->location	= fread_number( fp );
 			paf->bitvector	= fread_number( fp );
+			if ( paf->type < 0 || (paf->type >= LEGACY_TYPE_HERB && paf->type < TYPE_PERSONAL) )
+			{
+				DISPOSE( paf );
+				fMatch = TRUE;
+				break;
+			}
 			LINK(paf, ch->first_affect, ch->last_affect, next, prev );
 			fMatch = TRUE;
 			break;
@@ -1828,7 +1831,6 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 			if ( !str_cmp( word, "Flags" ) )
 			{
 				int legacy = fread_number(fp);
-				fprintf(stderr,"DEBUG: flags read = %d\r\n", legacy);
 				ch->pcdata->flags.reset();  // ensure clean state
 				ch->pcdata->flags = int_to_bitset(legacy);
 				fMatch = TRUE;
@@ -1879,6 +1881,7 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
             break;
 
 	case 'H':
+	    KEY( "Height",	ch->height,		fread_number( fp ) );
 	    if ( !str_cmp( word, "HomeGeneration" ) )
 	    {
 	        const int generation = fread_pfile_integer<int>( fp );
@@ -1937,7 +1940,6 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 		if ( !str_cmp( word, "Immune" ) )
 		{
 			int legacy = fread_number(fp);
-			fprintf(stderr,"DEBUG: flags read = %d\r\n", legacy);
 			ch->immune.reset();  // ensure clean state
 			ch->immune = int_to_bitset(legacy);
 			fMatch = TRUE;
@@ -2088,7 +2090,6 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 		if ( !str_cmp( word, "Resistant" ) )
 		{
 			int legacy = fread_number(fp);
-			fprintf(stderr,"DEBUG: flags read = %d\r\n", legacy);
 			ch->resistant.reset();  // ensure clean state
 			ch->resistant = int_to_bitset(legacy);
 			fMatch = TRUE;
@@ -2125,7 +2126,6 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 		if ( !str_cmp( word, "Susceptible" ) )
 		{
 			int legacy = fread_number(fp);
-			fprintf(stderr,"DEBUG: flags read = %d\r\n", legacy);
 			ch->susceptible.reset();  // ensure clean state
 			ch->susceptible = int_to_bitset(legacy);
 			fMatch = TRUE;
@@ -2271,15 +2271,16 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 		                                      0, std::max<int>( 0, ch->max_mana ) );
 		   better_mental_state( ch , hitgain );
 		}
-                for ( sn = 0; sn < top_sn; sn++ )
+                GameContext *game = resolve_game_context( ch->game );
+                for ( sn = 0; sn < game->top_sn; sn++ )
 		{       
-	    	   if ( !skill_table[sn]->name )
+	    	   if ( !game->skill_table[sn]->name )
 		      break;
 
-            	   if ( skill_table[sn]->guild < 0 || skill_table[sn]->guild >= MAX_ABILITY )
+            	   if ( game->skill_table[sn]->guild < 0 || game->skill_table[sn]->guild >= MAX_ABILITY )
                       continue;
 		
-		   if ( ch->pcdata->learned[sn] > 0 && ch->skill_level[skill_table[sn]->guild] < skill_table[sn]->min_level )
+		   if ( ch->pcdata->learned[sn] > 0 && ch->skill_level[game->skill_table[sn]->guild] < game->skill_table[sn]->min_level )
                       ch->pcdata->learned[sn] = 0;
 		}
 		return;
@@ -2352,6 +2353,13 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 		fMatch = TRUE;
 		break;
 	    }
+	    KEY( "Weight",	ch->weight,		fread_number( fp ) );
+	    if ( !str_cmp( word, "WhoCloak" ) )
+	    {
+		ch->pcdata->whoCloak = fread_number( fp ) != 0;
+		fMatch = TRUE;
+		break;
+	    }
 	    KEY( "Wimpy",	ch->wimpy,		fread_number( fp ) );
 	    KEY( "WizInvis",	ch->pcdata->wizinvis,	fread_number( fp ) );
 		if ( !str_cmp( word, "Wanted" ) )
@@ -2400,8 +2408,9 @@ static void fread_obj_versioned(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_i
     bool has_values = false;
     ROOM_INDEX_DATA *room = NULL;
 
+    GameContext *ctx = resolve_game_context( game );
     CREATE( obj, OBJ_DATA, 1 );
-	obj->game = game;
+	obj->game = ctx;
     obj->count		= 1;
     obj->wear_loc	= -1;
     obj->weight		= 1;
@@ -2509,6 +2518,15 @@ static void fread_obj_versioned(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_i
 	    }
 	    break;
 
+	case 'B':
+	    if ( !str_cmp( word, "BlasterSetting" ) )
+	    {
+		obj->blaster_setting = URANGE( 0, fread_number( fp ), BLASTER_FULL );
+		fMatch = TRUE;
+		break;
+	    }
+	    break;
+
 	case 'C':
 	    KEY( "Cost",	obj->cost,		fread_number( fp ) );
 	    KEY( "Count",	obj->count,		fread_number( fp ) );
@@ -2587,15 +2605,8 @@ static void fread_obj_versioned(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_i
 				set_weapon_flag( obj->objflags, WEAPON_FIRST );
 			    }
 			}
-			else if ( obj->item_type == ITEM_PIPE && obj->value[3] != 0 )
-			{
-			    uint32_t uflags = static_cast<uint32_t>(obj->value[3]);
-			    for ( size_t bit = 1; bit < PIPE_MAX - PIPE_FIRST; ++bit )
-				if ( uflags & (1U << bit) )
-				    obj->objflags.set( PIPE_FIRST + bit );
-			}
 		    }
-		    LINK(obj, first_object, last_object, next, prev );
+		    LINK(obj, ctx->first_object, ctx->last_object, next, prev );
 		    obj->pIndexData->count += obj->count;
 		    if ( !obj->serial )
 		    {
@@ -2808,12 +2819,6 @@ static void fread_obj_versioned(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_i
     }
 }
 
-void set_alarm( long seconds )
-{
-//    alarm( seconds );
-	return;
-}
-
 /*
  * Based on last time modified, show when a player was last on	-Thoric
  */
@@ -2857,7 +2862,7 @@ void write_corpses( CHAR_DATA *ch, const std::string& name )
   if ( namestr.empty() )
     return;
   /* Go by vnum, less chance of screwups. -- Altrag */
-  for ( corpse = first_object; corpse; corpse = corpse->next )
+  for ( corpse = resolve_game_context( ch ? ch->game : nullptr )->first_object; corpse; corpse = corpse->next )
     if ( corpse->pIndexData->vnum == OBJ_VNUM_CORPSE_PC &&
          corpse->in_room != NULL && corpse->value[1] != 1 &&
          corpse->short_descr != NULL && strlen(corpse->short_descr) >= 14 &&
@@ -3408,53 +3413,3 @@ if ( !(dp = opendir(VENDOR_DIR)) )
    char_to_room( mob, pRoomIndex );
    return mob;
  }
- 
- 
- /*
-  * This will write in the saved mobile for a char --Shaddai
-  */
- void write_char_mobile( CHAR_DATA *ch , char *argument )
- {
-   FILE *fp;
-   CHAR_DATA *mob;
- 
-   if ( IS_NPC( ch ) || !ch->pcdata->pet )
- 	return;
- 
-   FCLOSE( fpReserve );
-   if ( (fp = fopen( argument, "w")) == NULL )
-   {
- 	bug( "Write_char_mobile: couldn't open %s for writing!", 
- 		argument );
- 	fpReserve = fopen( NULL_FILE, "r" );
- 	return;
-   }
-   mob = ch->pcdata->pet;
-   BV_REMOVE_BIT( mob->affected_by, AFF_CHARM );
-   fwrite_mobile( fp, mob );
-   FCLOSE( fp );
-   fpReserve = fopen( NULL_FILE, "r" );
-   return;
- }
- 
- /*
-  * This will read in the saved mobile for a char --Shaddai
-  */
- void read_char_mobile( GameContext *game, char *argument )
- {
-   FILE *fp;
-//   CHAR_DATA *mob;
- 
-   FCLOSE( fpReserve );
-   if ( (fp = fopen( argument, "r")) == NULL )
-   {
- 	bug( "Read_char_mobile: couldn't open %s for reading!", 
- 		argument );
- 	fpReserve = fopen( NULL_FILE, "r" );
- 	return;
-   }
-   /*mob = */fread_mobile( game, fp );
-  FCLOSE( fp );
-  fpReserve = fopen( NULL_FILE, "r" );
-
-}

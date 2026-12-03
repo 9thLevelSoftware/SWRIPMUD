@@ -76,7 +76,7 @@ The rebel alliance captain is here relaxing in his quarters.  He has little
 to worry about because of his secret "ACCESS" to the bridge deck hidden in
 this room. 
 ~
-1107296257 0 0 Z
+33554433 0 0 Z
 100 0 -150 20d10+1000 10d8+2
 0 0
 8 8 0
@@ -86,11 +86,10 @@ this room.
 5 10 0 0 0 0 0 0
 0 0 0 0 0 0 0 0
 > act_prog package~
-if rand(0)
+if ovnuminv(21209) >= 1
 say Thank you, $n.
 mpwithdraw 2500
 give 2500 credits $n
-drop 2500 credits
 mpgain $n 6 100000
 else
 say hmm... Thanks, but this isn't addressed to me, $n.
@@ -126,7 +125,7 @@ Dressed in a rebel alliance Uniform this guy is who you need for all the NR
 supplies. He trys to Stock all the New NR equipment as it comes out so
 check back often.
 ~
-1107296257 0 0 Z
+33554433 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -228,7 +227,7 @@ Z-100 Centurion z6788~
 Z-100 Centurion z6788~
 Z-100 Centurion z6788~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #6789
@@ -236,7 +235,7 @@ Z-100 Centurion z6789~
 Z-100 Centurion z6789~
 Z-100 Centurion z6789~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #6790
@@ -244,7 +243,7 @@ Z-100 Centurion z6790~
 a newly created Z-100 Centurion z6790~
 Z-100 Centurion z6790~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #6791
@@ -252,7 +251,7 @@ Z-100 Centurion z6791~
 a newly created Z-100 Centurion z6791~
 Z-100 Centurion z6791~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #6792
@@ -260,7 +259,7 @@ Z-100 Centurion z6792~
 a newly created Z-100 Centurion z6792~
 Z-100 Centurion z6792~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #6793
@@ -268,7 +267,7 @@ Z-100 Centurion z6793~
 a newly created Z-100 Centurion z6793~
 Z-100 Centurion z6793~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #6794
@@ -276,7 +275,7 @@ E-Wing Starfighter e6794~
 a newly created E-Wing Starfighter e6794~
 E-Wing Starfighter e6794~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #6795
@@ -284,7 +283,7 @@ E-Wing Starfighter e6795~
 a newly created E-Wing Starfighter e6795~
 E-Wing Starfighter e6795~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #6796
@@ -292,7 +291,7 @@ E-Wing Starfighter e6796~
 a newly created E-Wing Starfighter e6796~
 E-Wing Starfighter e6796~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #6797
@@ -300,7 +299,7 @@ E-Wing Starfighter e6797~
 a newly created E-Wing Starfighter e6797~
 E-Wing Starfighter e6797~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #6798
@@ -308,7 +307,7 @@ E-Wing Starfighter e6798~
 a newly created E-Wing Starfighter e6798~
 E-Wing Starfighter e6798~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #6799
@@ -316,9 +315,25 @@ Z-105 Harpoon 6799~
 a newly created Z-105 Harpoon 6799~
 Z-105 Harpoon Fighter-bomber z6799~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
+#6720
+mc90 detention keycard~
+an MC90 detention keycard~
+An MC90 detention keycard lies here.~
+~
+18 0 16385
+0 0 0 0
+1 0 0
+#21209
+package mc90 captain~
+a package addressed to the MC90 Captain~
+A package addressed to the MC90 Captain lies here.~
+~
+13 0 1
+0 0 0 0
+2 0 0
 #0
 
 
@@ -334,6 +349,10 @@ D1
 ~
 ~
 0 -1 6701
+D3
+~
+~
+0 -1 32015
 S
 #6701
 Main Deck~
@@ -1170,6 +1189,8 @@ D3
 S
 #6741
 Engine Room~
+All you see is engine. A mass of conduits, pipes, and power relays fills
+the chamber, pulsing with the steady hum of the cruiser's main reactors.
 ~
 0 536870916 1
 D3
@@ -1443,7 +1464,7 @@ to survive the wait.
 D3
 ~
 ~
-8389669 -1 6758
+8389669 6720 6758
 S
 #6760
 Detention~
@@ -1459,7 +1480,7 @@ D0
 D3
 ~
 ~
-8389669 -1 6780
+8389669 6720 6780
 S
 #6761
 Detention~
@@ -1471,7 +1492,7 @@ to survive the wait.
 D3
 ~
 ~
-8389669 -1 6781
+8389669 6720 6781
 S
 #6762
 Captains Quaters~
@@ -2009,6 +2030,7 @@ M 0 6701 3 6750
 M 0 6701 3 6752
 M 0 6701 6 6753
 M 0 6703 1 6762
+G 1 6720 1
 O 0 6700 1 6768
 O 0 6700 1 6767
 O 0 6700 1 6757

@@ -72,6 +72,7 @@ ROOM_INDEX_DATA *generate_exit( ROOM_INDEX_DATA *in_room, EXIT_DATA **pexit );
  */
 void skill_notfound( CHAR_DATA *ch, char* argument )
 {
+    (void)argument;
     send_to_char( "Huh?\n", ch );
     return;
 }
@@ -175,10 +176,11 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
     
 	arg = argument;
 
+    GameContext *ctx = resolve_game_context(ch->game);
     if ( command.empty() || first < 0 )
         return FALSE;
-    if ( top >= top_sn )
-        top = top_sn - 1;
+    if ( top >= ctx->top_sn )
+        top = ctx->top_sn - 1;
 
     /* bsearch for the skill */
     {
@@ -186,19 +188,19 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
         while ( first <= top )
         {
             sn = (first + top) >> 1;
-            if ( !skill_table[sn] || !skill_table[sn]->name )
+            if ( !ctx->skill_table[sn] || !ctx->skill_table[sn]->name )
                 return FALSE;
 
-            if ( LOWER(command[0]) == LOWER(skill_table[sn]->name[0])
-            &&  !str_prefix(command, skill_table[sn]->name)
-            &&  (skill_table[sn]->skill_fun || skill_table[sn]->spell_fun != spell_null)
+            if ( LOWER(command[0]) == LOWER(ctx->skill_table[sn]->name[0])
+            &&  !str_prefix(command, ctx->skill_table[sn]->name)
+            &&  (ctx->skill_table[sn]->skill_fun || ctx->skill_table[sn]->spell_fun != spell_null)
             &&  (IS_NPC(ch)
             ||  ( ch->pcdata && ch->pcdata->learned[sn] > 0 )) )
             {
                 found = TRUE;
                 break;
             }
-            if ( strcasecmp( command.c_str(), skill_table[sn]->name ) < 0 )
+            if ( strcasecmp( command.c_str(), ctx->skill_table[sn]->name ) < 0 )
                 top = sn - 1;
             else
                 first = sn + 1;
@@ -207,7 +209,7 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
             return FALSE;
     }
 
-    if ( !check_pos( ch, skill_table[sn]->minimum_position ) )
+    if ( !check_pos( ch, ctx->skill_table[sn]->minimum_position ) )
 	return TRUE;
 
     if ( IS_NPC(ch)
@@ -219,9 +221,9 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
     }
 
     /* check if mana is required */
-    if ( skill_table[sn]->min_mana )
+    if ( ctx->skill_table[sn]->min_mana )
     {
-	mana = IS_NPC(ch) ? 0 : skill_table[sn]->min_mana;
+	mana = IS_NPC(ch) ? 0 : ctx->skill_table[sn]->min_mana;
 
 	if ( !IS_NPC(ch) && ch->mana < mana )
 	{
@@ -237,7 +239,7 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
     /*
      * Is this a real do-fun, or a really a spell?
      */
-    if ( !skill_table[sn]->skill_fun )
+    if ( !ctx->skill_table[sn]->skill_fun )
     {
 	ch_ret retcode = rNONE;
 	void *vo = NULL;
@@ -246,7 +248,7 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
 
 	target_name = "";
 
-	switch ( skill_table[sn]->target )
+	switch ( ctx->skill_table[sn]->target )
 	{
 	default:
 	    bug( "Check_skill: bad target for sn %d.", sn );
@@ -269,7 +271,7 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
 	    if ( argument.empty() 
 	    &&  (victim=who_fighting(ch)) == NULL )
 	    {
-		ch_printf( ch, "%s who?\n", capitalize( skill_table[sn]->name ).c_str() );
+		ch_printf( ch, "%s who?\n", capitalize( ctx->skill_table[sn]->name ).c_str() );
 		return TRUE;
 	    }
 	    else
@@ -311,13 +313,12 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
 	}
 
 	/* waitstate */
-	WAIT_STATE( ch, skill_table[sn]->beats );
+	WAIT_STATE( ch, ctx->skill_table[sn]->beats );
 	/* check for failure */
-	if ( (number_percent( ) + skill_table[sn]->difficulty * 5)
+	if ( (number_percent( ) + ctx->skill_table[sn]->difficulty * 5)
 	   > (IS_NPC(ch) ? 75 : ch->pcdata->learned[sn]) )
 	{
-	    failed_casting( skill_table[sn], ch, victim, obj );
-	    learn_from_failure( ch, sn );
+	    failed_casting( ctx->skill_table[sn], ch, victim, obj );
 	    if ( mana )
 	    {
 		  ch->mana -= mana/2;
@@ -329,9 +330,9 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
 		ch->mana -= mana;
 	}
 	start_timer(&time_used);
-	retcode = (*skill_table[sn]->spell_fun) ( sn, ch->top_level, ch, vo );
+	retcode = (*ctx->skill_table[sn]->spell_fun) ( sn, ch->top_level, ch, vo );
 	end_timer(&time_used);
-	update_userec(&time_used, &skill_table[sn]->userec);
+	update_userec(&time_used, &ctx->skill_table[sn]->userec);
 	
 	if ( retcode == rCHAR_DIED || retcode == rERROR )
 	    return TRUE;
@@ -340,15 +341,12 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
 	    return TRUE;
 
 	if ( retcode == rSPELL_FAILED )
-	{
-	    learn_from_failure( ch, sn );
 	    retcode = rNONE;
-	}
 	else
 	    learn_from_success( ch, sn );
 
-	if ( (skill_table[sn]->target == TAR_CHAR_OFFENSIVE ||
-		(skill_table[sn]->target == TAR_CHAR_SEMIOFFENSIVE &&
+	if ( (ctx->skill_table[sn]->target == TAR_CHAR_OFFENSIVE ||
+		(ctx->skill_table[sn]->target == TAR_CHAR_SEMIOFFENSIVE &&
 		 victim && IS_NPC(victim)))
 	&&   victim && victim != ch
 	&&  !char_died(victim)
@@ -375,13 +373,12 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
 	  ch->mana -= mana;
     }
     ch->prev_cmd = ch->last_cmd;    /* haus, for automapping */
-    ch->last_cmd = skill_table[sn]->skill_fun;
+    ch->last_cmd = ctx->skill_table[sn]->skill_fun;
     start_timer(&time_used);
-    (*skill_table[sn]->skill_fun) ( ch, arg.data() );
+    (*ctx->skill_table[sn]->skill_fun) ( ch, arg.data() );
     end_timer(&time_used);
-    update_userec(&time_used, &skill_table[sn]->userec);
+    update_userec(&time_used, &ctx->skill_table[sn]->userec);
 
-    tail_chain( ch->game);
     return TRUE;
 }
 
@@ -403,35 +400,19 @@ void do_slookup( CHAR_DATA *ch, char *argument )
 	return;
     }
 
+    GameContext *ctx = resolve_game_context(ch->game);
     if ( !str_cmp( arg, "all" ) )
     {
-	for ( sn = 0; sn < top_sn && skill_table[sn] && skill_table[sn]->name; sn++ )
+	for ( sn = 0; sn < ctx->top_sn && ctx->skill_table[sn] && ctx->skill_table[sn]->name; sn++ )
 	    pager_printf( ch, "Sn: %4d Slot: %4d Skill/spell: '%-20s' Damtype: %s\n",
-		sn, skill_table[sn]->slot, skill_table[sn]->name,
-		spell_damage[SPELL_DAMAGE( skill_table[sn] )] );
-    }
-    else
-    if ( !str_cmp( arg, "herbs" ) )
-    {
-	for ( sn = 0; sn < top_herb && herb_table[sn] && herb_table[sn]->name; sn++ )
-	   pager_printf( ch, "%d) %s\n", sn, herb_table[sn]->name );
+		sn, ctx->skill_table[sn]->slot, ctx->skill_table[sn]->name,
+		spell_damage[SPELL_DAMAGE( ctx->skill_table[sn] )] );
     }
     else
     {
 	SMAUG_AFF *aff;
 	int cnt = 0;
 
-	if ( arg[0] == 'h' && is_number(arg.substr(1)) )
-	{
-	    sn = strtoi(arg.substr(1));
-	    if ( !IS_VALID_HERB(sn) )
-	    {
-		send_to_char( "Invalid herb.\n", ch );
-		return;
-	    }
-	    skill = herb_table[sn];
-	}
-	else
 	if ( is_number(arg) )
 	{
 	    sn = strtoi(arg);
@@ -444,10 +425,7 @@ void do_slookup( CHAR_DATA *ch, char *argument )
 	}
 	else
 	if ( ( sn = skill_lookup( arg ) ) >= 0 )
-	    skill = skill_table[sn];
-	else
-	if ( ( sn = herb_lookup( arg ) ) >= 0 )
-	    skill = herb_table[sn];
+	    skill = ctx->skill_table[sn];
 	else
 	{
 	    send_to_char( "No such skill, spell, proficiency or tongue.\n", ch );
@@ -610,9 +588,7 @@ void do_sset( CHAR_DATA *ch, char *argument )
 	if ( get_trust(ch) > LEVEL_SUB_IMPLEM )
 	{
 	  send_to_char( "or:     sset save skill table\n",		ch );
-	  send_to_char( "or:     sset save herb table\n",		ch );
 	  send_to_char( "or:     sset create skill 'new skill'\n",	ch );
-	  send_to_char( "or:     sset create herb 'new herb'\n",	ch );
 	}
 	if ( get_trust(ch) > LEVEL_GREATER )
 	{
@@ -620,7 +596,7 @@ void do_sset( CHAR_DATA *ch, char *argument )
 	  send_to_char( "\nField being one of:\n",			ch );
 	  send_to_char( "  name code target minpos slot mana beats dammsg wearoff guild minlevel\n", ch );
 	  send_to_char( "  type damtype acttype classtype powertype flag dice value difficulty affect\n", ch );
-	  send_to_char( "  rmaffect level adept hit miss die imm (char/vict/room)\n", ch );
+	  send_to_char( "  rmaffect level hit miss die imm (char/vict/room)\n", ch );
 	  send_to_char( "  components teachers\n",			ch );
 	  send_to_char( "Affect having the fields: <location> <modfifier> [duration] [bitvector]\n", ch );
 	  send_to_char( "(See AFFECTTYPES for location, and AFFECTED_BY for bitvector)\n", ch );
@@ -639,91 +615,45 @@ void do_sset( CHAR_DATA *ch, char *argument )
 	    save_skill_table(ch->game);
 	    return;
 	}
-	if ( !str_cmp( arg2, "herb" ) )
-	{
-	    send_to_char( "Saving herb table...\n", ch );
-	    save_herb_table(ch->game);
-	    return;
-	}
     }
     if ( get_trust(ch) > LEVEL_SUB_IMPLEM
     &&  !str_cmp( arg1, "create" )
-    && (!str_cmp( arg2, "skill" ) || !str_cmp( arg2, "herb" )) )
+    &&  !str_cmp( arg2, "skill" ) )
     {
 	struct skill_type *skill;
-	sh_int type = SKILL_UNKNOWN;
 
-	if ( !str_cmp( arg2, "herb" ) )
-	{
-	    type = SKILL_HERB;
-	    if ( top_herb >= MAX_HERB )
-	    {
-		ch_printf( ch, "The current top herb is %d, which is the maximum.  "
-			   "To add more herbs,\nMAX_HERB will have to be "
-			   "raised in mud.h, and the mud recompiled.\n",
-			   top_herb );
-		return;
-	    }
-	}
-	else
-	if ( top_sn >= MAX_SKILL )
+	GameContext *ctx = resolve_game_context(ch->game);
+	if ( ctx->top_sn >= MAX_SKILL )
 	{
 	    ch_printf( ch, "The current top sn is %d, which is the maximum.  "
 			   "To add more skills,\nMAX_SKILL will have to be "
 			   "raised in mud.h, and the mud recompiled.\n",
-			   top_sn );
+			   ctx->top_sn );
 	    return;
 	}
 	CREATE( skill, struct skill_type, 1 );
-	if ( type == SKILL_HERB )
-	{
-	    int max, x;
-
-	    herb_table[top_herb++] = skill;
-	    for ( max = x = 0; x < top_herb-1; x++ )
-		if ( herb_table[x] && herb_table[x]->slot > max )
-		    max = herb_table[x]->slot;
-	    skill->slot = max+1;
-	}
-	else
-	    skill_table[top_sn++] = skill;
+	ctx->skill_table[ctx->top_sn++] = skill;
 	skill->name = str_dup( argstr );
 	skill->noun_damage = str_dup( "" );
 	skill->msg_off = str_dup( "" );
 	skill->spell_fun = spell_smaug;
-	skill->type = type;
+	skill->type = SKILL_UNKNOWN;
 	send_to_char( "Done.\n", ch );
 	return;
     }
 
-    if ( arg1[0] == 'h' )
-	sn = strtoi( arg1.substr(1) );
-    else
-	sn = strtoi( arg1 );
+    sn = strtoi( arg1 );
     if ( get_trust(ch) > LEVEL_GREATER
-    && ((arg1[0] == 'h' && is_number(arg1.substr(1)) && (sn=strtoi(arg1.substr(1)))>=0)
-    ||  (is_number(arg1) && (sn=strtoi(arg1)) >= 0)) )
+    &&   is_number(arg1) && (sn=strtoi(arg1)) >= 0 )
     {
 	struct skill_type *skill;
 
-	if ( arg1[0] == 'h' )
+	if ( (skill=get_skilltype(sn)) == NULL )
 	{
-	    if ( sn >= top_herb )
-	    {
-		send_to_char( "Herb number out of range.\n", ch );
-		return;
-	    }
-	    skill = herb_table[sn];
+	    send_to_char( "Skill number out of range.\n", ch );
+	    return;
 	}
-	else
-	{
-	    if ( (skill=get_skilltype(sn)) == NULL )
-	    {
-		send_to_char( "Skill number out of range.\n", ch );
-		return;
-	    }
-	    sn %= 1000;
-	}
+	sn %= 1000;
 
 	if ( !str_cmp( arg2, "difficulty" ) )
 	{
@@ -1018,10 +948,6 @@ void do_sset( CHAR_DATA *ch, char *argument )
 	    send_to_char( "Ok.\n", ch );
 	    return;
 	}
-	if ( !str_cmp( arg2, "adept" ) )
-	{
-	    return;
-	}
 	if ( !str_cmp( arg2, "name" ) )
 	{
 	    STR_DISPOSE(skill->name);
@@ -1238,13 +1164,14 @@ void do_sset( CHAR_DATA *ch, char *argument )
 
     if ( fAll )
     {
-	for ( sn = 0; sn < top_sn; sn++ )
+	GameContext *ctx = resolve_game_context(ch->game);
+	for ( sn = 0; sn < ctx->top_sn; sn++ )
 	{
             /* Fix by Narn to prevent ssetting skills the player shouldn't have. */ 
-	      if (skill_table[sn]->guild < 0 || skill_table[sn]->guild >= MAX_ABILITY )
+	      if (ctx->skill_table[sn]->guild < 0 || ctx->skill_table[sn]->guild >= MAX_ABILITY )
                continue;
-            if ( skill_table[sn]->name 
-            && ( victim->skill_level[skill_table[sn]->guild] >= skill_table[sn]->min_level 
+            if ( ctx->skill_table[sn]->name 
+            && ( victim->skill_level[ctx->skill_table[sn]->guild] >= ctx->skill_table[sn]->min_level 
                       || value == 0 ) )
               victim->pcdata->learned[sn] = value;
 	}
@@ -1267,22 +1194,23 @@ void learn_from_success( CHAR_DATA *ch, int sn )
       if ( ch->pcdata->learned[sn] < 50 )
          gain_exp( ch, 25, FORCE_ABILITY );
                  
-    sklvl = skill_table[sn]->min_level;
+    GameContext *ctx = resolve_game_context(ch->game);
+    sklvl = ctx->skill_table[sn]->min_level;
     
-    if (skill_table[sn]->guild < 0 || skill_table[sn]->guild >= MAX_ABILITY )
+    if (ctx->skill_table[sn]->guild < 0 || ctx->skill_table[sn]->guild >= MAX_ABILITY )
             return;
             
-    adept = ( ch->skill_level[skill_table[sn]->guild] - skill_table[sn]->min_level )* 5 + 50;
+    adept = ( ch->skill_level[ctx->skill_table[sn]->guild] - ctx->skill_table[sn]->min_level )* 5 + 50;
     adept = UMIN(adept, 100);
  
     if ( ch->pcdata->learned[sn] >= adept )
        return;
     
-    if ( sklvl == 0 || sklvl > ch->skill_level[skill_table[sn]->guild] )
-      sklvl = ch->skill_level[skill_table[sn]->guild];
+    if ( sklvl == 0 || sklvl > ch->skill_level[ctx->skill_table[sn]->guild] )
+      sklvl = ch->skill_level[ctx->skill_table[sn]->guild];
     if ( ch->pcdata->learned[sn] < 100 )
     {
-	chance = ch->pcdata->learned[sn] + (5 * skill_table[sn]->difficulty);
+	chance = ch->pcdata->learned[sn] + (5 * ctx->skill_table[sn]->difficulty);
 	percent = number_percent();
 	if ( percent >= chance )
 	  learn = 2;
@@ -1297,7 +1225,7 @@ void learn_from_success( CHAR_DATA *ch, int sn )
 	    gain = 50 * sklvl;
      	    set_char_color( AT_WHITE, ch );
 	    ch_printf( ch, "You are now an adept of %s!  You gain %d bonus experience!\n",
-		skill_table[sn]->name, gain );
+		ctx->skill_table[sn]->name, gain );
 	}
 	else
 	{
@@ -1308,18 +1236,13 @@ void learn_from_success( CHAR_DATA *ch, int sn )
 		ch_printf( ch, "You gain %d experience points from your success!\n", gain );
 	    }
 	}
-	gain_exp( ch, gain, skill_table[sn]->guild );
+	gain_exp( ch, gain, ctx->skill_table[sn]->guild );
     }
-}
-
-
-void learn_from_failure( CHAR_DATA *, int )
-{
-    // Skill progression is awarded on success.
 }
 
 void do_gouge( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *victim;
     AFFECT_DATA af;
     sh_int dam;
@@ -1385,9 +1308,8 @@ void do_gouge( CHAR_DATA *ch, char *argument )
     }
     else
     {
-	WAIT_STATE( ch, skill_table[gsn_gouge]->beats );
+	WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_gouge]->beats );
 	global_retcode = damage( ch, victim, 0, gsn_gouge );
-	learn_from_failure( ch, gsn_gouge );
     }
 
     return;
@@ -1504,7 +1426,6 @@ void do_detrap( CHAR_DATA *ch, char *argument )
     {
        send_to_char( "Ooops!\n", ch );
        spring_trap( ch, trap );
-       learn_from_failure( ch, gsn_detrap );
        return;
     }
 
@@ -1549,8 +1470,8 @@ void do_dig( CHAR_DATA *ch, char *argument )
 	      }
 	      if ( pexit )
 	      {
-		  if ( !IS_SET(pexit->exit_info, EX_DIG)
-		  ||   !IS_SET(pexit->exit_info, EX_CLOSED) )
+		  if ( !BV_IS_SET(pexit->exit_info, EXFLAG_DIG)
+		  ||   !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
 		  {
 		      send_to_char( "There is no need to dig out that exit.\n", ch );
 		      return;
@@ -1562,20 +1483,30 @@ void do_dig( CHAR_DATA *ch, char *argument )
 	      switch( ch->in_room->sector_type )
 	      {
 		  case SECT_CITY:
+		  case SECT_WORLDCITY:
+		  case SECT_INDUSTRIAL:
 		  case SECT_INSIDE:
 		    send_to_char( "The floor is too hard to dig through.\n", ch );
 		    return;
 		  case SECT_WATER_SWIM:
 		  case SECT_WATER_NOSWIM:
+		  case SECT_OCEAN:
 		  case SECT_UNDERWATER:
+		  case SECT_LAVA:
 		    send_to_char( "You cannot dig here.\n", ch );
 		    return;
 		  case SECT_AIR:
 		    send_to_char( "What?  In the air?!\n", ch );
 		    return;
+		  case SECT_WASTELAND:
+		  case SECT_FROZEN:
+		  case SECT_SWAMP:
+		  case SECT_JUNGLE:
+		  default:
+		    break;
 	      }
 	  }
-	  add_timer( ch, TIMER_DO_FUN, UMIN(skill_table[gsn_dig]->beats / 10, 3), 	
+	  add_timer( ch, TIMER_DO_FUN, UMIN(resolve_game_context(ch->game)->skill_table[gsn_dig]->beats / 10, 3), 	
 		do_dig, 1);
 	  ch->dest_buf = str_dup( arg );
 	  send_to_char( "You begin digging...\n", ch );
@@ -1617,21 +1548,20 @@ void do_dig( CHAR_DATA *ch, char *argument )
     if ( !arg.empty() )
     {
 	if ( ( pexit = find_door( ch, arg, TRUE ) ) != NULL
-	&&     IS_SET( pexit->exit_info, EX_DIG )
-	&&     IS_SET( pexit->exit_info, EX_CLOSED ) )
+	&&     BV_IS_SET( pexit->exit_info, EXFLAG_DIG )
+	&&     BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
 	{
 	    /* 4 times harder to dig open a passage without a shovel */
 	    if ( (number_percent() * (shovel ? 1 : 4)) <
 		 (IS_NPC(ch) ? 80 : ch->pcdata->learned[gsn_dig]) )
 	    {
-		REMOVE_BIT( pexit->exit_info, EX_CLOSED );
+		BV_REMOVE_BIT( pexit->exit_info, EXFLAG_CLOSED );
 		send_to_char( "You dig open a passageway!\n", ch );
 		act( AT_PLAIN, "$n digs open a passageway!", ch, NULL, NULL, TO_ROOM );
 		learn_from_success( ch, gsn_dig );
 		return;
 	    }
 	}
-	learn_from_failure( ch, gsn_dig );
 	send_to_char( "Your dig did not discover any exit...\n", ch );
 	act( AT_PLAIN, "$n's dig did not discover any exit...", ch, NULL, NULL, TO_ROOM );
 	return;
@@ -1656,7 +1586,6 @@ void do_dig( CHAR_DATA *ch, char *argument )
     {
 	send_to_char( "Your dig uncovered nothing.\n", ch );
 	act( AT_PLAIN, "$n's dig uncovered nothing.", ch, NULL, NULL, TO_ROOM );
-	learn_from_failure( ch, gsn_dig );
 	return;
     }
 
@@ -1715,7 +1644,7 @@ void do_search( CHAR_DATA *ch, char *argument )
 		  return;
 		}
 	    }
-	    add_timer( ch, TIMER_DO_FUN, UMIN(skill_table[gsn_search]->beats / 10, 3),
+	    add_timer( ch, TIMER_DO_FUN, UMIN(resolve_game_context(ch->game)->skill_table[gsn_search]->beats / 10, 3),
 		       do_search, 1 );
 	    send_to_char( "You begin your search...\n", ch );
 	    ch->dest_buf = str_dup( arg );
@@ -1764,7 +1693,6 @@ void do_search( CHAR_DATA *ch, char *argument )
     if ( (!startobj && door == -1) || IS_NPC(ch) )
     {
 	send_to_char( "You find nothing.\n", ch );
-	learn_from_failure( ch, gsn_search );
 	return;
     }
 
@@ -1775,13 +1703,13 @@ void do_search( CHAR_DATA *ch, char *argument )
 	EXIT_DATA *pexit;
 	
 	if ( (pexit = get_exit( ch->in_room, door )) != NULL
-	&&   IS_SET( pexit->exit_info, EX_SECRET )
-	&&   IS_SET( pexit->exit_info, EX_xSEARCHABLE )
+	&&   BV_IS_SET( pexit->exit_info, EXFLAG_SECRET )
+	&&   BV_IS_SET( pexit->exit_info, EXFLAG_xSEARCHABLE )
 	&&   percent < (IS_NPC(ch) ? 80 : ch->pcdata->learned[gsn_search]) )
 	{
 	    act( AT_SKILL, "Your search reveals the $d!", ch, NULL, pexit->keyword, TO_CHAR );
 	    act( AT_SKILL, "$n finds the $d!", ch, NULL, pexit->keyword, TO_ROOM );
-	    REMOVE_BIT( pexit->exit_info, EX_SECRET );
+	    BV_REMOVE_BIT( pexit->exit_info, EXFLAG_SECRET );
 	    learn_from_success( ch, gsn_search );
 	    return;
 	}
@@ -1800,7 +1728,6 @@ void do_search( CHAR_DATA *ch, char *argument )
     if ( !found )
     {
        send_to_char( "You find nothing.\n", ch );
-       learn_from_failure( ch, gsn_search );
        return;
     }
 
@@ -1869,7 +1796,7 @@ void do_steal( CHAR_DATA *ch, char *argument )
 	return;
     }
     
-    WAIT_STATE( ch, skill_table[gsn_steal]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_steal]->beats );
     percent  = number_percent( ) + ( IS_AWAKE(victim) ? 10 : -50 )
 	       - (get_curr_lck(ch) - 15) + (get_curr_lck(victim) - 13) 
 	       + times_killed( ch, victim )*7;
@@ -1891,7 +1818,6 @@ void do_steal( CHAR_DATA *ch, char *argument )
 	  do_yell( victim, buf );
 	}
 
-	learn_from_failure( ch, gsn_steal );
 	if ( !IS_NPC(ch) )
 	{
 	    if ( legal_loot( ch, victim ) )
@@ -1931,7 +1857,6 @@ void do_steal( CHAR_DATA *ch, char *argument )
 	if ( amount <= 0 )
 	{
 	    send_to_char( "You couldn't get any credits.\n", ch );
-	    learn_from_failure( ch, gsn_steal );
 	    return;
 	}
 
@@ -1961,7 +1886,6 @@ void do_steal( CHAR_DATA *ch, char *argument )
              {
 	       ch_printf( ch, "They are wearing %s on top of %s.\n", obj_next->short_descr, obj->short_descr);
 	       send_to_char( "You'll have to steal that first.\n", ch );	
-	       learn_from_failure( ch, gsn_steal );
 	       return;
              }
              else
@@ -1970,7 +1894,6 @@ void do_steal( CHAR_DATA *ch, char *argument )
         }
            
 	send_to_char( "You can't seem to find it.\n", ch );
-	learn_from_failure( ch, gsn_steal );
 	return;
     }
 
@@ -1979,21 +1902,18 @@ void do_steal( CHAR_DATA *ch, char *argument )
     ||	 IS_OBJ_STAT(obj, ITEM_PROTOTYPE))
     {
 	send_to_char( "You can't manage to pry it away.\n", ch );
-	learn_from_failure( ch, gsn_steal );
 	return;
     }
 
     if ( ch->carry_number + (get_obj_number(obj)/obj->count) > can_carry_n( ch ) )
     {
 	send_to_char( "You have your hands full.\n", ch );
-	learn_from_failure( ch, gsn_steal );
 	return;
     }
 
     if ( ch->carry_weight + (get_obj_weight(obj)/obj->count) > can_carry_w( ch ) )
     {
 	send_to_char( "You can't carry that much weight.\n", ch );
-	learn_from_failure( ch, gsn_steal );
 	return;
     }
 
@@ -2084,7 +2004,7 @@ void do_backstab( CHAR_DATA *ch, char *argument )
     percent = number_percent( ) - (get_curr_lck(ch) - 14) 
 	      + (get_curr_lck(victim) - 13);
 
-    WAIT_STATE( ch, skill_table[gsn_backstab]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_backstab]->beats );
     if ( !IS_AWAKE(victim)
     ||   IS_NPC(ch)
     ||   percent < ch->pcdata->learned[gsn_backstab] )
@@ -2095,7 +2015,6 @@ void do_backstab( CHAR_DATA *ch, char *argument )
     }
     else
     {
-	learn_from_failure( ch, gsn_backstab );
 	global_retcode = damage( ch, victim, 0, gsn_backstab );
     }
     return;
@@ -2168,13 +2087,12 @@ void do_rescue( CHAR_DATA *ch, char *argument )
     percent = number_percent( ) - (get_curr_lck(ch) - 14) 
 	      - (get_curr_lck(victim) - 16);
 
-    WAIT_STATE( ch, skill_table[gsn_rescue]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_rescue]->beats );
     if ( !IS_NPC(ch) && percent > ch->pcdata->learned[gsn_rescue] )
     {
 	send_to_char( "You fail the rescue.\n", ch );
 	act( AT_SKILL, "$n tries to rescue you!", ch, NULL, victim, TO_VICT   );
 	act( AT_SKILL, "$n tries to rescue $N!", ch, NULL, victim, TO_NOTVICT );
-	learn_from_failure( ch, gsn_rescue );
 	gmcp_evt_char_stats(ch);
 	return;
     }
@@ -2203,6 +2121,7 @@ void do_rescue( CHAR_DATA *ch, char *argument )
 
 void do_kick( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *victim;
     std::string arg;
     if ( IS_NPC(ch) && IS_AFFECTED( ch, AFF_CHARM ) )
@@ -2223,7 +2142,7 @@ void do_kick( CHAR_DATA *ch, char *argument )
     }
     
 
-    WAIT_STATE( ch, skill_table[gsn_kick]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_kick]->beats );
     if ( IS_NPC(ch) || number_percent( ) < ch->pcdata->learned[gsn_kick] )
     {
 	learn_from_success( ch, gsn_kick );
@@ -2231,7 +2150,6 @@ void do_kick( CHAR_DATA *ch, char *argument )
     }
     else
     {
-	learn_from_failure( ch, gsn_kick );
 	global_retcode = damage( ch, victim, 0, gsn_kick );
     }
     return;
@@ -2299,7 +2217,7 @@ void do_punch( CHAR_DATA *ch, char *argument )
         ch->alignment -= 10;
     }
 
-    WAIT_STATE( ch, skill_table[gsn_punch]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_punch]->beats );
     if ( IS_NPC(ch) || number_percent( ) < ch->pcdata->learned[gsn_punch] )
     {
 	learn_from_success( ch, gsn_punch );
@@ -2307,7 +2225,6 @@ void do_punch( CHAR_DATA *ch, char *argument )
     }
     else
     {
-	learn_from_failure( ch, gsn_punch );
 	global_retcode = damage( ch, victim, 0, gsn_punch );
     }
     gmcp_evt_char_stats(ch);	
@@ -2317,6 +2234,7 @@ void do_punch( CHAR_DATA *ch, char *argument )
 
 void do_bash( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *victim;
     int chance;
 
@@ -2346,7 +2264,7 @@ void do_bash( CHAR_DATA *ch, char *argument )
       chance += 25;
     if ( victim->fighting && victim->fighting->who != ch )
       chance += 19;
-    WAIT_STATE( ch, skill_table[gsn_bash]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_bash]->beats );
     if ( IS_NPC(ch)
     || (number_percent( ) + chance) < ch->pcdata->learned[gsn_bash] )
     {
@@ -2360,7 +2278,6 @@ void do_bash( CHAR_DATA *ch, char *argument )
     else
     {
 	WAIT_STATE( ch,     2 * PULSE_VIOLENCE );
-	learn_from_failure( ch, gsn_bash );
 	global_retcode = damage( ch, victim, 0, gsn_bash );
     }
     return;
@@ -2369,6 +2286,7 @@ void do_bash( CHAR_DATA *ch, char *argument )
 
 void do_stun( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *victim;
     AFFECT_DATA af;
     int chance;
@@ -2401,7 +2319,7 @@ void do_stun( CHAR_DATA *ch, char *argument )
 	return;		/* missing return fixed March 11/96 */
     }
 
-    WAIT_STATE( ch, skill_table[gsn_stun]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_stun]->beats );
     fail = FALSE;
     chance = ris_save( victim, ch->skill_level[COMBAT_ABILITY] , RIS_PARALYSIS );
     if ( chance == 1000 )
@@ -2444,7 +2362,6 @@ void do_stun( CHAR_DATA *ch, char *argument )
     {
 	WAIT_STATE( ch,     2 * PULSE_VIOLENCE );
 	ch->move -= 5;
-	learn_from_failure( ch, gsn_stun );
 	gmcp_evt_char_vitals(ch);
 	act( AT_SKILL, "$N charges at you screaming, but you dodge out of the way.", victim, NULL, ch, TO_CHAR );
 	act( AT_SKILL, "Your attempt to stun $N leaves you racing past $E as $e laughs.", ch, NULL, victim, TO_CHAR );
@@ -2472,19 +2389,16 @@ void disarm( CHAR_DATA *ch, CHAR_DATA *victim )
 
     if ( get_eq_char( ch, WEAR_WIELD ) == NULL && number_bits( 1 ) == 0 )
     {
-	learn_from_failure( ch, gsn_disarm );
 	return;
     }
 
     if ( IS_NPC( ch ) && !can_see_obj( ch, obj ) && number_bits( 1 ) == 0)
     {
-	learn_from_failure( ch, gsn_disarm );
 	return;
     }
  
     if ( check_grip( ch, victim ) )
     {
-	learn_from_failure( ch, gsn_disarm );
 	return;
     }
 
@@ -2514,6 +2428,7 @@ void disarm( CHAR_DATA *ch, CHAR_DATA *victim )
 
 void do_disarm( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *victim;
     OBJ_DATA *obj;
     int percent;
@@ -2549,7 +2464,7 @@ void do_disarm( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    WAIT_STATE( ch, skill_table[gsn_disarm]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_disarm]->beats );
     percent = number_percent( ) + victim->skill_level[COMBAT_ABILITY]  - ch->skill_level[COMBAT_ABILITY] 
 	      - (get_curr_lck(ch) - 15) + (get_curr_lck(victim) - 15);
     if ( !can_see_obj( ch, obj ) )
@@ -2559,7 +2474,6 @@ void do_disarm( CHAR_DATA *ch, char *argument )
     else
     {
 	send_to_char( "You failed.\n", ch );
-	learn_from_failure( ch, gsn_disarm );
     }
     return;
 }
@@ -2635,7 +2549,7 @@ void do_pick( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    WAIT_STATE( ch, skill_table[gsn_pick_lock]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_pick_lock]->beats );
 
     /* look for guards */
     for ( gch = ch->in_room->first_person; gch; gch = gch->next_in_room )
@@ -2655,16 +2569,15 @@ void do_pick( CHAR_DATA *ch, char *argument )
 /*	ROOM_INDEX_DATA *to_room; */ /* Unused */
 	EXIT_DATA *pexit_rev;
 
-	if ( !IS_SET(pexit->exit_info, EX_CLOSED) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
 	    { send_to_char( "It's not closed.\n",        ch ); return; }
 	if ( pexit->key < 0 )
 	    { send_to_char( "It can't be picked.\n",     ch ); return; }
-	if ( !IS_SET(pexit->exit_info, EX_LOCKED) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_LOCKED) )
 	    { send_to_char( "It's already unlocked.\n",  ch ); return; }
-	if ( IS_SET(pexit->exit_info, EX_PICKPROOF) )
+	if ( BV_IS_SET(pexit->exit_info, EXFLAG_PICKPROOF) )
 	{
 	   send_to_char( "You failed.\n", ch );
-	   learn_from_failure( ch, gsn_pick_lock );
 	   check_room_for_traps( ch, TRAP_PICK | trap_door[pexit->vdir] );
 	   return;
 	}
@@ -2672,11 +2585,10 @@ void do_pick( CHAR_DATA *ch, char *argument )
         if ( !IS_NPC(ch) && number_percent( ) > ch->pcdata->learned[gsn_pick_lock] )
         {
 	  send_to_char( "You failed.\n", ch);
-	  learn_from_failure( ch, gsn_pick_lock );
 	  return;
         }
 
-	REMOVE_BIT(pexit->exit_info, EX_LOCKED);
+	BV_REMOVE_BIT(pexit->exit_info, EXFLAG_LOCKED);
 	send_to_char( "*Click*\n", ch );
 	act( AT_ACTION, "$n picks the $d.", ch, NULL, pexit->keyword, TO_ROOM );
 	learn_from_success( ch, gsn_pick_lock );
@@ -2684,7 +2596,7 @@ void do_pick( CHAR_DATA *ch, char *argument )
 	if ( ( pexit_rev = pexit->rexit ) != NULL
 	&&   pexit_rev->to_room == ch->in_room )
 	{
-	    REMOVE_BIT( pexit_rev->exit_info, EX_LOCKED );
+	    BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_LOCKED );
 	}
 	check_room_for_traps( ch, TRAP_PICK | trap_door[pexit->vdir] );
         return;
@@ -2703,7 +2615,6 @@ void do_pick( CHAR_DATA *ch, char *argument )
 	if ( IS_SET(obj->value[1], CONT_PICKPROOF) )
 	{
 	   send_to_char( "You failed.\n", ch );
-	   learn_from_failure( ch, gsn_pick_lock );
 	   check_for_trap( ch, obj, TRAP_PICK );
 	   return;
 	}
@@ -2711,7 +2622,6 @@ void do_pick( CHAR_DATA *ch, char *argument )
         if ( !IS_NPC(ch) && number_percent( ) > ch->pcdata->learned[gsn_pick_lock] )
         {
 	  send_to_char( "You failed.\n", ch);
-	  learn_from_failure( ch, gsn_pick_lock );
 	  return;
         }
 
@@ -2740,18 +2650,17 @@ void do_pick( CHAR_DATA *ch, char *argument )
         	return;
    	     }
    
-   	     WAIT_STATE( ch, skill_table[gsn_pickshiplock]->beats );
+   	     WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_pickshiplock]->beats );
 
    	     if ( IS_NPC(ch) || !ch->pcdata || number_percent( ) > ch->pcdata->learned[gsn_pickshiplock] )
              {
 		send_to_char( "You failed.\n", ch);
-		learn_from_failure( ch, gsn_pickshiplock );
             if ( ship->alarm == 0 )
                 return;
 			if ( !str_cmp("Public",ship->owner) )
 				return;
             std::vector<DESCRIPTOR_DATA *> targets;
-            for ( d = first_descriptor; d; d = d->next )
+            for ( d = resolve_game_context(ch->game)->first_descriptor; d; d = d->next )
             {
                 if ( comm_desc_alive( d ) && d->connected == CON_PLAYING )
                     targets.push_back( d );
@@ -2814,7 +2723,7 @@ void do_pick( CHAR_DATA *ch, char *argument )
 			if ( !str_cmp("Public",ship->owner) )
 				return;
             std::vector<DESCRIPTOR_DATA *> targets;
-            for ( d = first_descriptor; d; d = d->next )
+            for ( d = resolve_game_context(ch->game)->first_descriptor; d; d = d->next )
             {
                 if ( comm_desc_alive( d ) && d->connected == CON_PLAYING )
                     targets.push_back( d );
@@ -2874,6 +2783,7 @@ void do_pick( CHAR_DATA *ch, char *argument )
 
 void do_sneak( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     AFFECT_DATA af;
 
     if ( IS_NPC(ch) && IS_AFFECTED( ch, AFF_CHARM ) )
@@ -2901,8 +2811,6 @@ void do_sneak( CHAR_DATA *ch, char *argument )
 	affect_to_char( ch, &af );
 	learn_from_success( ch, gsn_sneak );
     }
-    else
-	learn_from_failure( ch, gsn_sneak );
 
     return;
 }
@@ -2911,6 +2819,7 @@ void do_sneak( CHAR_DATA *ch, char *argument )
 
 void do_hide( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( IS_NPC(ch) && IS_AFFECTED( ch, AFF_CHARM ) )
     {
 	send_to_char( "You can't concentrate enough for that.\n", ch );
@@ -2933,8 +2842,6 @@ void do_hide( CHAR_DATA *ch, char *argument )
 		BV_SET_BIT(ch->affected_by, AFF_HIDE);
 		learn_from_success( ch, gsn_hide );
     }
-    else
-		learn_from_failure( ch, gsn_hide );
     return;
 }
 
@@ -2975,6 +2882,7 @@ bool permsneak( CHAR_DATA *ch )
  */
 void do_visible( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     affect_strip ( ch, gsn_invis			);
     affect_strip ( ch, gsn_mass_invis			);
     affect_strip ( ch, gsn_sneak			);
@@ -2990,6 +2898,7 @@ void do_visible( CHAR_DATA *ch, char *argument )
 
 void do_recall( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     ROOM_INDEX_DATA *location;
     CHAR_DATA *opponent;
 
@@ -3024,11 +2933,14 @@ void do_recall( CHAR_DATA *ch, char *argument )
     if ( ch->in_room == location )
 	return;
 
-/*    if ( BV_IS_SET(ch->in_room->room_flags, ROOM_NO_RECALL) )
+    /* ROOM_NO_RECALL does not exist in RoomFlags (mud.h); block Force recall in ROOM_NO_MAGIC for mortals. */
+    if ( get_trust(ch) < LEVEL_IMMORTAL
+    &&   ch->in_room
+    &&   BV_IS_SET(ch->in_room->room_flags, ROOM_NO_MAGIC) )
     {
 	send_to_char( "For some strange reason... nothing happens.\n", ch );
 	return;
-    }*/
+    }
 
     if ( BV_IS_SET(ch->affected_by, AFF_CURSE) )
     {
@@ -3120,11 +3032,10 @@ void do_aid( CHAR_DATA *ch, char *argument )
     ch->alignment = URANGE( -1000, ch->alignment, 1000 );
     gmcp_evt_char_stats(ch);
     percent = number_percent( ) - (get_curr_lck(ch) - 13);
-    WAIT_STATE( ch, skill_table[gsn_aid]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_aid]->beats );
     if ( !IS_NPC(ch) && percent > ch->pcdata->learned[gsn_aid] )
     {
 	send_to_char( "You fail.\n", ch );
-	learn_from_failure( ch, gsn_aid );
 	return;
     }
     
@@ -3194,7 +3105,7 @@ void do_mount( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    WAIT_STATE( ch, skill_table[gsn_mount]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_mount]->beats );
     if ( IS_NPC(ch) || number_percent( ) < ch->pcdata->learned[gsn_mount] )
     {
 	BV_SET_BIT( victim->act, ACT_MOUNTED );
@@ -3210,7 +3121,6 @@ void do_mount( CHAR_DATA *ch, char *argument )
 	act( AT_SKILL, "You unsuccessfully try to mount $N.", ch, NULL, victim, TO_CHAR );
 	act( AT_SKILL, "$n unsuccessfully attempts to mount $N.", ch, NULL, victim, TO_NOTVICT );
 	act( AT_SKILL, "$n tries to mount you.", ch, NULL, victim, TO_VICT );
-	learn_from_failure( ch, gsn_mount );
     }
     return;
 }
@@ -3218,6 +3128,7 @@ void do_mount( CHAR_DATA *ch, char *argument )
 
 void do_dismount( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *victim;
 
     if ( (victim = ch->mount) == NULL )
@@ -3226,7 +3137,7 @@ void do_dismount( CHAR_DATA *ch, char *argument )
 	return;	
     }
 
-    WAIT_STATE( ch, skill_table[gsn_mount]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_mount]->beats );
     if ( IS_NPC(ch) || number_percent( ) < ch->pcdata->learned[gsn_mount] )
     {
 	act( AT_SKILL, "You dismount $N.", ch, NULL, victim, TO_CHAR );
@@ -3242,7 +3153,6 @@ void do_dismount( CHAR_DATA *ch, char *argument )
 	act( AT_SKILL, "You fall off while dismounting $N.  Ouch!", ch, NULL, victim, TO_CHAR );
 	act( AT_SKILL, "$n falls off of $N while dismounting.", ch, NULL, victim, TO_NOTVICT );
 	act( AT_SKILL, "$n falls off your back.", ch, NULL, victim, TO_VICT );
-	learn_from_failure( ch, gsn_mount );
 	BV_REMOVE_BIT( victim->act, ACT_MOUNTED );
 	ch->mount = NULL;
 	ch->position = POS_SITTING;
@@ -3266,7 +3176,7 @@ bool check_parry( CHAR_DATA *ch, CHAR_DATA *victim )
     if ( !IS_AWAKE(victim) )
 	return FALSE;
 
-    if ( IS_NPC(victim) && !IS_SET(victim->defenses, DFND_PARRY) )
+    if ( IS_NPC(victim) && !BV_IS_SET(victim->defenses, DEFENSE_PARRY) )
       return FALSE;
 
     if ( IS_NPC(victim) )
@@ -3289,10 +3199,7 @@ bool check_parry( CHAR_DATA *ch, CHAR_DATA *victim )
     chances = URANGE ( 10 , chances , 90 );
  
     if ( number_range( 1, 100 ) > chances )
-    {
-	learn_from_failure( victim, gsn_parry );
 	return FALSE;
-    }
     if ( !IS_NPC(victim)
          && !BV_IS_SET( victim->pcdata->flags, PCFLAG_GAG) ) /*SB*/
     act( AT_SKILL, "You parry $n's attack.",  ch, NULL, victim, TO_VICT    );
@@ -3317,7 +3224,7 @@ bool check_dodge( CHAR_DATA *ch, CHAR_DATA *victim )
     if ( !IS_AWAKE(victim) )
 	return FALSE;
 
-    if ( IS_NPC(victim) && !IS_SET(victim->defenses, DFND_DODGE) )
+    if ( IS_NPC(victim) && !BV_IS_SET(victim->defenses, DEFENSE_DODGE) )
       return FALSE;
 
     if ( IS_NPC(victim) )
@@ -3328,10 +3235,7 @@ bool check_dodge( CHAR_DATA *ch, CHAR_DATA *victim )
     chances += 5*(get_curr_dex(victim) - 20);
 
     if ( number_range( 1, 100 ) > chances )
-    {
-	learn_from_failure( victim, gsn_dodge );
         return FALSE;
-    }
 
     if ( !IS_NPC(victim) && !BV_IS_SET( victim->pcdata->flags, PCFLAG_GAG) )    
     act( AT_SKILL, "You dodge $n's attack.", ch, NULL, victim, TO_VICT    );
@@ -3425,7 +3329,7 @@ void do_poison_weapon( CHAR_DATA *ch, char *argument )
 	send_to_char("Your hands aren't steady enough to properly mix the poison.\n", ch );
 	return;
     }
-    WAIT_STATE( ch, skill_table[gsn_poison_weapon]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_poison_weapon]->beats );
   
     percent = (number_percent( ) - get_curr_lck(ch) - 14);
 
@@ -3446,7 +3350,6 @@ void do_poison_weapon( CHAR_DATA *ch, char *argument )
 	    extract_obj( pobj );
 	if ( !obj_extracted( wobj ) )
 	    extract_obj( wobj );
-	learn_from_failure( ch, gsn_poison_weapon );
 	return;
     }
     separate_obj( obj );
@@ -3540,7 +3443,8 @@ void do_scribe( CHAR_DATA *ch, char *argument )
 
  
 
-    if ( !skill_table[sn]->spell_fun || skill_table[sn]->spell_fun == spell_null )
+    GameContext *ctx = resolve_game_context(ch->game);
+    if ( !ctx->skill_table[sn]->spell_fun || ctx->skill_table[sn]->spell_fun == spell_null )
 
     {
 
@@ -3552,7 +3456,7 @@ void do_scribe( CHAR_DATA *ch, char *argument )
 
  
 
-    if ( SPELL_FLAG(skill_table[sn], SF_NOSCRIBE) )
+    if ( SPELL_FLAG(ctx->skill_table[sn], SF_NOSCRIBE) )
 
     {
 
@@ -3564,7 +3468,7 @@ void do_scribe( CHAR_DATA *ch, char *argument )
 
  
 
-    mana = IS_NPC(ch) ? 0 : skill_table[sn]->min_mana;
+    mana = IS_NPC(ch) ? 0 : ctx->skill_table[sn]->min_mana;
 
  
 
@@ -3624,20 +3528,6 @@ void do_scribe( CHAR_DATA *ch, char *argument )
 
  
 
-     if ( !process_spell_components( ch, sn ) )
-
-     {
-
-        learn_from_failure( ch, gsn_scribe );
-
-        ch->mana -= (mana / 2);
-
-        return;
-
-     }
-
- 
-
      if ( obj_extracted(scroll) )
        return;
 
@@ -3649,8 +3539,6 @@ void do_scribe( CHAR_DATA *ch, char *argument )
        set_char_color ( AT_MAGIC, ch );
 
        send_to_char("The magic surges outof control and destroys the scroll!.\n", ch);
-
-       learn_from_failure( ch, gsn_scribe );
 
        ch->mana -= (mana / 2);
 
@@ -3682,7 +3570,7 @@ void do_scribe( CHAR_DATA *ch, char *argument )
 
      scroll->description = STRALLOC(buf2);
 
-     buf3 = "scroll scribing scribed book " + std::string(skill_table[sn]->name);
+     buf3 = "scroll scribing scribed book " + std::string(ctx->skill_table[sn]->name);
 
      STRFREE(scroll->name);
 
@@ -3718,8 +3606,6 @@ void do_scribe( CHAR_DATA *ch, char *argument )
 
         send_to_char("The magic surges out of control and destroys the book!.\n", ch);
 
-        learn_from_failure( ch, gsn_scribe );
-
         ch->mana -= (mana / 2);
 
         extract_obj(scroll);
@@ -3742,7 +3628,7 @@ void do_scribe( CHAR_DATA *ch, char *argument )
 
       set_char_color(AT_MAGIC, ch);
 
-      ch_printf( ch, "You imbue the scroll with %s.\n", skill_table[sn]->name);
+      ch_printf( ch, "You imbue the scroll with %s.\n", ctx->skill_table[sn]->name);
 
       learn_from_success(ch, gsn_scribe);
 
@@ -3766,8 +3652,6 @@ void do_scribe( CHAR_DATA *ch, char *argument )
 
         send_to_char("The magic surges outof control and destroys the scroll!.\n", ch);
 
-        learn_from_failure( ch, gsn_scribe );
-
         ch->mana -= (mana / 2);
 
         extract_obj(scroll);
@@ -3790,7 +3674,7 @@ void do_scribe( CHAR_DATA *ch, char *argument )
 
       set_char_color(AT_MAGIC, ch);
 
-      ch_printf( ch, "You imbue the scroll with %s.\n", skill_table[sn]->name);
+      ch_printf( ch, "You imbue the scroll with %s.\n", ctx->skill_table[sn]->name);
 
       learn_from_success(ch, gsn_scribe);
 
@@ -3809,7 +3693,7 @@ bool check_grip( CHAR_DATA *ch, CHAR_DATA *victim )
     if ( !IS_AWAKE(victim) )
 	return FALSE;
 
-    if ( IS_NPC(victim) && !IS_SET(victim->defenses, DFND_GRIP) )
+    if ( IS_NPC(victim) && !BV_IS_SET(victim->defenses, DEFENSE_GRIP) )
       return FALSE;
 
     if ( IS_NPC(victim) )
@@ -3821,10 +3705,7 @@ bool check_grip( CHAR_DATA *ch, CHAR_DATA *victim )
     chance += (2 * (get_curr_lck(victim) - 13 ) );
 
     if ( number_percent( ) >= chance + victim->top_level - ch->top_level )
-    {
-	learn_from_failure( victim, gsn_grip );
         return FALSE;
-    }
     act( AT_SKILL, "You evade $n's attempt to disarm you.", ch, NULL, victim, TO_VICT    );
     act( AT_SKILL, "$N holds $S weapon strongly, and is not disarmed.", 
   	 ch, NULL, victim, TO_CHAR    );
@@ -3903,7 +3784,7 @@ void do_circle( CHAR_DATA *ch, char *argument )
     percent = number_percent( ) - (get_curr_lck(ch) - 16) 
 	      + (get_curr_lck(victim) - 13);
     
-     WAIT_STATE( ch, skill_table[gsn_circle]->beats );
+     WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_circle]->beats );
     if ( percent < (IS_NPC(ch) ? (ch->skill_level[HUNTING_ABILITY]  * 1.5) : ch->pcdata->learned[gsn_circle]) )
     {
 	learn_from_success( ch, gsn_circle );
@@ -3912,7 +3793,6 @@ void do_circle( CHAR_DATA *ch, char *argument )
     }
     else
     {
-	learn_from_failure( ch, gsn_circle );
 	global_retcode = damage( ch, victim, 0, gsn_circle );
     }
     return;
@@ -3921,6 +3801,7 @@ void do_circle( CHAR_DATA *ch, char *argument )
 /* Berserk and HitAll. -- Altrag */
 void do_berserk( CHAR_DATA *ch, char *argument )
 {
+  (void)argument;
   sh_int percent;
   AFFECT_DATA af;
   
@@ -3937,11 +3818,10 @@ void do_berserk( CHAR_DATA *ch, char *argument )
   }
   
   percent = IS_NPC(ch) ? 80 : ch->pcdata->learned[gsn_berserk];
-  WAIT_STATE(ch, skill_table[gsn_berserk]->beats);
+  WAIT_STATE(ch, resolve_game_context(ch->game)->skill_table[gsn_berserk]->beats);
   if ( !chance(ch, percent) )
   {
     send_to_char( "You couldn't build up enough rage.\n", ch);
-    learn_from_failure(ch, gsn_berserk);
     return;
   }
   af.type = gsn_berserk;
@@ -3964,6 +3844,7 @@ void do_berserk( CHAR_DATA *ch, char *argument )
 ch_ret one_hit	args( ( CHAR_DATA *ch, CHAR_DATA *victim, int dt ) );
 void do_hitall( CHAR_DATA *ch, char *argument )
 {
+  (void)argument;
   CHAR_DATA *vch;
   CHAR_DATA *vch_next;
   sh_int nvict = 0;
@@ -4016,8 +3897,6 @@ void do_hitall( CHAR_DATA *ch, char *argument )
   ch->move = UMAX(0, ch->move-nvict*3+nhit);
   if ( nhit )
     learn_from_success(ch, gsn_hitall);
-  else
-    learn_from_failure(ch, gsn_hitall);
 	gmcp_evt_char_vitals(ch);
   return;
 }
@@ -4026,6 +3905,14 @@ void do_hitall( CHAR_DATA *ch, char *argument )
 
 bool check_illegal_psteal( CHAR_DATA *ch, CHAR_DATA *victim )
 {
+    if ( !victim )
+	return TRUE;
+
+    if ( !IS_NPC(victim)
+    &&   (NOT_AUTHED(victim) || IS_IMMORTAL(victim)
+    ||    (ch && !IS_NPC(ch) && BV_IS_SET(ch->act, PLR_NICE))) )
+	return TRUE;
+
     return FALSE;
 }
 
@@ -4066,7 +3953,6 @@ void do_scan( CHAR_DATA *ch, char *argument )
   {
     act( AT_GREY, "You stop scanning $t as your vision blurs.", ch,
 	dir_name[dir], NULL, TO_CHAR );
-    learn_from_failure( ch, gsn_scan );
     return;
   }
 
@@ -4082,9 +3968,9 @@ void do_scan( CHAR_DATA *ch, char *argument )
 
   for ( dist = 1; dist <= max_dist; )
   {
-    if ( IS_SET( pexit->exit_info, EX_CLOSED ) )
+    if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
     {
-      if ( IS_SET( pexit->exit_info, EX_SECRET ) )
+      if ( BV_IS_SET( pexit->exit_info, EXFLAG_SECRET ) )
 	act( AT_GREY, "Your view $t is blocked by a wall.", ch,
 	  dir_name[dir], NULL, TO_CHAR );
        else
@@ -4127,11 +4013,19 @@ void do_scan( CHAR_DATA *ch, char *argument )
 	       dist++; break;
       case SECT_FOREST:
       case SECT_CITY:
+      case SECT_WORLDCITY:
+      case SECT_INDUSTRIAL:
       case SECT_DESERT:
+      case SECT_WASTELAND:
       case SECT_HILLS:
+      case SECT_FROZEN:
 	       dist += 2; break;
       case SECT_WATER_SWIM:
       case SECT_WATER_NOSWIM:
+      case SECT_OCEAN:
+      case SECT_SWAMP:
+      case SECT_JUNGLE:
+      case SECT_LAVA:
 	       dist += 3; break;
       case SECT_MOUNTAIN:
       case SECT_UNDERWATER:
@@ -4261,9 +4155,9 @@ void do_study( CHAR_DATA *ch, char *argument ) /* study by Absalom */
     }
 
     if ( obj->item_type != ITEM_STAFF && obj->item_type != ITEM_WAND &&
-	obj->item_type != ITEM_SCROLL )
+	obj->item_type != ITEM_SCROLL && obj->item_type != ITEM_BOOK )
     {
-	send_to_char( "You can only study scrolls, wands, and staves.\n", ch );
+	send_to_char( "You can only study books, scrolls, wands, and staves.\n", ch );
 	return;
     }
 
@@ -4276,10 +4170,11 @@ void do_study( CHAR_DATA *ch, char *argument ) /* study by Absalom */
 	int valid_sns[3];
 	int count = 0;
 
+	GameContext *ctx = resolve_game_context(ch->game);
 	for ( int idx = 1; idx <= 3; ++idx )
 	{
 	  int s = obj->value[idx];
-	  if ( s >= 0 && s < top_sn && skill_table[s] && skill_table[s]->name )
+	  if ( s >= 0 && s < ctx->top_sn && ctx->skill_table[s] && ctx->skill_table[s]->name )
 	    valid_sns[count++] = s;
 	}
 
@@ -4291,19 +4186,18 @@ void do_study( CHAR_DATA *ch, char *argument ) /* study by Absalom */
 
 	sn = valid_sns[number_range( 0, count - 1 )];
 
-	WAIT_STATE( ch, skill_table[gsn_study]->beats );
+	WAIT_STATE( ch, ctx->skill_table[gsn_study]->beats );
 	if ( number_percent() >= 55 + ch->pcdata->learned[gsn_study] * 4/5)
 	{
 	  send_to_char("You cannot glean any knowledge from it.\n",ch);
-	  learn_from_failure( ch, gsn_study );
 	  return;
 	}
 	if( ch->pcdata->learned[sn] <= 0 )
-	  act( AT_MAGIC, "You have begun learning the ability to $t!", ch ,skill_table[sn]->name, NULL, TO_CHAR);
+	  act( AT_MAGIC, "You have begun learning the ability to $t!", ch ,ctx->skill_table[sn]->name, NULL, TO_CHAR);
 	else if( ch->pcdata->learned[sn] < 15 )
-	  act( AT_MAGIC, "You have learned a bit more of the ability to $t!", ch ,skill_table[sn]->name, NULL, TO_CHAR);
+	  act( AT_MAGIC, "You have learned a bit more of the ability to $t!", ch ,ctx->skill_table[sn]->name, NULL, TO_CHAR);
 	else
-	  act( AT_MAGIC, "You have absorbed everything the book teachs you on the ability to $t!", ch ,skill_table[sn]->name, NULL, TO_CHAR);
+	  act( AT_MAGIC, "You have absorbed everything the book teachs you on the ability to $t!", ch ,ctx->skill_table[sn]->name, NULL, TO_CHAR);
 	
 	ch->pcdata->learned[sn] += URANGE( 0, 20-ch->pcdata->learned[sn], 5);
 	learn_from_success( ch, gsn_study );
@@ -4324,7 +4218,6 @@ void do_study( CHAR_DATA *ch, char *argument ) /* study by Absalom */
 	if ( number_percent() >= 15 + ch->pcdata->learned[gsn_study] * 4/5)
 	{
 	  send_to_char("You cannot glean any knowledge from it.\n",ch);
-	  learn_from_failure( ch, gsn_study );
 	  act( AT_FIRE, "$p burns brightly and is gone.", ch, obj, NULL, TO_CHAR );
 	  separate_obj( obj );	
 	  extract_obj( obj );

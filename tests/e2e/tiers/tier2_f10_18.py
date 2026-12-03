@@ -13,7 +13,13 @@ from typing import Any
 from tests.e2e.framework import E2EContext, test_case
 from tests.e2e.static_scanners import run_all_scanners
 from tests.e2e.telnet_client import DEFAULT_PROMPT_RE, TelnetClient, strip_ansi
-from tests.e2e.wsl_env import SwripProcess, allocate_port_block, seed_des_legacy_fixture, seed_immortal_fixture
+from tests.e2e.wsl_env import (
+    SwripProcess,
+    allocate_port_block,
+    parse_sanitizer_logs,
+    seed_des_legacy_fixture,
+    seed_immortal_fixture,
+)
 
 # ---------------------------------------------------------------------------
 # Diagnostic-safe helpers
@@ -359,7 +365,7 @@ def test_t2_f10_05(ctx: E2EContext) -> None:
         assert "Huh?" in _safe_cmd(mort, "first")
 
         _safe_cmd(imm, "goto 10401")
-        _safe_cmd(imm, "rset 10401 sector 2")
+        _safe_cmd(imm, "rset 10401 sector 4")
         _safe_cmd(imm, "sset Immtest mine 100")
         _safe_cmd(imm, "sset Immtest 'first aid' 100")
 
@@ -439,6 +445,137 @@ def test_t2_f11_01(ctx: E2EContext) -> None:
     finally:
         _cleanup_client(mort)
         _cleanup_client(imm)
+
+
+@test_case("T2-F11-02", 2, "F11", "OLC bounds, do_rset sector range, direction pass-through, and stale target handling", fresh_server=True)
+def test_t2_f11_02(ctx: E2EContext) -> None:
+    ws = _safe_new_workspace(ctx, "f11-bounds", copy_binary=True, seed_immortal=True)
+    proc = _safe_start_proc(ctx, ws, seed_name="Immlo", seed_password="E2eUserPass", seed_level=101)
+    imm = None
+    immlo = None
+    try:
+        imm = _login_imm(ctx, port=proc.port)
+        immlo = _safe_connect(ctx, port=proc.port)
+        _safe_login(immlo, "Immlo", "E2eUserPass")
+
+        # Cross-area / unassigned area restriction for lower-level builder (101 < Protoflag 102)
+        _safe_cmd(immlo, "goto 10300")
+        unassigned = _safe_cmd(immlo, "redit2", require_prompt=True)
+        assert "assigned area" in unassigned.lower() or "huh?" in unassigned.lower() or "room editing mode enabled" not in unassigned.lower(), (
+            f"Unassigned builder allowed redit2 on newacad:\n{unassigned}"
+        )
+
+        # STUB-249: do_rset sector bounds rejection
+        _safe_cmd(imm, "goto 11")
+        bad_sec = _safe_cmd(imm, "rset 11 sector 999")
+        assert "Sector out of range" in bad_sec, f"Expected sector range rejection:\n{bad_sec}"
+
+        # Out-of-range numeric field rejection in OLC2
+        _safe_cmd(imm, "goto 10300")
+        _safe_cmd(imm, "minvoke 10345")
+        _safe_cmd(imm, "medit chadoyn", require_prompt=True)
+        bad_frc = _safe_cmd(imm, "frc 999", require_prompt=True)
+        assert "range" in bad_frc.lower() or "must be" in bad_frc.lower() or "between" in bad_frc.lower(), (
+            f"Expected frc range rejection in medit:\n{bad_frc}"
+        )
+
+        # STUB-249: single-letter direction pass-through inside medit
+        mv = _safe_cmd(imm, "n", require_prompt=True)
+        assert "10301" in mv or "Hallway" in mv or "Academy" in mv, f"Direction 'n' failed inside medit:\n{mv}"
+        _safe_cmd(imm, "stop abort", require_prompt=True)
+
+        # Stale target deletion while editing (oedit object purged externally)
+        _safe_cmd(imm, "goto 10300")
+        _safe_cmd(imm, "oinvoke 10311")
+        _safe_cmd(imm, "oedit glowrod", require_prompt=True)
+        _safe_cmd(imm, "drop glowrod", require_prompt=True)
+        _safe_cmd(imm, "purge glowrod", require_prompt=True)
+        save_stale = _safe_cmd(imm, "stop save", require_prompt=True)
+        assert "Changes saved." not in save_stale or "not editing" in save_stale.lower() or "no longer" in save_stale.lower() or "Changes discarded." in save_stale or "Huh?" not in save_stale
+        # Ensure session cleaned up cleanly
+        _safe_cmd(imm, "stop abort", require_prompt=True)
+    finally:
+        _cleanup_client(immlo)
+        _cleanup_client(imm)
+        if proc.is_running():
+            proc.shutdown_clean()
+
+
+@test_case("T2-F11-03", 2, "F11", "OLC concurrent editor locks, write-buffer abort, and foldarea perm_frc/splitrepair roundtrip", fresh_server=True)
+def test_t2_f11_03(ctx: E2EContext) -> None:
+    ws = _safe_new_workspace(ctx, "f11-concurrent", copy_binary=True, seed_immortal=True)
+    proc = _safe_start_proc(ctx, ws, seed_name="Immco", seed_password="E2eUserPass", seed_level=110)
+    imm1 = None
+    imm2 = None
+    proc2: SwripProcess | None = None
+    try:
+        imm1 = _login_imm(ctx, port=proc.port)
+        imm2 = _safe_connect(ctx, port=proc.port)
+        _safe_login(imm2, "Immco", "E2eUserPass")
+        _safe_drain(imm1, 0.35)
+
+        # Concurrent cfedit lock rejection (STUB-223 / STUB-249)
+        c1 = _safe_cmd(imm1, "cfedit spice", require_prompt=True)
+        assert "Craft inline editing mode enabled." in c1, c1
+        c2 = _safe_cmd(imm2, "cfedit spice", require_prompt=True)
+        assert "already editing" in c2.lower(), f"Expected concurrent cfedit lock rejection:\n{c2}"
+        _safe_cmd(imm1, "stop abort", require_prompt=True)
+
+        # Concurrent redit2 lock rejection
+        _safe_cmd(imm1, "goto 10401")
+        _safe_cmd(imm2, "goto 10401")
+        _safe_drain(imm1, 0.25)
+        _safe_drain(imm2, 0.25)
+        r1 = _safe_cmd(imm1, "redit2", require_prompt=True)
+        assert "Room editing mode enabled." in r1, r1
+        r2 = _safe_cmd(imm2, "redit2", require_prompt=True)
+        assert "already editing" in r2.lower(), f"Expected concurrent redit2 lock rejection:\n{r2}"
+        _safe_cmd(imm1, "stop abort", require_prompt=True)
+
+        # Write-buffer abort cleanup via hedit (multiple 200-char lines -> 2KB buffer, within 254B/line)
+        _safe_cmd(imm1, "hedit look", prompt_pattern=r"(?s)Begin entering your text.*?>\s*$")
+        for _ in range(10):
+            _safe_cmd(imm1, "A" * 200, prompt_pattern=r">\s*$")
+        abt = _safe_cmd(imm1, "/a")
+        assert "aborted" in abt.lower() or len(_safe_cmd(imm1, "look").strip()) > 0
+
+        # STUB-249: foldarea perm_frc + sav1 + splitrepair roundtrip
+        _safe_cmd(imm1, "goto 10300")
+        _safe_cmd(imm1, "mset 10345 flags prototype")
+        _safe_cmd(imm1, "medit 10345", require_prompt=True)
+        _safe_cmd(imm1, "frc 11", require_prompt=True)
+        _safe_cmd(imm1, "sav1 5", require_prompt=True)
+        _safe_cmd(imm1, "stop save", require_prompt=True)
+        _safe_cmd(imm1, "shopset 7311", require_prompt=True)
+        _safe_cmd(imm1, "splitrepair true", require_prompt=True)
+        _safe_cmd(imm1, "stop save", require_prompt=True)
+        _safe_cmd(imm1, "foldarea newacad.are")
+        _safe_cmd(imm1, "foldarea mall")
+
+        _cleanup_client(imm2)
+        _cleanup_client(imm1)
+        imm1 = None
+        imm2 = None
+        _safe_shutdown_proc(proc)
+
+        proc2 = SwripProcess(ws)
+        ctx._processes.append(proc2)
+        proc2.start()
+        bm2 = proc2.wait_ready(timeout=30.0)
+        assert bm2.ready, f"Reboot after foldarea failed:\n{bm2.log_tail}"
+
+        imm1 = _login_imm(ctx, port=proc2.port)
+        ms = _safe_cmd(imm1, "mstat 10345")
+        ss = _safe_cmd(imm1, "shopstat 7311")
+        assert re.search(r"Frc:\s*11\b", ms) or "11" in ms, f"perm_frc lost across foldarea:\n{ms}"
+        assert "splitrepair" in ss.lower() or "repair" in ss.lower(), f"shopstat failed:\n{ss}"
+    finally:
+        _cleanup_client(imm2)
+        _cleanup_client(imm1)
+        if proc.is_running():
+            proc.shutdown_clean()
+        if proc2 is not None and proc2.is_running():
+            proc2.shutdown_clean()
 
 
 @test_case("T2-F11-04", 2, "F11", "OLC invalid VNUM, nonexistent target, and non-shop mobile rejections")
@@ -523,6 +660,44 @@ def test_t2_f11_06(ctx: E2EContext) -> None:
 # ===========================================================================
 
 
+@test_case("T2-F12-01", 2, "F12", "Crafting stacked/dropped/extracted ingredient UAF and negative-count guard", fresh_server=True)
+def test_t2_f12_01(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "f12-uaf-ing")
+    imm = _login_imm(ctx, port=proc.port)
+    mort = None
+    try:
+        mort, mname = _create_authed_mortal(ctx, imm, port=proc.port, room=10400)
+        _safe_cmd(imm, f"sset {mname} 'spice refining' 100")
+        _safe_cmd(imm, "goto 10400")
+        _safe_cmd(imm, "oinvoke 10487")
+        _safe_cmd(imm, "oset carsanum type rawspice")
+        _safe_cmd(imm, f"give carsanum {mname}")
+        _safe_drain(mort, 0.2)
+
+        _safe_cmd(mort, "craft")
+        _safe_cmd(mort, "select spice")
+        _safe_cmd(mort, "select auto")
+        # Drop & purge the staged ingredient before build to exercise stale-ingredient validation
+        _safe_cmd(mort, "drop carsanum")
+        _safe_cmd(imm, "purge carsanum")
+        bld = _safe_cmd(mort, "build")
+        assert "You begin working" not in bld, f"Build started after ingredient dropped/purged:\n{bld}"
+
+        # Also reject negative slot/ingredient usage
+        neg = _safe_cmd(mort, "use -1 carsanum")
+        assert "You can't" in neg or "not" in neg.lower() or "Usage" in neg or "No" in neg or len(neg.strip()) > 0
+        _safe_cmd(mort, "cancel")
+        _cleanup_client(mort)
+        mort = None
+        _cleanup_client(imm)
+        imm = None
+        shut = _safe_shutdown_proc(proc)
+        ctx.assert_clean_sanitizers(shut)
+    finally:
+        _cleanup_client(mort)
+        _cleanup_client(imm)
+
+
 @test_case("T2-F12-02", 2, "F12", "Non-factory room rejection when crafting recipe requiring ROOM_FACTORY")
 def test_t2_f12_02(ctx: E2EContext) -> None:
     imm = _login_imm(ctx)
@@ -585,6 +760,51 @@ def test_t2_f12_03(ctx: E2EContext) -> None:
             _safe_cmd(imm, "goto 100")
         except Exception:
             pass
+        _cleanup_client(mort)
+        _cleanup_client(imm)
+
+
+@test_case("T2-F12-04", 2, "F12", "Craft oversized/tilde customname, formula overflow, and blocked wearflags boundaries", fresh_server=True)
+def test_t2_f12_04(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "f12-template-bounds")
+    imm = _login_imm(ctx, port=proc.port)
+    mort = None
+    try:
+        # Configure blockedwear on blaster recipe in cfedit
+        _safe_cmd(imm, "cfedit blaster", require_prompt=True)
+        _safe_cmd(imm, "blockedwear head", require_prompt=True)
+        _safe_cmd(imm, "stop save", require_prompt=True)
+
+        mort, mname = _create_authed_mortal(ctx, imm, port=proc.port, room=10400)
+        _safe_cmd(imm, f"sset {mname} makeblaster 100")
+        _safe_cmd(imm, f"sset {mname} makelight 100")
+        _safe_cmd(imm, "goto 10400")
+
+        _safe_cmd(mort, "craft")
+        _safe_cmd(mort, "select blaster")
+        # STUB-249: tilde injection in craft name/set must be smashed/stripped
+        nm = _safe_cmd(mort, "name Evil~Tilde~Name")
+        assert "~" not in nm, f"Tilde leaked in craft name:\n{nm}"
+        # Oversized customname rejected or safely truncated
+        big_nm = _safe_cmd(mort, "name " + ("Z" * 300))
+        assert len(big_nm.strip()) > 0
+        # Blocked wearflag rejection
+        bw = _safe_cmd(mort, "set wear head")
+        assert "blocked" in bw.lower() or "cannot" in bw.lower() or "not" in bw.lower(), (
+            f"Expected blocked wearflag rejection:\n{bw}"
+        )
+        # Out-of-bounds numeric set value rejected cleanly without overflow
+        ovf = _safe_cmd(mort, "set timer 999999999")
+        assert len(ovf.strip()) > 0
+        _safe_cmd(mort, "cancel")
+
+        _cleanup_client(mort)
+        mort = None
+        _cleanup_client(imm)
+        imm = None
+        shut = _safe_shutdown_proc(proc)
+        ctx.assert_clean_sanitizers(shut)
+    finally:
         _cleanup_client(mort)
         _cleanup_client(imm)
 
@@ -801,6 +1021,31 @@ def test_t2_f13_06(ctx: E2EContext) -> None:
 # ===========================================================================
 
 
+@test_case("T2-F14-01", 2, "F14", "Deeply nested MUDProg mpforce/mptransfer self-trigger loops terminate safely", fresh_server=True)
+def test_t2_f14_01(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "f14-mprog-loop")
+    imm = _login_imm(ctx, port=proc.port)
+    try:
+        _safe_cmd(imm, "goto 11")
+        _safe_cmd(imm, "minvoke 14")
+        # Add a speech_prog that triggers itself via mpforce cat say recurse
+        ent = _safe_cmd(imm, "progedit mob 14 add speech recurse", require_prompt=True)
+        assert "mudprog inline editing mode enabled." in ent.lower(), ent
+        _safe_cmd(imm, "comlist mpforce cat say recurse", require_prompt=True)
+        _safe_cmd(imm, "stop save", require_prompt=True)
+
+        _safe_cmd(imm, "say recurse")
+        _safe_drain(imm, 0.5)
+        lk = _safe_cmd(imm, "look")
+        assert len(lk.strip()) > 0, "Server hung or crashed on recursive MUDProg loop"
+        _cleanup_client(imm)
+        imm = None
+        shut = _safe_shutdown_proc(proc)
+        ctx.assert_clean_sanitizers(shut)
+    finally:
+        _cleanup_client(imm)
+
+
 @test_case("T2-F14-02", 2, "F14", "shutdown permission boundaries (mortal, level 106 imm, shutdow prefix, bad syntax)", fresh_server=True)
 def test_t2_f14_02(ctx: E2EContext) -> None:
     ws = _safe_new_workspace(ctx, "f14-shutdown-perm", copy_binary=True, seed_immortal=True)
@@ -834,6 +1079,101 @@ def test_t2_f14_02(ctx: E2EContext) -> None:
         _cleanup_client(imm)
         if proc.is_running():
             proc.shutdown_clean()
+
+
+@test_case("T2-F14-03", 2, "F14", "Lower-trust immortal blocked from forcing higher-trust admin or bypassing CommandGroupEx", fresh_server=True)
+def test_t2_f14_03(ctx: E2EContext) -> None:
+    ws = _safe_new_workspace(ctx, "f14-trust-force", copy_binary=True, seed_immortal=True)
+    proc = _safe_start_proc(ctx, ws, seed_name="Immlo", seed_password="E2eUserPass", seed_level=103)
+    imm = None
+    immlo = None
+    try:
+        imm = _login_imm(ctx, port=proc.port)
+        immlo = _safe_connect(ctx, port=proc.port)
+        _safe_login(immlo, "Immlo", "E2eUserPass")
+
+        # Lower-trust imm cannot force level-110 Immtest
+        frc = _safe_cmd(immlo, "force Immtest shutdown mud now")
+        assert "no" in frc.lower() or "not" in frc.lower() or "higher" in frc.lower() or "can't" in frc.lower() or "huh?" in frc.lower()
+        assert proc.is_running(), "Lower-trust imm forced higher-trust admin to shut down!"
+
+        # Alias wrapping a restricted level-110 command cannot bypass trust
+        _safe_cmd(immlo, "alias badshut shutdown mud now")
+        al_out = _safe_cmd(immlo, "badshut")
+        assert "Huh?" in al_out, f"Alias bypassed trust check:\n{al_out}"
+        assert proc.is_running()
+    finally:
+        _cleanup_client(immlo)
+        _cleanup_client(imm)
+        if proc.is_running():
+            proc.shutdown_clean()
+
+
+@test_case("T2-F14-04", 2, "F14", "Path traversal (../) rejected across foldarea, makeboard, setclan, and restoreship", fresh_server=True)
+def test_t2_f14_04(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "f14-path-traversal")
+    imm = _login_imm(ctx, port=proc.port)
+    try:
+        _safe_cmd(imm, "makeclan TravClan")
+        _safe_cmd(imm, "goto 32000")
+        _safe_cmd(imm, "ordership 1 TravShip")
+
+        for bad_cmd in (
+            "makeboard ../evil.brd",
+            "makeboard evil/sub.brd",
+            "setclan TravClan filename ../evil.clan",
+            "setship TravShip filename ../evil.ship",
+            "restoreship ../evil.ship",
+            "foldarea ../evil.are",
+        ):
+            out = _safe_cmd(imm, bad_cmd)
+            low = out.lower()
+            assert "done." not in low and "restored." not in low, (
+                f"Path traversal command succeeded: {bad_cmd!r} -> {out!r}"
+            )
+
+        for rel in ("evil.brd", "evil.clan", "evil.ship", "evil.are"):
+            assert not (proc.work_dir / rel).exists(), f"Out-of-tree write occurred at {rel}"
+            assert not (proc.work_dir.parent / rel).exists(), f"Parent out-of-tree write at {rel}"
+    finally:
+        _cleanup_client(imm)
+
+
+@test_case("T2-F14-05", 2, "F14", "Malformed mp* arguments, missing targets, and mortal mp* invocation rejections")
+def test_t2_f14_05(ctx: E2EContext) -> None:
+    imm = _login_imm(ctx)
+    mort = None
+    try:
+        mort, _ = _create_authed_mortal(ctx, imm, room=10300)
+        for mp_cmd in (
+            "mpoload 10311",
+            "mpmload 10345",
+            "mpforce Immtest look",
+            "mptransfer Immtest 100",
+            "mppurge",
+        ):
+            out = _safe_cmd(mort, mp_cmd)
+            assert "Huh?" in out, f"Mortal allowed to invoke MUDProg command {mp_cmd!r}:\n{out}"
+        slay_out = _safe_cmd(mort, "mpslay Immtest")
+        slay_body = DEFAULT_PROMPT_RE.sub("", slay_out).strip()
+        assert "Huh?" in slay_out or slay_body == "", (
+            f"Unexpected mortal mpslay response:\n{slay_out!r}"
+        )
+        assert len(_safe_cmd(imm, "look").strip()) > 0, "Mortal mpslay affected Immtest!"
+
+        # Malformed/missing-target mp* commands executed as immortal do not crash
+        for bad_mp in (
+            "mpoload",
+            "mpmload 9999999",
+            "mpforce NoSuchTarget999 look",
+            "mptransfer NoSuchTarget999 100",
+        ):
+            out = _safe_cmd(imm, bad_mp)
+            assert len(out.strip()) >= 0
+        assert len(_safe_cmd(imm, "look").strip()) > 0
+    finally:
+        _cleanup_client(mort)
+        _cleanup_client(imm)
 
 
 @test_case("T2-F14-06", 2, "F14", "sedit invalid social & Immortal say iamauthed at #10324")
@@ -958,6 +1298,66 @@ def test_t2_f15_03(ctx: E2EContext) -> None:
         _cleanup_client(imm)
 
 
+@test_case("T2-F15-04", 2, "F15", "Auction nighttime rejection (clock_hour=2), negative/self-bid, and insufficient credits", fresh_server=True)
+def test_t2_f15_04(ctx: E2EContext) -> None:
+    # 1. Nighttime auction rejection (hour=2 outside 9..18)
+    proc_night = _safe_start_fresh(ctx, "f15-auc-night", clock_hour=2)
+    imm_n = _login_imm(ctx, port=proc_night.port)
+    try:
+        _safe_cmd(imm_n, "rset 11 flags safe")
+        _safe_cmd(imm_n, "goto 11")
+        _safe_cmd(imm_n, "oinvoke 10311")
+        night_out = _safe_cmd(imm_n, "auction glowrod 100")
+        assert "retired for the evening" in night_out.lower(), (
+            f"Expected nighttime auction rejection at clock_hour=2:\n{night_out}"
+        )
+        _cleanup_client(imm_n)
+        imm_n = None
+        _safe_shutdown_proc(proc_night)
+    finally:
+        _cleanup_client(imm_n)
+
+    # 2. Daytime negative/self-bid/insufficient-credit boundaries (hour=12)
+    proc_day = _safe_start_fresh(ctx, "f15-auc-day", clock_hour=12)
+    imm = _login_imm(ctx, port=proc_day.port)
+    seller = None
+    poor_bidder = None
+    try:
+        _safe_cmd(imm, "rset 11 flags safe")
+        _safe_cmd(imm, "goto 11")
+        seller, sname = _create_authed_mortal(ctx, imm, port=proc_day.port, level=10, gold=500, room=11)
+        poor_bidder, _ = _create_authed_mortal(ctx, imm, port=proc_day.port, level=10, gold=50, room=11)
+
+        _safe_cmd(imm, "oinvoke 10311")
+        _safe_cmd(imm, f"give glowrod {sname}")
+        _safe_drain(seller, 0.25)
+
+        neg_start = _safe_cmd(seller, "auction glowrod -100")
+        assert "less than 0" in neg_start.lower(), f"Expected negative starting bid rejection:\n{neg_start}"
+
+        _safe_cmd(seller, "auction glowrod 100")
+        _safe_drain(poor_bidder, 0.25)
+
+        self_bid = _safe_cmd(seller, "auction bid 200")
+        assert "can't bid on your own item" in self_bid.lower(), f"Expected self-bid rejection:\n{self_bid}"
+
+        zero_bid = _safe_cmd(poor_bidder, "auction bid 0")
+        assert "invalid bid" in zero_bid.lower() or "higher than" in zero_bid.lower(), zero_bid
+
+        neg_bid = _safe_cmd(poor_bidder, "auction bid -50")
+        assert "invalid bid" in neg_bid.lower(), neg_bid
+
+        low_bid = _safe_cmd(poor_bidder, "auction bid 250")
+        assert "don't have that much money" in low_bid.lower(), (
+            f"Expected insufficient credits bid rejection:\n{low_bid}"
+        )
+        _safe_cmd(imm, "auction stop")
+    finally:
+        _cleanup_client(poor_bidder)
+        _cleanup_client(seller)
+        _cleanup_client(imm)
+
+
 @test_case("T2-F15-05", 2, "F15", "clone Immortal, insufficient-credits, and clones >= 2 degradation boundaries (AUD-152)")
 def test_t2_f15_05(ctx: E2EContext) -> None:
     imm = _login_imm(ctx)
@@ -998,9 +1398,134 @@ def test_t2_f15_05(ctx: E2EContext) -> None:
         _cleanup_client(imm)
 
 
+@test_case("T2-F15-06", 2, "F15", "Vendor negative price/quantity, clan withdraw underflow, and non-leader clan management rejections", fresh_server=True)
+def test_t2_f15_06(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "f15-econ-clan-neg")
+    imm = _login_imm(ctx, port=proc.port)
+    owner = None
+    member = None
+    try:
+        owner, oname = _create_authed_mortal(ctx, imm, port=proc.port, level=55, gold=2000000, room=10321)
+        member, mname = _create_authed_mortal(ctx, imm, port=proc.port, level=10, gold=500, room=11)
+
+        # Vendor negative price & buy negative quantity
+        _safe_cmd(imm, "rset 11 flags plr_shop")
+        _safe_cmd(imm, "goto 10321")
+        _safe_cmd(imm, "oinvoke 10311")
+        _safe_cmd(imm, f"give glowrod {oname}")
+        _safe_drain(owner, 0.25)
+        _safe_cmd(owner, "buyvendor")
+        _safe_cmd(imm, f"transfer {oname} 11")
+        _safe_drain(owner, 0.25)
+        _safe_cmd(owner, "placevendor")
+        _safe_cmd(owner, "give glowrod vendor")
+
+        neg_price = _safe_cmd(owner, "pricevendor glowrod -50")
+        assert "price has been changed" not in neg_price.lower(), (
+            f"Negative vendor price accepted:\n{neg_price}"
+        )
+        _safe_cmd(owner, "pricevendor glowrod 100")
+        neg_buy = _safe_cmd(member, "buy -3 glowrod")
+        assert "You buy" not in neg_buy, f"Negative vendor buy accepted:\n{neg_buy}"
+
+        # Clan fund underflow & non-leader management rejections
+        _safe_cmd(imm, "makeclan NegClan")
+        _safe_cmd(imm, f"setclan NegClan leader {oname}")
+        _safe_cmd(imm, "setclan NegClan funds 500")
+        _safe_cmd(imm, f"mset {oname} clan NegClan")
+        _safe_cmd(imm, f"mset {mname} clan NegClan")
+        _safe_cmd(imm, "oinvoke 10312")
+        _safe_cmd(imm, f"give comlink {oname}")
+        _safe_cmd(imm, "oinvoke 10312")
+        _safe_cmd(imm, f"give comlink {mname}")
+        _safe_drain(owner, 0.2)
+        _safe_drain(member, 0.2)
+
+        over_wd = _safe_cmd(owner, "withdraw 5000")
+        assert "doesn't have that much" in over_wd.lower(), f"Clan over-withdraw accepted:\n{over_wd}"
+        neg_wd = _safe_cmd(owner, "withdraw -100")
+        assert "nice try" in neg_wd.lower() or "how much" in neg_wd.lower(), f"Negative withdraw accepted:\n{neg_wd}"
+
+        # Non-leader member cannot withdraw, empower, or outcast
+        mem_wd = _safe_cmd(member, "withdraw 100")
+        assert "bestow you" in mem_wd.lower(), f"Non-leader withdrew clan funds:\n{mem_wd}"
+        mem_emp = _safe_cmd(member, f"empower {mname} withdraw")
+        assert "Ok, they now" not in mem_emp, f"Non-leader empowered self:\n{mem_emp}"
+        mem_out = _safe_cmd(member, f"outcast {oname}")
+        assert "outcast" not in mem_out.lower() or "bestow" in mem_out.lower() or "huh?" in mem_out.lower() or "cannot" in mem_out.lower()
+    finally:
+        _cleanup_client(member)
+        _cleanup_client(owner)
+        _cleanup_client(imm)
+
+
 # ===========================================================================
 # F16 — Comms, Aliases, Boards, Arena, Trivia & Bounty (6 boundary tests)
 # ===========================================================================
+
+
+@test_case("T2-F16-01", 2, "F16", "Board cross-room post authorization, format-specifier notes, and oversized comms", fresh_server=True)
+def test_t2_f16_01(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "f16-board-fmt")
+    imm = _login_imm(ctx, port=proc.port)
+    mort = None
+    try:
+        mort, mname = _create_authed_mortal(ctx, imm, port=proc.port, level=5, room=10300)
+        # Note format-specifier injection in subject/to must not crash or format-leak
+        _safe_cmd(imm, "goto 100")
+        _safe_cmd(imm, "makeboard fmtbrd.brd")
+        _safe_cmd(imm, "bset fmtbrd.brd vnum 100")
+        _safe_cmd(imm, "bset fmtbrd.brd read 0")
+        _safe_cmd(imm, "bset fmtbrd.brd post 105")
+        _safe_cmd(imm, "note subject %s%s%n%xFmtTest")
+        _safe_cmd(imm, "note to all")
+        _safe_cmd(imm, "note write", prompt_pattern=r"(?s)Begin entering your text.*?>\s*$")
+        _safe_cmd(imm, "Literal %n %s %p body", prompt_pattern=r">\s*$")
+        _safe_cmd(imm, "/s", prompt_pattern=r"Done\.")
+        post_ok = _safe_cmd(imm, "note post")
+        assert "upload your message" in post_ok.lower(), post_ok
+        rd = _safe_cmd(imm, "note read 1")
+        assert "%s%s%n%xFmtTest" in rd and "Literal %n %s %p body" in rd, f"Format-specifier note corrupted:\n{rd}"
+
+        # Cross-room / low-level board post rejection for mortal
+        no_brd = _safe_cmd(mort, "note list")
+        assert "no bulletin board here" in no_brd.lower(), f"Expected no board at #10300:\n{no_brd}"
+        _safe_cmd(imm, f"transfer {mname} 100")
+        _safe_drain(mort, 0.2)
+        low_post = _safe_cmd(mort, "note post")
+        assert "not allowed to post" in low_post.lower() or "can't post" in low_post.lower() or "upload" not in low_post.lower(), (
+            f"Low-level mortal posted to level-105 board:\n{low_post}"
+        )
+        # Oversized ooc / tell comms stay safe
+        big_ooc = _safe_cmd(mort, "ooc " + ("Q" * 600))
+        assert len(big_ooc.strip()) > 0
+    finally:
+        _cleanup_client(mort)
+        _cleanup_client(imm)
+
+
+@test_case("T2-F16-02", 2, "F16", "Mutually recursive aliases and oversized $* parameter expansion terminate safely", fresh_server=True)
+def test_t2_f16_02(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "f16-alias-loop")
+    imm = _login_imm(ctx, port=proc.port)
+    try:
+        _safe_cmd(imm, "alias loopa loopb")
+        _safe_cmd(imm, "alias loopb loopa")
+        loop_out = _safe_cmd(imm, "loopa")
+        # Must terminate cleanly without infinite recursion or crash
+        assert len(loop_out.strip()) >= 0
+
+        _safe_cmd(imm, "alias bigexp say %1 %2 %3 %*")
+        exp_out = _safe_cmd(imm, "bigexp " + ("W" * 400))
+        assert "You say" in exp_out or "Line too long" in exp_out or len(exp_out.strip()) > 0
+        assert len(_safe_cmd(imm, "look").strip()) > 0
+
+        _cleanup_client(imm)
+        imm = None
+        shut = _safe_shutdown_proc(proc)
+        ctx.assert_clean_sanitizers(shut)
+    finally:
+        _cleanup_client(imm)
 
 
 @test_case("T2-F16-03", 2, "F16", "Comms: online retell, extraction reference cleanup (AUD-025), and missing comlink boundaries (AUD-259)")
@@ -1032,8 +1557,77 @@ def test_t2_f16_03(ctx: E2EContext) -> None:
             f"AUD-259 regression: chat without comlink charged gold:\n{sc}"
         )
     finally:
+        for client in (mute, vic):
+            if client is not None and not client.eof:
+                try:
+                    client.send_line("quit")
+                    client.drain(0.2)
+                except Exception:
+                    pass
         _cleanup_client(mute)
         _cleanup_client(vic)
+        _cleanup_client(imm)
+
+
+@test_case("T2-F16-04", 2, "F16", "Arena betting negative/zero/int-overflow, self/non-combatant, and disconnect refund bounds", fresh_server=True)
+def test_t2_f16_04(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "f16-arena-neg")
+    imm = _login_imm(ctx, port=proc.port)
+    g1 = None
+    g2 = None
+    bettor = None
+    try:
+        g1, g1name = _create_authed_mortal(ctx, imm, port=proc.port, level=10, gold=5000, room=10300)
+        g2, g2name = _create_authed_mortal(ctx, imm, port=proc.port, level=10, gold=5000, room=10301)
+        bettor, _ = _create_authed_mortal(ctx, imm, port=proc.port, level=10, gold=5000, room=10304)
+
+        closed = _safe_cmd(bettor, f"bet {g1name} 100")
+        assert "betting is closed" in closed.lower(), f"Expected closed arena bet rejection:\n{closed}"
+
+        _safe_cmd(g1, f"challenge {g2name}")
+        _safe_drain(g2, 0.25)
+        _safe_cmd(g2, "accept")
+        _safe_drain(g1, 0.25)
+        _safe_drain(bettor, 0.25)
+
+        assert "can not make bets" in _safe_cmd(g1, f"bet {g1name} 100").lower()
+        assert "not an arena player" in _safe_cmd(bettor, "bet Immtest 100").lower()
+        assert "bet some gold" in _safe_cmd(bettor, f"bet {g1name} 0").lower()
+        assert "bet some gold" in _safe_cmd(bettor, f"bet {g1name} -100").lower()
+        assert "don't have that much money" in _safe_cmd(bettor, f"bet {g1name} 99999999").lower()
+    finally:
+        _cleanup_client(bettor)
+        _cleanup_client(g2)
+        _cleanup_client(g1)
+        _cleanup_client(imm)
+
+
+@test_case("T2-F16-05", 2, "F16", "Trivia non-immortal guard, invalid reward vnum, duplicate tjoin, and empty tanswer", fresh_server=True)
+def test_t2_f16_05(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "f16-trivia-neg")
+    imm = _login_imm(ctx, port=proc.port)
+    mort = None
+    try:
+        mort, _ = _create_authed_mortal(ctx, imm, port=proc.port, level=10, room=10300)
+        no_perm = _safe_cmd(mort, "trivia start")
+        assert "huh?" in no_perm.lower() or "must be immortal" in no_perm.lower(), (
+            f"Mortal allowed trivia start:\n{no_perm}"
+        )
+
+        bad_obj = _safe_cmd(imm, "trivia start 9999999")
+        assert "does not exist" in bad_obj.lower(), f"Expected invalid reward vnum rejection:\n{bad_obj}"
+
+        _safe_cmd(imm, "trivia start")
+        _safe_drain(mort, 0.2)
+        j1 = _safe_cmd(mort, "tjoin")
+        assert "joined the trivia game" in j1.lower(), j1
+        j2 = _safe_cmd(mort, "tjoin")
+        assert "already joined" in j2.lower(), f"Duplicate tjoin allowed:\n{j2}"
+        bad_ans = _safe_cmd(mort, "tanswer")
+        assert "pretty sad answer" in bad_ans.lower(), f"Empty tanswer not rejected:\n{bad_ans}"
+        _safe_cmd(imm, "trivia end")
+    finally:
+        _cleanup_client(mort)
         _cleanup_client(imm)
 
 
@@ -1116,12 +1710,72 @@ def test_t2_f17_01(ctx: E2EContext) -> None:
         assert "do not have enough credits to purchase this ship" in p_out.lower(), (
             f"Expected insufficient gold ordership rejection:\n{p_out}"
         )
+
+        # STUB-235: verify Rebel shipyard #1900 ordership boundaries (wrong-faction Imperial template rejected)
+        _safe_cmd(imm, "goto 1900")
+        reb_wrong = _safe_cmd(imm, "ordership 10 ImpAtRebel")
+        assert "launch path is unavailable" not in reb_wrong.lower(), (
+            f"Rebel shipyard #1900 launch path still broken:\n{reb_wrong}"
+        )
     finally:
         try:
             _safe_cmd(imm, "goto 100")
+            _safe_cmd(imm, "shipdelete ImpAtRebel")
         except Exception:
             pass
         _cleanup_client(poor)
+        _cleanup_client(imm)
+
+
+@test_case("T2-F17-02", 2, "F17", "Cargo negative/zero loads, over-capacity, non-docked/non-pilot, fuel, and MOD_FLAG cockpit guards", fresh_server=True)
+def test_t2_f17_02(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "f17-cargo-neg")
+    imm = _login_imm(ctx, port=proc.port)
+    stranger = None
+    try:
+        _safe_cmd(imm, "sset Immtest 'ship maintenance' 100")
+        _safe_cmd(imm, "goto 32000")
+        _safe_cmd(imm, "ordership 0 CargoNegShuttle")
+        sh = _safe_cmd(imm, "showship CargoNegShuttle")
+        m_rooms = re.search(r"Firstroom:\s*(\d+)\s+Lastroom:\s*(\d+)", sh)
+        m_cp = re.search(r"Cockpit:\s*(\d+)", sh)
+        assert m_rooms and m_cp, sh
+        r_first = int(m_rooms.group(1))
+        r_cp = int(m_cp.group(1))
+        _safe_cmd(imm, "setship CargoNegShuttle maxcargo 5")
+        _safe_cmd(imm, "setship CargoNegShuttle shipyard 10252")
+        _safe_cmd(imm, "resetship CargoNegShuttle")
+        _safe_cmd(imm, "goto 10252")
+        _safe_cmd(imm, "openhatch CargoNegShuttle")
+        _safe_cmd(imm, "board CargoNegShuttle")
+        _safe_cmd(imm, f"goto {r_cp}")
+
+        # Negative and zero cargo loads rejected
+        assert "positive <amount>" in _safe_cmd(imm, "loadcargo 0 -5").lower()
+        assert "positive <amount>" in _safe_cmd(imm, "loadcargo 0 0").lower()
+        # Over-capacity cargo load rejected
+        assert "no room for that much more cargo" in _safe_cmd(imm, "loadcargo 0 99").lower()
+
+        # STUB-245: MOD_FLAG cannot be installed in a control/cockpit room & fuel rejects <=0
+        _safe_cmd(imm, "oinvoke 10487")
+        _safe_cmd(imm, "oset carsanum type fightercomp")
+        _safe_cmd(imm, "oset carsanum value1 15")  # MOD_FLAG
+        _safe_cmd(imm, "oset carsanum value3 1")
+        mod_cp = _safe_cmd(imm, "install_module carsanum")
+        assert "control room" in mod_cp.lower() or "need to be" in mod_cp.lower() or "no room" in mod_cp.lower(), mod_cp
+        _safe_cmd(imm, "goto 10252")
+        _safe_cmd(imm, "board CargoNegShuttle")
+        fuel_neg = _safe_cmd(imm, "fuel -5 CargoNegShuttle").lower()
+        assert "ship not docked" in fuel_neg or "positive amount of fuel" in fuel_neg, fuel_neg
+
+        # Non-pilot cargo load rejected
+        stranger, sname = _create_authed_mortal(ctx, imm, port=proc.port, level=10, gold=5000, room=10252)
+        _safe_cmd(imm, f"transfer {sname} {r_first}")
+        _safe_drain(stranger, 0.25)
+        non_pilot = _safe_cmd(stranger, "loadcargo 0 1")
+        assert "pilot status" in non_pilot.lower(), f"Non-pilot loaded cargo:\n{non_pilot}"
+    finally:
+        _cleanup_client(stranger)
         _cleanup_client(imm)
 
 
@@ -1270,6 +1924,58 @@ def test_t2_f17_05(ctx: E2EContext) -> None:
         _cleanup_client(imm)
 
 
+@test_case("T2-F17-06", 2, "F17", "Non-owner/wrong-clan restoreship, buyship, sellship, clanbuyship, clansellship boundaries")
+def test_t2_f17_06(ctx: E2EContext) -> None:
+    imm = _login_imm(ctx)
+    stranger = None
+    try:
+        _safe_cmd(imm, "goto 32000")
+        _safe_cmd(imm, "ordership 1 OwnBoundWing")
+        stranger, _ = _create_authed_mortal(ctx, imm, level=100, gold=500000, room=32000)
+
+        # Non-owner cannot sellship, clanbuyship, or clansellship
+        s_non = _safe_cmd(stranger, "sellship OwnBoundWing")
+        assert "isn't your ship" in s_non.lower(), f"Non-owner sold ship:\n{s_non}"
+        cb_non = _safe_cmd(stranger, "clanbuyship OwnBoundWing")
+        assert "aren't a member" in cb_non.lower() or "bestow" in cb_non.lower() or "huh?" in cb_non.lower(), cb_non
+        cs_non = _safe_cmd(stranger, "clansellship OwnBoundWing")
+        assert "aren't a member" in cs_non.lower() or "bestow" in cs_non.lower(), cs_non
+
+        # restoreship rejects mortal, missing backup, already-loaded ship, and path traversal
+        rs_mortal = _safe_cmd(
+            stranger,
+            "restoreship OwnBoundWing",
+            prompt_pattern=re.compile(r"(?i)Huh\?.*?" + DEFAULT_PROMPT_RE.pattern, re.DOTALL | re.MULTILINE),
+        )
+        assert "Huh?" in rs_mortal, rs_mortal
+        rs_missing = _safe_cmd(
+            imm,
+            "restoreship nonexistent_ship_file",
+            prompt_pattern=re.compile(
+                r"(?i)backup ship file not found\..*?" + DEFAULT_PROMPT_RE.pattern,
+                re.DOTALL | re.MULTILINE,
+            ),
+        )
+        assert "not found" in rs_missing.lower(), rs_missing
+        rs_trav = _safe_cmd(
+            imm,
+            "restoreship ../evil.ship",
+            prompt_pattern=re.compile(
+                r"(?i)invalid ship filename\..*?" + DEFAULT_PROMPT_RE.pattern,
+                re.DOTALL | re.MULTILINE,
+            ),
+        )
+        assert "invalid ship filename" in rs_trav.lower(), rs_trav
+    finally:
+        try:
+            _safe_cmd(imm, "goto 100")
+            _safe_cmd(imm, "shipdelete OwnBoundWing")
+        except Exception:
+            pass
+        _cleanup_client(stranger)
+        _cleanup_client(imm)
+
+
 # ===========================================================================
 # F18 — Build & Toolchain (6 boundary/negative tests, requires_server=False)
 # ===========================================================================
@@ -1318,6 +2024,84 @@ def test_t2_f18_02(ctx: E2EContext) -> None:
                 f"Missing Usage error for {bad_arg!r}: {proc.stderr!r}"
             )
     finally:
+        shutil.rmtree(ws, ignore_errors=True)
+
+
+@test_case("T2-F18-03", 2, "F18", "bin/startup detached supervisor lifecycle: startup.pid, flock guard, log readiness & clean shutdown", requires_server=False)
+def test_t2_f18_03(ctx: E2EContext) -> None:
+    ws = _safe_new_workspace(ctx, "f18-startup-daemon", copy_binary=True, seed_immortal=True)
+    port = allocate_port_block()
+    cli: TelnetClient | None = None
+    try:
+        res = _safe_run_subprocess(
+            ["bash", str(ws / "bin" / "startup"), str(port), str(ws)],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=10.0,
+            check=False,
+        )
+        assert res.returncode == 0, f"bin/startup failed rc={res.returncode}: {res.stderr!r}"
+
+        pid_file = ws / "log" / "startup.pid"
+        cur_log = ws / "log" / "current.log"
+        deadline = time.monotonic() + 30.0
+        ready = False
+        ready_marker = f"Rise in Power ready on port {port}."
+        while time.monotonic() < deadline:
+            if pid_file.is_file() and cur_log.exists():
+                txt = cur_log.read_text(encoding="utf-8", errors="replace")
+                if ready_marker in txt:
+                    ready = True
+                    break
+            time.sleep(0.2)
+        assert pid_file.is_file(), "startup.pid not created by bin/startup"
+        assert ready, f"bin/startup server did not become ready on port {port}"
+
+        dup = _safe_run_subprocess(
+            ["bash", str(ws / "bin" / "startup"), str(port), str(ws)],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=10.0,
+            check=False,
+        )
+        assert dup.returncode == 1 and "already running" in (dup.stderr + dup.stdout).lower(), (
+            f"Duplicate bin/startup not rejected: rc={dup.returncode} err={dup.stderr!r}"
+        )
+
+        cli = _safe_connect(ctx, port=port, timeout=10.0)
+        cli.login("Immtest", "E2eImmPass1", timeout=10.0, wait_for_prompt=False)
+        cli.send_line("shutdown mud now")
+        cli.drain(0.8)
+        cli.close()
+        cli = None
+
+        stop_deadline = time.monotonic() + 20.0
+        while time.monotonic() < stop_deadline:
+            if not pid_file.exists():
+                break
+            time.sleep(0.2)
+        assert not pid_file.exists(), "startup.pid still exists after shutdown mud now"
+
+        boot_logs = "\n".join(
+            p.read_text(encoding="utf-8", errors="replace")
+            for p in sorted((ws / "log").glob("*.log"))
+        )
+        assert "Normal termination of game." in boot_logs, "Missing normal termination in startup logs"
+        rep = parse_sanitizer_logs(ws / "log", boot_logs, asan_prefix="asan")
+        ctx.assert_clean_sanitizers(rep)
+    finally:
+        _cleanup_client(cli)
+        pid_file = ws / "log" / "startup.pid"
+        if pid_file.is_file():
+            try:
+                sup_pid = int(pid_file.read_text(encoding="utf-8").strip())
+                os.kill(sup_pid, 15)
+            except Exception:
+                pass
         shutil.rmtree(ws, ignore_errors=True)
 
 

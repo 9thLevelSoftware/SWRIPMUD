@@ -36,9 +36,6 @@
 
 static const int DEFAULT_BOARD_MAX_POSTS = 50;
 
-BOARD_DATA *		first_board;
-BOARD_DATA *		last_board;
-
 bool	is_note_to	args( ( CHAR_DATA *ch, NOTE_DATA *pnote ) );
 void	note_attach	args( ( CHAR_DATA *ch ) );
 void	note_remove	args( ( CHAR_DATA *ch, BOARD_DATA *board,
@@ -118,7 +115,7 @@ bool can_post( CHAR_DATA *ch, BOARD_DATA *board )
  */
 static BOARD_DATA *find_board_by_filename( const std::string &filename )
 {
-    for ( BOARD_DATA *board = first_board; board; board = board->next )
+    for ( BOARD_DATA *board = GameContext::current()->first_board; board; board = board->next )
         if ( !str_cmp( filename, board->note_file ) )
             return board;
     return NULL;
@@ -181,7 +178,7 @@ static bool write_board_file( const std::string &filename, Write write )
 static bool write_boards_txt( const BOARD_DATA *original = NULL, const BOARD_DATA *replacement = NULL )
 {
     return write_board_file( BOARD_DIR BOARD_FILE, [&]( FILE *fpout ) {
-        for ( const BOARD_DATA *entry = first_board; entry; entry = entry->next )
+        for ( const BOARD_DATA *entry = GameContext::current()->first_board; entry; entry = entry->next )
         {
             const BOARD_DATA *board = entry == original ? replacement : entry;
             fprintf( fpout, "Filename          %s~\n", board->note_file );
@@ -208,7 +205,7 @@ BOARD_DATA *get_board( OBJ_DATA *obj )
     if ( !obj || !obj->pIndexData )
       return NULL;
 
-    for ( board = first_board; board; board = board->next )
+    for ( board = resolve_game_context(obj->game)->first_board; board; board = board->next )
        if ( board->board_obj == obj->pIndexData->vnum )
          return board;
     return NULL;	
@@ -317,6 +314,7 @@ void free_note( NOTE_DATA *pnote )
 
 void note_remove( CHAR_DATA *ch, BOARD_DATA *board, NOTE_DATA *pnote )
 {
+    (void)ch;
 
     if ( !board )
     {
@@ -529,12 +527,6 @@ void do_note( CHAR_DATA *ch, const std::string& arg_passed, bool IS_MAIL )
         first_list = strtoi(argstr);
         if (first_list)
         {
-	    if (IS_MAIL)
-            {
-		send_to_char( "You cannot use a list number (at this time) with mail.\n", ch);
-		return;
- 	    }
-	  
 	    if (first_list < 1)
 	    {
 		send_to_char( "You can't read a message before 1!\n", ch);
@@ -580,12 +572,16 @@ void do_note( CHAR_DATA *ch, const std::string& arg_passed, bool IS_MAIL )
              }
 
             for ( pnote = board->first_note; pnote; pnote = pnote->next )
-		if (is_note_to( ch, pnote ) || get_trust(ch) > ch->game->get_sysdata()->read_all_mail)
-          	    ch_printf( ch, "%2d%c %s: %s\n",
-			++vnum,
-			is_note_to( ch, pnote ) ? '-' : '}',
-			pnote->sender,
-			pnote->subject );
+		if (is_note_to( ch, pnote ) || get_trust(ch) >= ch->game->get_sysdata()->read_all_mail)
+		{
+		    ++vnum;
+		    if ( !first_list || vnum >= first_list )
+          	        ch_printf( ch, "%2d%c %s: %s\n",
+			    vnum,
+			    is_note_to( ch, pnote ) ? '-' : '}',
+			    pnote->sender,
+			    pnote->subject );
+		}
 	    return;
 	}
     }
@@ -660,7 +656,7 @@ void do_note( CHAR_DATA *ch, const std::string& arg_passed, bool IS_MAIL )
 	    vnum = 0;
 	    for ( pnote = board->first_note; pnote; pnote = pnote->next )
 	    {
-		if (is_note_to(ch, pnote) || get_trust(ch) > ch->game->get_sysdata()->read_all_mail)
+		if (is_note_to(ch, pnote) || get_trust(ch) >= ch->game->get_sysdata()->read_all_mail)
 		{
 		    vnum++;
 		    if ( vnum == anum || fAll )
@@ -693,6 +689,12 @@ void do_note( CHAR_DATA *ch, const std::string& arg_passed, bool IS_MAIL )
     /* Voting added by Narn, June '96 */
     if ( !str_cmp( arg, "vote" ) )
     {
+	if ( IS_MAIL )
+	{
+	    send_to_char( "You cannot vote on mail.\n", ch );
+	    return;
+	}
+
 	std::string arg2;
 	argstr = one_argument( argstr, arg2 ); 
 
@@ -1454,8 +1456,9 @@ static NOTE_DATA *read_note( const std::string& notefile, FILE *fp )
  */
 void load_boards( GameContext *game )
 {
-    first_board	= NULL;
-    last_board	= NULL;
+    GameContext *ctx = resolve_game_context( game );
+    ctx->first_board	= NULL;
+    ctx->last_board	= NULL;
 
     const char *boardfile = BOARD_DIR BOARD_FILE;
     FILE *board_fp = fopen( boardfile, "r" );
@@ -1463,7 +1466,7 @@ void load_boards( GameContext *game )
         return;
 
     BOARD_DATA *board;
-    while ( (board = read_board( game, boardfile, board_fp )) != NULL )
+    while ( (board = read_board( ctx, boardfile, board_fp )) != NULL )
     {
         if ( !board->note_file || !valid_board_filename( board->note_file )
              || find_board_by_filename( board->note_file ) )
@@ -1473,7 +1476,7 @@ void load_boards( GameContext *game )
             continue;
         }
 
-        LINK( board, first_board, last_board, next, prev );
+        LINK( board, ctx->first_board, ctx->last_board, next, prev );
         const std::string notefile = std::string( BOARD_DIR ) + board->note_file;
         FILE *note_fp = fopen( notefile.c_str(), "r" );
         if ( !note_fp )
@@ -1503,19 +1506,20 @@ void do_makeboard( CHAR_DATA *ch, char *argument )
     if ( !new_board_filename( ch, filename ) )
         return;
 
+    GameContext *ctx = resolve_game_context( ch->game );
     BOARD_DATA *board;
     CREATE( board, BOARD_DATA, 1 );
-    board->game = ch->game;
+    board->game = ctx;
     board->note_file       = str_dup( filename );
     board->max_posts       = DEFAULT_BOARD_MAX_POSTS;
     board->read_group      = str_dup( "" );
     board->post_group      = str_dup( "" );
     board->extra_readers   = str_dup( "" );
     board->extra_removers  = str_dup( "" );
-    LINK( board, first_board, last_board, next, prev );
+    LINK( board, ctx->first_board, ctx->last_board, next, prev );
     if ( !write_boards_txt() )
     {
-        UNLINK( board, first_board, last_board, next, prev );
+        UNLINK( board, ctx->first_board, ctx->last_board, next, prev );
         free_board( board );
         send_to_char( "Could not save the board list.\n", ch );
         return;
@@ -1661,7 +1665,7 @@ void do_bstat( CHAR_DATA *ch, char *argument )
     }
 
     found = FALSE;
-    for ( board = first_board; board; board = board->next )
+    for ( board = resolve_game_context(ch->game)->first_board; board; board = board->next )
 	if ( !str_cmp( arg, board->note_file ) )
 	{
 	  found = TRUE;
@@ -1679,24 +1683,29 @@ void do_bstat( CHAR_DATA *ch, char *argument )
 		board->min_remove_level, board->max_posts, 
                 board->num_posts, board->type );
 
-    ch_printf( ch, "Read_group: %-15s Post_group: %-15s \nExtra_readers: %-10s\n",
-		board->read_group, board->post_group, board->extra_readers );
+    ch_printf( ch, "Read_group: %-15s Post_group: %-15s \nExtra_readers: %-10s Extra_removers: %-10s\n",
+		board->read_group ? board->read_group : "",
+		board->post_group ? board->post_group : "",
+		board->extra_readers ? board->extra_readers : "",
+		board->extra_removers ? board->extra_removers : "" );
     return;
 }
 
 
 void do_boards( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     BOARD_DATA *board;
+    GameContext *ctx = resolve_game_context(ch->game);
 
-    if ( !first_board )
+    if ( !ctx->first_board )
     {
 	send_to_char( "There are no boards.\n", ch );
 	return;
     }
 
     set_char_color( AT_NOTE, ch );
-    for ( board = first_board; board; board = board->next )
+    for ( board = ctx->first_board; board; board = board->next )
 	ch_printf( ch, "%-16s Vnum: %5d Read: %2d Post: %2d Rmv: %2d Max: %2d Posts: %d Type: %d\n",
 		board->note_file,	 board->board_obj,
 		board->min_read_level,	 board->min_post_level,
@@ -1713,7 +1722,7 @@ void mail_count(CHAR_DATA *ch)
   if ( !ch )
     return;
   
-  for ( board = first_board; board; board = board->next )
+  for ( board = resolve_game_context(ch->game)->first_board; board; board = board->next )
     if ( board->type == BOARD_MAIL && can_read(ch, board) )
       for ( note = board->first_note; note; note = note->next )
         if ( is_note_to(ch, note) )

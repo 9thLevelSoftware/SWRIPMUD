@@ -67,9 +67,7 @@ int mprog_do_command( const std::string& cmnd, CHAR_DATA *mob, CHAR_DATA *actor,
  *  Mudprogram additions
  */
 CHAR_DATA *supermob;
-struct act_prog_data *room_act_list;
 struct act_prog_data *obj_act_list;
-struct act_prog_data *mob_act_list;
 
 /*
  * Local function prototypes
@@ -110,7 +108,7 @@ static bool mp_is_valid_char( const void *ptr )
 {
    if ( !ptr )
       return false;
-   for ( CHAR_DATA *wch = first_char; wch; wch = wch->next )
+   for ( CHAR_DATA *wch = GameContext::current()->first_char; wch; wch = wch->next )
       if ( wch == ptr )
          return !char_died( wch );
    return false;
@@ -120,7 +118,7 @@ static OBJ_DATA *mp_find_obj( const void *ptr )
 {
    if ( !ptr )
       return NULL;
-   for ( OBJ_DATA *wobj = first_object; wobj; wobj = wobj->next )
+   for ( OBJ_DATA *wobj = GameContext::current()->first_object; wobj; wobj = wobj->next )
       if ( wobj == ptr )
          return wobj;
    return NULL;
@@ -134,11 +132,11 @@ static bool mp_is_valid_obj( const void *ptr )
 
 static bool mp_is_valid_room( const ROOM_INDEX_DATA *room )
 {
-   extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
    if ( !room )
       return false;
+   GameContext *game = resolve_game_context( room->game );
    for ( int iHash = 0; iHash < MAX_KEY_HASH; ++iHash )
-      for ( ROOM_INDEX_DATA *r = room_index_hash[iHash]; r; r = r->next )
+      for ( ROOM_INDEX_DATA *r = game->room_index_hash[iHash]; r; r = r->next )
          if ( r == room )
             return true;
    return false;
@@ -205,18 +203,6 @@ void uphold_supermob( int *curr_serial, int serial, ROOM_INDEX_DATA **supermob_r
       *supermob_room = supermob->in_room;
 }
 
-#ifdef DUNNO_STRSTR
-char * strstr(s1,s2) const char *s1; const char *s2;
-{
-  char *cp;
-  int i,j=strlen(s1)-strlen(s2),k=strlen(s2);
-  if(j<0)
-    return NULL;
-  for(i=0; i<=j && strncmp(s1++,s2, k)!=0; i++);
-  return (i>j) ? NULL : (s1-1);
-}
-#endif
-
 #define RID ROOM_INDEX_DATA
 
 void init_supermob(GameContext *game)
@@ -226,20 +212,6 @@ void init_supermob(GameContext *game)
    supermob = create_mobile(game, get_mob_index( MOB_VNUM_SUPERMOB ));
    office = get_room_index ( ROOM_VNUM_POLY );
    char_to_room( supermob, office );
-
-#ifdef NOTDEFD
-   CREATE( supermob, CHAR_DATA, 1 );
-   supermob->game = game;
-   clear_char( supermob );
-
-   BV_SET_BIT(supermob->act,ACT_IS_NPC);
-   supermob->name 		= STRALLOC("supermob");
-   supermob->short_descr 	= STRALLOC(".");
-   supermob->long_descr 	= STRALLOC(".");
-
-   CREATE( supermob_index, MOB_INDEX_DATA, 1 )
-   supermob_index->game = game;
-#endif
 }
 
 
@@ -886,9 +858,6 @@ int mprog_do_ifcheck( const std::string &ifcheck, CHAR_DATA *mob, CHAR_DATA *act
         if ( !str_cmp( chck, "wasinroom" ) )
             return chkchar->was_in_room ? mprog_veval( chkchar->was_in_room->vnum, opr, strtoi( rval ), mob ) : FALSE;
 
-        if ( !str_cmp( chck, "norecall" ) )
-            return FALSE;
-
         if ( !str_cmp( chck, "sex" ) )
             return mprog_veval( chkchar->sex, opr, strtoi( rval ), mob );
 
@@ -939,20 +908,6 @@ int mprog_do_ifcheck( const std::string &ifcheck, CHAR_DATA *mob, CHAR_DATA *act
             if ( IS_NPC(chkchar) || chkchar->race < 0 || chkchar->race >= MAX_RACE )
                 return FALSE;
             return mprog_seval( race_table[chkchar->race].race_name, opr, rval, mob );
-        }
-
-        if ( !str_cmp( chck, "council" ) || !str_cmp( chck, "senator" ) )
-        {
-            SENATE_DATA *senator;
-
-            if ( IS_NPC(chkchar) )
-                return FALSE;
-            if ( IS_IMMORTAL(chkchar) )
-                return TRUE;
-            for ( senator = first_senator; senator; senator = senator->next )
-                if ( !str_cmp( chkchar->name, senator->name ) )
-                    return TRUE;
-            return FALSE;
         }
 
         if ( !str_cmp( chck, "clantype" ) )
@@ -1994,14 +1949,15 @@ void mprog_time_check( CHAR_DATA *mob, CHAR_DATA *actor, OBJ_DATA *obj,
 void mob_act_add( CHAR_DATA *mob )
 {
     struct act_prog_data *runner;
+    GameContext *game = resolve_game_context( mob ? mob->game : nullptr );
   
-    for ( runner = mob_act_list; runner; runner = runner->next )
+    for ( runner = game->mob_act_list; runner; runner = runner->next )
 	if ( runner->vo == mob )
 	   return;
     CREATE(runner, struct act_prog_data, 1);
     runner->vo = mob;
-    runner->next = mob_act_list;
-    mob_act_list = runner;
+    runner->next = game->mob_act_list;
+    game->mob_act_list = runner;
 }
 
 
@@ -2107,7 +2063,6 @@ void mprog_death_trigger( CHAR_DATA *killer, CHAR_DATA *mob )
    {
      mprog_percent_check( mob, killer, NULL, NULL, DEATH_PROG );
    }
- death_cry( mob );
  return;
 }
 
@@ -2447,6 +2402,7 @@ void set_supermob( GameContext *game, OBJ_DATA *obj)
 
 void release_supermob( GameContext *game )
 {
+   (void)game;
    ROOM_INDEX_DATA *poly;
 
    supermob_obj = NULL;
@@ -2489,23 +2445,6 @@ bool oprog_percent_check( CHAR_DATA *mob, CHAR_DATA *actor, OBJ_DATA *obj,
 
 /*
  * Triggers follow
- */
-
-
-/*
- *  Hold on this
- *
-void oprog_act_trigger( CHAR_DATA *ch, OBJ_DATA *obj )
-{
-   set_supermob( obj );
-   if ( obj->pIndexData->progtypes & ACT_PROG ) 
-     oprog_percent_check( supermob, ch, obj, NULL, ACT_PROG );
-
- release_supermob(ch->game);
- return;
-}
- *
- *
  */
 
 void oprog_greet_trigger( CHAR_DATA *ch )
@@ -2624,6 +2563,7 @@ void oprog_wear_trigger( CHAR_DATA *ch, OBJ_DATA *obj )
 bool oprog_use_trigger( CHAR_DATA *ch, OBJ_DATA *obj, CHAR_DATA *vict,
                         OBJ_DATA *targ, void *vo )
 {
+   (void)vo;
    bool executed = FALSE;
   if (!ch || !obj || !obj->pIndexData)
       return false;
@@ -3085,6 +3025,7 @@ void rprog_rfight_trigger( CHAR_DATA *ch )
 
 void rprog_death_trigger( CHAR_DATA *killer, CHAR_DATA *ch )
 {
+  (void)killer;
   if( !ch || !ch->in_room )
     return;
   if( ch->in_room->progtypes & RDEATH_PROG ) 
@@ -3248,27 +3189,29 @@ void progbugf( CHAR_DATA *mob, const char *fmt, ... )
 void room_act_add( ROOM_INDEX_DATA *room )
 {
     struct act_prog_data *runner;
+    GameContext *game = resolve_game_context( room ? room->game : nullptr );
   
-    for ( runner = room_act_list; runner; runner = runner->next )
+    for ( runner = game->room_act_list; runner; runner = runner->next )
 	if ( runner->vo == room )
 	   return;
     CREATE(runner, struct act_prog_data, 1);
     runner->vo = room;
-    runner->next = room_act_list;
-    room_act_list = runner;
+    runner->next = game->room_act_list;
+    game->room_act_list = runner;
 }
 
 
 void room_act_update( GameContext *game )
 {
+  GameContext *ctx = resolve_game_context( game );
   struct act_prog_data *runner;
   MPROG_ACT_LIST *mpact;
   int max_iters = 1024;
   
-  while ( max_iters > 0 && (runner = room_act_list) != NULL )
+  while ( max_iters > 0 && (runner = ctx->room_act_list) != NULL )
   {
     ROOM_INDEX_DATA *room = (ROOM_INDEX_DATA *) runner->vo;
-    room_act_list = runner->next;
+    ctx->room_act_list = runner->next;
     DISPOSE(runner);
 
     if ( !mp_is_valid_room( room ) )
@@ -3327,6 +3270,7 @@ void obj_act_add( OBJ_DATA *obj )
 }
 void obj_act_update( GameContext *game )
 {
+  (void)game;
   struct act_prog_data *runner;
   MPROG_ACT_LIST *mpact;
   int max_iters = 1024;

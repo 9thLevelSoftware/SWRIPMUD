@@ -172,7 +172,6 @@ void do_jumpvector( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou cant figure out the course vectors correctly.\n",ch);
-        learn_from_failure( ch, gsn_shipsystems );
         return;	
     }	
 
@@ -266,7 +265,6 @@ void do_reload( CHAR_DATA *ch, char *argument )
   ctx.ship->shield = 0;
   ctx.ship->autorecharge = FALSE;
   ctx.ship->autotrack = FALSE;
-  ctx.ship->autospeed = FALSE;
   ctx.ship->hull = ctx.ship->mod ? ctx.ship->mod->maxhull : ctx.ship->hull;
 
   ctx.ship->missilestate = MISSILE_READY;
@@ -294,7 +292,7 @@ void do_openbay( CHAR_DATA *ch, char *argument )
     ctx.ship->bayopen = TRUE;
 
     echo_to_cockpit( AT_YELLOW , ctx.ship, "Bay Doors Open");
-    send_to_char("You open the bay doors", ch);
+    send_to_char("You open the bay doors.\n", ch);
     buf = str_printf("%s's bay doors open." , ctx.ship->name ? ctx.ship->name : "" );
     echo_to_system( AT_YELLOW, ctx.ship, buf , NULL );
 
@@ -316,7 +314,7 @@ void do_closebay( CHAR_DATA *ch, char *argument )
       ctx.ship->bayopen = FALSE;
 
       echo_to_cockpit( AT_YELLOW , ctx.ship, "Bay Doors close");
-      send_to_char("You close the bay doors.", ch);
+      send_to_char("You close the bay doors.\n", ch);
       buf = str_printf("%s's bay doors close." , ctx.ship->name ? ctx.ship->name : "" );
       echo_to_system( AT_YELLOW, ctx.ship, buf , NULL );
 
@@ -437,7 +435,6 @@ void do_tractorbeam(CHAR_DATA *ch, char *argument )
               return;
 	        }
 	        send_to_char("&RYou fail to work the controls properly.\n",ch);
-	        learn_from_failure( ch, gsn_tractorbeams );
     	   	return;
 
     	case 1:
@@ -496,7 +493,6 @@ void do_tractorbeam(CHAR_DATA *ch, char *argument )
     if ( number_percent( ) >= chance )
     {
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        learn_from_failure( ch, gsn_tractorbeams );
         return;
     }
 
@@ -746,9 +742,6 @@ void do_undock(CHAR_DATA *ch, char *argument)
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou can't figure out which lever to use.\n",ch);
-  
-        learn_from_failure( ch, gsn_shipdocking);
-        space_learn_from_failure( ch, ctx.ship );
         return;
     }           
     if( ctx.ship->docking == SHIP_DOCKED )
@@ -781,10 +774,12 @@ bool candock( SHIP_DATA *ship )
   if ( !ship )
     return FALSE;
   
+  GameContext *game = resolve_game_context( ship->game );
+
   if ( ship->docked ) 
     count++;
     
-  for( dship = first_ship; dship; dship = dship->next )
+  for( dship = game->first_ship; dship; dship = dship->next )
     if( dship->docked && dship->docked == ship )
       count++;
       
@@ -911,8 +906,6 @@ void do_dock(CHAR_DATA *ch, char *argument)
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou can't figure out which lever to use.\n",ch);
-        learn_from_failure( ch, gsn_shipdocking);
-        space_learn_from_failure( ch, ctx.ship );
         return;
     }
     echo_to_ship( AT_YELLOW , ctx.ship , "The ship slowly begins its docking maneuvers.");
@@ -1015,7 +1008,7 @@ void do_request(CHAR_DATA *ch, char *argument)
 
     if ( eShip->hanger == 0 )
     {
-        send_to_char("&RThat ship has no hangar!",ch);
+        send_to_char("&RThat ship has no hangar!\n",ch);
         return;
     }
     if ( !autofly(eShip) )
@@ -1042,7 +1035,7 @@ void do_request(CHAR_DATA *ch, char *argument)
     chance = IS_NPC(ch) ? ch->top_level : (int) (ch->pcdata->learned[gsn_fake_signal]);
     if ( (eShip->shipclass == SHIP_PLATFORM ? 1 : (number_percent( ) >= chance)) && !check_pilot(ch,eShip) )
     {
-        send_to_char("&RHey! That's not your ship!",ch);
+        send_to_char("&RHey! That's not your ship!\n",ch);
         return;
     }
 
@@ -1161,7 +1154,13 @@ void do_shiptrack( CHAR_DATA *ch, char *argument)
       send_to_char( "Tracking program cancelled.\n", ch);
       if( ctx.ship->shipstate == SHIP_HYPERSPACE )
         do_hyperspace( ch, "off" );
+      return;
     }
+
+    send_to_char( "Syntax: shiptrack <dist|set|stop|halt> ...\n", ch );
+    send_to_char( "  shiptrack dist <interval>\n", ch );
+    send_to_char( "  shiptrack set <X Heading> <Y Heading> <Z Heading>\n", ch );
+    send_to_char( "  shiptrack stop\n", ch );
 }
 
 void do_transship(CHAR_DATA *ch, char *argument)
@@ -1199,9 +1198,9 @@ void do_transship(CHAR_DATA *ch, char *argument)
         return;
     }
 
-    if ( ship->shipclass == SHIP_PLATFORM && ship->type != MOB_SHIP )
+    if ( ship->type == MOB_SHIP || (ship->shipclass != FIGHTER_SHIP && ship->shipclass != MIDSIZE_SHIP) )
     {
-        send_to_char( "Only nonmob midship/starfighters", ch );
+        send_to_char( "Only nonmob midship/starfighters can be transferred.\n", ch );
         return;
     }
      
@@ -1367,7 +1366,6 @@ void do_guard( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        learn_from_failure( ch, gsn_shipsystems );
         return;	
     }
     
@@ -1440,6 +1438,11 @@ void do_sabotage(CHAR_DATA *ch, char *argument )
 
           chance = ( IS_NPC(ch) || !ch->pcdata ) ? ch->top_level
               : (int) (ch->pcdata->learned[gsn_sabotage]);
+          if ( chance <= 0 )
+          {
+            send_to_char( "You do not know how to sabotage a ship.\n", ch );
+            return;
+          }
           if ( number_percent( ) < chance )
     		  {
             send_to_char( "&GYou begin your work.\n", ch);
@@ -1453,7 +1456,6 @@ void do_sabotage(CHAR_DATA *ch, char *argument )
             return;
 	        }
 	        send_to_char("&RYou fail to figure out where to start.\n",ch);
-	        learn_from_failure( ch, gsn_sabotage );
     	   	return;
 
     	case 1:
@@ -1536,10 +1538,92 @@ void do_sabotage(CHAR_DATA *ch, char *argument )
     act( AT_PLAIN, "$n finishes the work.", ch,
          NULL, ctx.rest , TO_ROOM );
 
-    bug( "%s has sabotaged %s!", ch->name ? ch->name : "", ctx.ship->name ? ctx.ship->name : "" );
-
     learn_from_success( ch, gsn_sabotage );
     	
+}
+
+static bool fuel_ship_matches( const SHIP_DATA *cand, const std::string &name, bool exact )
+{
+    if ( !cand )
+        return false;
+    if ( exact )
+    {
+        return ( cand->personalname && !str_cmp( name, cand->personalname ) )
+            || ( cand->name && !str_cmp( name, cand->name ) );
+    }
+    return ( cand->personalname && cand->personalname[0] != '\0' && nifty_is_name_prefix( name, cand->personalname ) )
+        || ( cand->name && cand->name[0] != '\0' && nifty_is_name_prefix( name, cand->name ) );
+}
+
+static SHIP_DATA *find_fuel_target( CHAR_DATA *ch, SHIP_DATA *ship, const std::string &target_name, bool &ambiguous )
+{
+    GameContext *game = resolve_game_context( ship ? ship->game : ( ch ? ch->game : nullptr ) );
+    ambiguous = false;
+    auto is_in_bay_or_room = [&]( const SHIP_DATA *cand ) -> bool
+    {
+        if ( !cand || cand == ship )
+            return false;
+        return ( ship->hanger > 0 && cand->location == ship->hanger )
+            || ( ch->in_room && cand->location == ch->in_room->vnum );
+    };
+    auto is_eligible = [&]( const SHIP_DATA *cand ) -> bool
+    {
+        if ( !cand || cand == ship )
+            return false;
+        return cand == ship->docked || cand->docked == ship || is_in_bay_or_room( cand );
+    };
+
+    if ( target_name.empty() )
+    {
+        if ( ship->docked && ship->docked != ship )
+            return ship->docked;
+
+        SHIP_DATA *docked_match = NULL;
+        int docked_count = 0;
+        for ( SHIP_DATA *cand = game->first_ship; cand; cand = cand->next )
+        {
+            if ( cand != ship && cand->docked == ship )
+            {
+                docked_match = cand;
+                if ( ++docked_count > 1 )
+                {
+                    ambiguous = true;
+                    return NULL;
+                }
+            }
+        }
+        if ( docked_count == 1 )
+            return docked_match;
+
+        SHIP_DATA *bay_match = NULL;
+        int bay_count = 0;
+        for ( SHIP_DATA *cand = game->first_ship; cand; cand = cand->next )
+        {
+            if ( is_in_bay_or_room( cand ) )
+            {
+                bay_match = cand;
+                if ( ++bay_count > 1 )
+                {
+                    ambiguous = true;
+                    return NULL;
+                }
+            }
+        }
+        return bay_count == 1 ? bay_match : NULL;
+    }
+
+    for ( int pass = 0; pass < 2; ++pass )
+    {
+        const bool exact = ( pass == 0 );
+        if ( ship->docked && ship->docked != ship && fuel_ship_matches( ship->docked, target_name, exact ) )
+            return ship->docked;
+        for ( SHIP_DATA *cand = game->first_ship; cand; cand = cand->next )
+        {
+            if ( is_eligible( cand ) && fuel_ship_matches( cand, target_name, exact ) )
+                return cand;
+        }
+    }
+    return NULL;
 }
 
 void do_fuel(CHAR_DATA *ch, char *argument )
@@ -1547,12 +1631,27 @@ void do_fuel(CHAR_DATA *ch, char *argument )
     SHIP_DATA *ship, *eShip = NULL;
     int amount = 0;
     std::string arg1;
+    std::string arg2;
     std::string buf;
 
     if ( !space_require_char_in_room( ch ) )
         return;
     
-    one_argument( argument ? argument : "", arg1 );
+    arg2 = one_argument( argument ? argument : "", arg1 );
+    if ( !arg2.empty() && ( arg2.front() == '\'' || arg2.front() == '"' ) )
+    {
+        std::string quoted;
+        one_argument( arg2, quoted );
+        arg2 = quoted;
+    }
+    else
+    {
+        const auto last = arg2.find_last_not_of( " \t\r\n" );
+        if ( last == std::string::npos )
+            arg2.clear();
+        else
+            arg2.resize( last + 1 );
+    }
     
     if (  (ship = ship_from_hanger(ch->game, ch->in_room->vnum))  == NULL )
     {
@@ -1568,31 +1667,14 @@ void do_fuel(CHAR_DATA *ch, char *argument )
       send_to_char( "Syntax: Fuel <amount> <ship>\n", ch);
       return;
     }
-    
 
+    bool ambiguous = false;
+    eShip = find_fuel_target( ch, ship, arg2, ambiguous );
+    if ( ambiguous )
     {
-      if( !ship->docked )
-      {
-        for( eShip = first_ship; eShip; eShip = eShip->next )
-          if( eShip->docked && eShip->docked == ship )
-            break;
-      }
-      else
-        eShip = ship->docked;
+      send_to_char( "Multiple ships are docked here. Syntax: Fuel <amount> <ship>\n", ch );
+      return;
     }
-
-  /*  if( !eShip )
-    {
-        eShip = ship_in_room( ch->in_room, argument );
-
-    if( !eShip )
-    {
-      eShip = get_ship( argument );
-      if( eShip && (!eShip->docked || eShip->docked != ship ) )
-        eShip = NULL;
-    }
-    }
-  */
     if( !eShip )
     {
       send_to_char( "Ship not docked. Fuel what ship?\n", ch );
@@ -1744,7 +1826,8 @@ bool check_hostile( SHIP_DATA *ship )
   if ( !autofly(ship) || ship->shipclass == SHIP_DEBRIS || !ship->owner )
     return FALSE;
     
-  for( target = first_ship; target; target = target->next )
+  GameContext *game = resolve_game_context( ship->game );
+  for( target = game->first_ship; target; target = target->next )
   {
     const char *target_owner = target->owner ? target->owner : "";
     if( !ship_in_range( ship, target ) )
@@ -1945,9 +2028,7 @@ int get_extmodule_count( SHIP_DATA *ship )
 
   for ( module = ship->first_module; module; module = module->next )
     {
-      if( module->type == MOD_HULL )
-        continue;
-      else if( is_external_mod( module->type ) )
+      if( is_external_mod( module->type ) )
 	      external += module->size;
       else if( is_internal_mod( module->type ) )
       	continue;
@@ -1971,9 +2052,7 @@ int get_intmodule_count( SHIP_DATA *ship )
 
   for ( module = ship->first_module; module; module = module->next )
     {
-      if( module->type == MOD_HULL )
-        continue;
-      else if( is_external_mod( module->type ) )
+      if( is_external_mod( module->type ) )
 	      continue;
       else if( is_internal_mod( module->type ) )
 	      internal += module->size;
@@ -2077,7 +2156,8 @@ void update_ship_modules( SHIP_DATA *ship )
 	 		{
 	   		  ROOM_INDEX_DATA *froom;
 	   		  if ( module->modification >= 1 && module->modification < MAXMODFLAG
-	   		    && (froom = get_room_index(module->condition)) != NULL )
+	   		    && (froom = get_room_index(module->condition)) != NULL
+	   		    && froom->ship == ship )
 	     		    BV_SET_BIT( froom->room_flags, modflags[module->modification] );
 	 		}
 				
@@ -2200,7 +2280,7 @@ void do_install_module( CHAR_DATA *ch, char *argument )
       
     if ( !ship )            
     {    
-        act( AT_PLAIN, "I see no $T here.", ch, NULL, argument, TO_CHAR );        
+        act( AT_PLAIN, "I see no $T here.", ch, NULL, arg2, TO_CHAR );        
         return;       
     }
 
@@ -2295,6 +2375,12 @@ void do_install_module( CHAR_DATA *ch, char *argument )
       
       LINK( module, ship->first_module, ship->last_module, next, prev );
 
+      if ( module->type == MOD_ALARM )
+      {
+          const int alarm_val = (int)space_clamp_ll( 1LL, (long long)( module->modification > 0 ? module->modification : 1 ), 5LL );
+          ship->alarm = UMAX( ship->alarm, alarm_val );
+      }
+
       update_ship_modules( ship );
       updateship( ship, module->type );
   }
@@ -2313,6 +2399,7 @@ bool is_internal_mod( int type )
 	  case MOD_COMM:
 	  case MOD_SENSOR:
 	  case MOD_ASTRO_ARRAY:
+	  case MOD_ALARM:
 	    return TRUE;
 	  default: return FALSE;
 	}
@@ -2333,7 +2420,7 @@ bool is_external_mod( int type )
   	case MOD_DEFENSELAUNCHER:
   	case MOD_MANUEVER:
   	case MOD_GRAVITY_PROJ:
-  	case MOD_CARGO:
+  	case MOD_HULL:
 	  return TRUE;
 	default: return FALSE;  
       }
@@ -2375,6 +2462,7 @@ char *show_mod_type2( int type )
   	case MOD_TURRET: return "Turret"; break;
   	case MOD_CARGO: return "Cargo"; break;
   	case MOD_FLAG: return "Flag"; break;
+  	case MOD_ALARM: return "Alarm System"; break;
   	default: return "Unknown"; break;
   	
   	// UPDATE show_mod_type3 - DV 5-15-04
@@ -2410,6 +2498,7 @@ int show_mod_type3( const std::string& type )
   if (nifty_is_name_prefix( type,  "Turret") ) return MOD_TURRET;
   if (nifty_is_name_prefix( type,  "Cargo") ) return MOD_CARGO;
   if (nifty_is_name_prefix( type,  "Flag") ) return MOD_FLAG;
+  if (nifty_is_name_prefix( type,  "Alarm System") ) return MOD_ALARM;
   return -1;  	
 
   	// UPDATE show_mod_type2 - DV 5-15-04
@@ -2425,18 +2514,19 @@ bool module_type_install2( int modtype, SHIP_DATA *ship, int modsize )
 	if ( !ship || modsize <= 0 )
 	  return TRUE;
 
+	if ( modtype == MOD_CARGO )
+	{
+	  if ( (long long)space_get_cargo_count( ship ) + (long long)modsize > (long long)ship->maxcargo )
+	    return TRUE;
+	  return FALSE;
+	}
+
 	for ( module = ship->first_module; module; module = module->next )
 	{
 		if ( ( module->type == MOD_COMM && modtype == MOD_COMM ) ||
 		     ( module->type == MOD_SENSOR && modtype == MOD_SENSOR ) ||
 		     ( module->type == MOD_ASTRO_ARRAY && modtype == MOD_ASTRO_ARRAY ) )
 		  return TRUE;
-		
-		if( modtype == MOD_HULL )
-		  return FALSE;
-
-		if( module->type == MOD_HULL )
-		  continue;
 		
 		if( is_external_mod( module->type ) )
 		  external += module->size;
@@ -2465,18 +2555,19 @@ bool module_type_install(OBJ_DATA *obj, SHIP_DATA *ship)
 	if ( !is_ammo_mod( obj->value[1] ) && obj->value[1] != MOD_FLAG && obj->value[2] <= 0 )
 	  return TRUE;
 
+	if ( obj->value[1] == MOD_CARGO )
+	{
+	  if ( (long long)space_get_cargo_count( ship ) + (long long)obj->value[2] > (long long)ship->maxcargo )
+	    return TRUE;
+	  return FALSE;
+	}
+
 	for ( module = ship->first_module; module; module = module->next )
 	{
 		if ( ( module->type == MOD_COMM && obj->value[1] == MOD_COMM ) ||
 		     ( module->type == MOD_SENSOR && obj->value[1] == MOD_SENSOR ) ||
 		     ( module->type == MOD_ASTRO_ARRAY && obj->value[1] == MOD_ASTRO_ARRAY ) )
 		  return TRUE;
-		
-		if( obj->value[1] == MOD_HULL )
-		  return FALSE;
-
-		if( module->type == MOD_HULL )
-		  continue;
 		
 		if( is_external_mod( module->type ) )
 		  external += module->size;
@@ -2584,7 +2675,7 @@ void do_remove_module( CHAR_DATA *ch, char *argument )
         ship = ship_in_room( ch->in_room , arg2 );    
     if ( !ship )            
 	  {    
-        act( AT_PLAIN, "I see no $T here.", ch, NULL, argstr, TO_CHAR );        
+        act( AT_PLAIN, "I see no $T here.", ch, NULL, arg2, TO_CHAR );        
         return;       
     }
 
@@ -2661,7 +2752,8 @@ void do_remove_module( CHAR_DATA *ch, char *argument )
           {
             ROOM_INDEX_DATA *froom;
             if ( module->modification >= 1 && module->modification < MAXMODFLAG
-              && (froom = get_room_index(module->condition)) != NULL )
+              && (froom = get_room_index(module->condition)) != NULL
+              && froom->ship == ship )
               BV_REMOVE_BIT( froom->room_flags, modflags[module->modification] );
           }
           
@@ -2673,6 +2765,20 @@ void do_remove_module( CHAR_DATA *ch, char *argument )
           DISPOSE( module );
 
           ship->modules = ship->modules -1;
+
+          if ( mod_type == MOD_ALARM )
+          {
+            int remaining_alarm = 0;
+            for ( MODULE_DATA *rem = ship->first_module; rem; rem = rem->next )
+            {
+              if ( rem->type == MOD_ALARM )
+              {
+                const int val = (int)space_clamp_ll( 1LL, (long long)( rem->modification > 0 ? rem->modification : 1 ), 5LL );
+                remaining_alarm = UMAX( remaining_alarm, val );
+              }
+            }
+            ship->alarm = remaining_alarm;
+          }
 
           update_ship_modules( ship );
           updateship( ship, mod_type );
@@ -2692,7 +2798,7 @@ void do_show_modules( CHAR_DATA *ch, char *argument )
     SHIP_DATA *ship = NULL;
     MODULE_DATA *module;
     std::string buf;
-    int modcounter = 1, modtype = -1;
+    int modcounter = 1, modtype = -1, matched = 0;
     bool shipsearch = FALSE;
 
     if ( !space_require_char_in_room( ch ) )
@@ -2740,12 +2846,15 @@ void do_show_modules( CHAR_DATA *ch, char *argument )
       buf = str_printf("%d) Name: %s\n\tType: %s Condition: %d Size: %d Mod: %d\n", 
               modcounter, module->name ? module->name : "", show_mod_type( module ), module->condition, module->size, module->modification );
       send_to_char(buf,ch);
+      matched++;
     }
     if (!ship->modules)
     {
       send_to_char( "No Modules installed.\n",ch);
       return;
     }
+    if ( matched == 0 )
+      send_to_char( "No matching modules installed.\n", ch );
     ch_printf(ch,"Installed: External %d/%d  Internal %d/%d.\n", 
               get_extmodule_count(ship), ship->maxextmodules, get_intmodule_count(ship), ship->maxintmodules );
     
@@ -2921,17 +3030,19 @@ static bool valid_template_ship_name( CHAR_DATA *ch, std::string &name )
     return true;
 }
 
-static bool ship_filename_is_loaded( const std::string &filename )
+static bool ship_filename_is_loaded( GameContext *game, const std::string &filename )
 {
-    for ( SHIP_DATA *ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( SHIP_DATA *ship = game->first_ship; ship; ship = ship->next )
         if ( ship->filename && !str_cmp( ship->filename, filename ) )
             return true;
     return false;
 }
 
-static bool template_ship_id_in_use( long ship_id )
+static bool template_ship_id_in_use( GameContext *game, long ship_id )
 {
-    for ( SHIP_DATA *ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( SHIP_DATA *ship = game->first_ship; ship; ship = ship->next )
         if ( ship->shipID == ship_id )
             return true;
 
@@ -2946,7 +3057,7 @@ static void build_template_ship( CHAR_DATA *ch, int template_type, std::string f
                                  const std::string &name, int destination, int price )
 {
     const bool ordered = filename.empty();
-    if ( !ordered && ship_filename_is_loaded( filename ) )
+    if ( !ordered && ship_filename_is_loaded( ch->game, filename ) )
     {
         send_to_char( "A ship with that filename is already loaded.\n", ch );
         return;
@@ -2956,13 +3067,13 @@ static void build_template_ship( CHAR_DATA *ch, int template_type, std::string f
     long ship_id = sysdata->get_current_shipID();
     for ( ; space_valid_template_ship_id( ship_id ); ++ship_id )
     {
-        if ( template_ship_id_in_use( ship_id ) )
+        if ( template_ship_id_in_use( ch->game, ship_id ) )
             continue;
         if ( !ordered )
             break;
 
         filename = "template" + std::to_string( ship_id ) + ".ship";
-        if ( ship_filename_is_loaded( filename ) )
+        if ( ship_filename_is_loaded( ch->game, filename ) )
             continue;
         const std::string path = std::string( SHIP_DIR ) + filename;
         struct stat info;
@@ -3001,7 +3112,35 @@ static void build_template_ship( CHAR_DATA *ch, int template_type, std::string f
     ship->maxextmodules = ship_template.maxextmodules;
     ship->maxintmodules = ship_template.maxintmodules;
     ship->weight = ship_template.weight;
-    ship->hull = 1;
+    switch ( ship->shipclass )
+    {
+        case FIGHTER_SHIP:
+            ship->maxhull = 100;
+            ship->maxenergy = 2000;
+            ship->realspeed = 50;
+            ship->maxcargo = 10;
+            break;
+        case MIDSIZE_SHIP:
+            ship->maxhull = 400;
+            ship->maxenergy = 5000;
+            ship->realspeed = 35;
+            ship->maxcargo = 50;
+            break;
+        case CAPITAL_SHIP:
+            ship->maxhull = 2000;
+            ship->maxenergy = 20000;
+            ship->realspeed = 20;
+            ship->maxcargo = 200;
+            break;
+        default:
+            ship->maxhull = 100;
+            ship->maxenergy = 2000;
+            ship->realspeed = 30;
+            ship->maxcargo = 10;
+            break;
+    }
+    ship->hull = ship->maxhull;
+    ship->energy = ship->maxenergy;
     ship->shipstate = SHIP_LANDED;
     ship->docking = SHIP_READY;
     ship->statei0 = LASER_READY;
@@ -3061,7 +3200,7 @@ void do_ordership( CHAR_DATA *ch, char *argument )
         return;
 
     const int yard = ch->in_room->vnum;
-    if ( yard != 32000 && yard != 32050 && yard != 1900 && yard != 1102 && yard != 100 && yard != 5993 )
+    if ( yard != 32000 && yard != 32050 && yard != 1900 )
     {
         send_to_char( "This is not a shipyard that takes orders.\n", ch );
         return;
@@ -3141,7 +3280,7 @@ void do_shipdelete( CHAR_DATA *ch, char *argument )
     }
     
     shipdelete( ship, TRUE );
-    for ( SHIP_DATA *chk = first_ship; chk; chk = chk->next )
+    for ( SHIP_DATA *chk = ch->game->first_ship; chk; chk = chk->next )
     {
         if ( chk == ship )
         {
@@ -3752,7 +3891,7 @@ void do_restoreship( CHAR_DATA *ch, char *argument )
     if ( !is_valid_filename( ch, SHIP_DIR, fname ) )
         return;
 
-    for ( SHIP_DATA *existing = first_ship; existing; existing = existing->next )
+    for ( SHIP_DATA *existing = ch->game->first_ship; existing; existing = existing->next )
     {
         if ( existing->filename && !str_cmp( existing->filename, fname.c_str() ) )
         {
@@ -3964,7 +4103,7 @@ void do_cargo( CHAR_DATA *ch, char *argument )
     argstr = one_argument( argstr, arg1 );
     argstr = one_argument( argstr, arg2 );
 
-    if ( arg1.empty() || arg2.empty() )
+    if ( arg1.empty() )
     {
         send_to_char( "\nSyntax: cargo <argument> <argument>...\n", ch );
         send_to_char( "Arguments: planet <spaceobjectname> <argument>..., search\n", ch );
@@ -3976,7 +4115,7 @@ void do_cargo( CHAR_DATA *ch, char *argument )
     
     if ( !str_cmp( arg1, "planet" ) )
     {
-        if ( argstr.empty() )
+        if ( arg2.empty() || argstr.empty() )
         {
             send_to_char( "No argument: cargo planet <spaceobjname> <argument>...\n", ch );
             return;
@@ -3992,6 +4131,11 @@ void do_cargo( CHAR_DATA *ch, char *argument )
         
         if ( !str_cmp( arg3, "randomize" ) )
         {
+            if ( !IS_IMMORTAL( ch ) )
+            {
+                send_to_char( "You do not have permission to modify planetary cargo.\n", ch );
+                return;
+            }
             if ( !randomize_spaceobject_cargo( spaceobject ) )
                 send_to_char( "Error encountered in randomizing cargo.\n", ch );
             ch_printf( ch, "Cargo data on planet %s randomized.\n", spaceobject->name );
@@ -4043,6 +4187,11 @@ void do_cargo( CHAR_DATA *ch, char *argument )
         
         if ( !str_cmp( arg3, "set" ) )
         {
+            if ( !IS_IMMORTAL( ch ) )
+            {
+                send_to_char( "You do not have permission to modify planetary cargo.\n", ch );
+                return;
+            }
             if ( !spaceobject->first_cargo )
             {
                 send_to_char( "This spaceobject has no cargo set.\n", ch );
@@ -4155,7 +4304,7 @@ void do_cargo( CHAR_DATA *ch, char *argument )
               return;
             }
             ch_printf( ch, "Results for cargo type %s\n", get_cargo_name( cargotype ).c_str() );
-            for ( spaceobject = first_spaceobject; spaceobject; spaceobject = spaceobject->next )
+            for ( spaceobject = ch->game->first_spaceobject; spaceobject; spaceobject = spaceobject->next )
               if ( spaceobject->first_cargo )
                 for ( cargolist = spaceobject->first_cargo; cargolist; cargolist = cargolist->next )
                   if ( cargolist->cargo && cargolist->cargo->cargotype == cargotype )
@@ -4240,7 +4389,7 @@ void do_repair_module ( CHAR_DATA *ch, char *argument ) // Coded by Johnson ( Mi
 				if ( obj->value[0] >= 100 )
 				{
             send_to_char("&RYou failed overcharging the module and cause serious damage!.\n",ch);
-            obj->value[0] = (int) ( skill_lvl * 0.75 );
+            obj->value[0] = (int)space_clamp_ll( 0LL, (long long)(int)( skill_lvl * 0.75 ), 99LL );
 				}
 				else
 				{
@@ -4248,11 +4397,10 @@ void do_repair_module ( CHAR_DATA *ch, char *argument ) // Coded by Johnson ( Mi
 					{
               send_to_char("&RYou slip up and damage it slightly!\n",ch);
               long long slip_cond = (long long)obj->value[0] + (long long)(1 - URANGE(1, number_percent( )/20, 5 ));
-              obj->value[0] = (int)space_clamp_ll( 0LL, slip_cond, (long long)INT_MAX );
+              obj->value[0] = (int)space_clamp_ll( 0LL, slip_cond, 125LL );
 					}
 				}
 				
-				learn_from_failure( ch, gsn_repairmodule );
     	   		return;
 
     	case 1:
@@ -4321,7 +4469,7 @@ void do_checkareaships ( CHAR_DATA *ch, char *argument )
     if ( !space_require_char_game( ch ) )
         return;
     
-    for ( tarea = first_area; tarea; tarea = tarea->next )
+    for ( tarea = ch->game->first_area; tarea; tarea = tarea->next )
     {
         if ( argument && tarea->filename && !str_cmp( tarea->filename, argument ) )
           break;

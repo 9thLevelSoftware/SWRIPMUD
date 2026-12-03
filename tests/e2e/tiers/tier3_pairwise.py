@@ -1,4 +1,4 @@
-"""Tier 3 (cross-feature pairwise combinatorial) E2E tests (22 tests across F01Ã¢â‚¬â€œF18)."""
+"""Tier 3 (cross-feature pairwise combinatorial) E2E tests (22 tests across F01-F18)."""
 
 from __future__ import annotations
 
@@ -1341,6 +1341,127 @@ def test_t3_12(ctx: E2EContext) -> None:
     finally:
         _cleanup_client(buyer, quit_char=True)
         _cleanup_client(crafter, quit_char=True)
+        _cleanup_client(imm, quit_char=True)
+        _safe_stop_proc(proc)
+
+
+@test_case(
+    "T3-13",
+    3,
+    "F13",
+    "F13+F14: MUDProg self-extraction, death_prog, reset area, and chaos tick safety",
+    fresh_server=True,
+)
+def test_t3_13(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "t3-13-mprog-extract")
+    imm = _login_imm(ctx, port=proc.port)
+    mort: TelnetClient | None = None
+    try:
+        _goto_checked(imm, 11)
+        _safe_cmd(imm, "mpurge")
+        _safe_cmd(imm, "purge")
+
+        # Attach room speech_prog on #11 via rpedit (supermob extracts cat mid-prog)
+        rp_sp = _safe_cmd(
+            imm,
+            "rpedit add speech purge_me",
+            prompt_pattern=r"(?s)Begin entering your text.*?>\s*$",
+        )
+        assert "Begin entering your text" in rp_sp, rp_sp
+        _safe_cmd(imm, "/c", prompt_pattern=r">\s*$")
+        _safe_cmd(imm, "mpechoat $n T3_13_SELF_PURGE", prompt_pattern=r">\s*$")
+        _safe_cmd(imm, "mppurge cat", prompt_pattern=r">\s*$")
+        rp_save = _safe_cmd(imm, "/s", prompt_pattern=r"Done\.")
+        assert "Done." in rp_save, rp_save
+
+        # Spawn prototype mob #14 (cat) and attach speech_prog + death_prog
+        _safe_cmd(imm, "minvoke 14")
+        _safe_cmd(imm, "mset cat flags prototype")
+
+        mp_sp = _safe_cmd(
+            imm,
+            "mpedit cat add speech echo_me",
+            prompt_pattern=r"(?s)Begin entering your text.*?>\s*$",
+        )
+        assert "Begin entering your text" in mp_sp, mp_sp
+        _safe_cmd(imm, "/c", prompt_pattern=r">\s*$")
+        _safe_cmd(imm, "mpecho T3_13_MOB_SPEECH", prompt_pattern=r">\s*$")
+        _safe_cmd(imm, "/s", prompt_pattern=r"Done\.")
+
+        mp_dp = _safe_cmd(
+            imm,
+            "mpedit cat add death 100",
+            prompt_pattern=r"(?s)Begin entering your text.*?>\s*$",
+        )
+        assert "Begin entering your text" in mp_dp, mp_dp
+        _safe_cmd(imm, "/c", prompt_pattern=r">\s*$")
+        _safe_cmd(imm, "mpecho T3_13_DEATH_PROG", prompt_pattern=r">\s*$")
+        _safe_cmd(imm, "mpoload 20 1", prompt_pattern=r">\s*$")
+        _safe_cmd(imm, "/s", prompt_pattern=r"Done\.")
+
+        # Add mobile reset for #14 in room #11 so reset area respawns the mob
+        rm = _safe_cmd(imm, "reset mobile 14 2 11")
+        assert "Mobile reset added." in rm, rm
+
+        mort, mname = _create_authed_mortal(ctx, imm, port=proc.port, level=25, room=11)
+        _safe_cmd(imm, f"advance {mname} combat 25")
+        _safe_cmd(imm, f"mset {mname} hitroll 25")
+        _safe_cmd(imm, f"mset {mname} damroll 30")
+        _safe_drain(mort, 0.25)
+
+        # 1. Trigger mob speech_prog, then room speech_prog -> mppurge cat mid-MUDProg execution
+        mob_said = _safe_cmd(mort, "say echo_me")
+        assert "T3_13_MOB_SPEECH" in mob_said, f"Expected mob speech_prog output:\n{mob_said}"
+        said = _safe_cmd(mort, "say purge_me")
+        assert "T3_13_SELF_PURGE" in said, f"Expected room speech_prog output:\n{said}"
+        _safe_drain(mort, 0.2)
+        lk_after_purge = _safe_cmd(mort, "look")
+        assert "black cat" not in lk_after_purge.lower(), (
+            f"mppurge cat did not extract mob cleanly:\n{lk_after_purge}"
+        )
+
+        # 2. Reset area to respawn mob #14, then kill it to trigger death_prog + raw_kill extraction
+        _safe_drain(imm, 0.25)
+        ra = _safe_cmd(imm, "reset area")
+        assert "Done." in ra, ra
+        _safe_drain(mort, 0.2)
+        lk_reset = _safe_cmd(mort, "look")
+        assert "cat" in lk_reset.lower(), f"reset area did not respawn mob #14:\n{lk_reset}"
+
+        kill_out = _safe_cmd(mort, "kill cat")
+        if "T3_13_DEATH_PROG" not in kill_out and "DEAD" not in kill_out:
+            death_out = kill_out + _poll_until(
+                mort, r"T3_13_DEATH_PROG|is DEAD", total_timeout=12.0, proc=proc
+            )
+        else:
+            death_out = kill_out
+        assert "T3_13_DEATH_PROG" in death_out and "DEAD" in death_out, death_out
+
+        # 3. Trigger chaos arena tick and clean up temporary MUDProgs on room #11 and prototype #14
+        _safe_drain(imm, 0.25)
+        ch_out = _safe_cmd(imm, "chaos 1 100 1 1 0")
+        assert "LowLim 1 HiLim 100" in ch_out, f"chaos failed:\n{ch_out}"
+        _safe_cmd(mort, "look")
+
+        _safe_cmd(imm, "rpedit delete 1")
+        _safe_cmd(imm, "minvoke 14")
+        _safe_cmd(imm, "mset cat flags prototype")
+        _safe_cmd(imm, "mpedit cat delete 2")
+        _safe_cmd(imm, "mpedit cat delete 1")
+        _safe_cmd(imm, "mpurge")
+        _safe_cmd(imm, "purge")
+        _safe_cmd(imm, "goto 100")
+
+        _cleanup_client(mort, quit_char=True)
+        mort = None
+        _cleanup_client(imm, quit_char=True)
+        imm = None
+
+        shut = _safe_shutdown_proc(proc)
+        assert shut.clean_exit, f"Expected clean exit after T3-13:\n{shut}"
+        ctx.assert_clean_sanitizers(shut)
+    finally:
+        _cleanup_client(mort, quit_char=True)
         _cleanup_client(imm, quit_char=True)
         _safe_stop_proc(proc)
 

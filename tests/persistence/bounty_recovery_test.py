@@ -8,7 +8,17 @@ import shutil
 import subprocess
 import tempfile
 
-from home_bounty_support import arguments, command, login, mortal, pfile, quit_player, server, stage
+from home_bounty_support import (
+    arguments,
+    cleanup_workspace,
+    command,
+    login,
+    mortal,
+    pfile,
+    quit_player,
+    server,
+    stage,
+)
 
 INTENT = "system/bounty-transaction"
 LEDGER = "system/disintigration.lst"
@@ -62,7 +72,7 @@ def perform(op, admin, poster, target, expected=None):
         command(actor, line, expected)
 
 
-def run_case(repo, binary, fault, output, source, op, boundary, poster_name, target):
+def run_case(repo, binary, fault, output, source, op, boundary, poster_name, target, keep_workspaces=False):
     world = output / f"{op}-{boundary}"
     shutil.copytree(source, world)
     payer = poster_name if op == "post" else "Immtest"
@@ -74,7 +84,19 @@ def run_case(repo, binary, fault, output, source, op, boundary, poster_name, tar
     control = {"player": f"player:{payer}", "save-failure": f"failplayer:{payer}"}.get(
         boundary, boundary
     )
-    with server(repo, world, fault, expected_exit=0 if failed_save else 88) as (ctx, process, admin):
+    fault_env = {
+        "SWRIP_BOUNTY_STOP_FILE": str(world / CONTROL),
+        "SWRIP_BOUNTY_TRIGGER_FILE": str(world / TRIGGER),
+        "SWRIP_BOUNTY_PLAYER_PREFIX": "../player/",
+    }
+    with server(
+        repo,
+        world,
+        fault,
+        expected_exit=0 if failed_save else 88,
+        keep_workspaces=keep_workspaces,
+        extra_env=fault_env,
+    ) as (ctx, process, admin):
         poster = login(ctx, process, poster_name)
         victim = login(ctx, process, target)
         (world / CONTROL).write_text(control)
@@ -99,22 +121,23 @@ def run_case(repo, binary, fault, output, source, op, boundary, poster_name, tar
             assert (world / TRIGGER).read_text() == control
             (world / CONTROL).rename(world / "bounty-fault-completed")
 
-    with server(repo, world, binary):
+    with server(repo, world, binary, keep_workspaces=keep_workspaces):
         check_state(world, payer, target, *expected)
     ledger = (world / LEDGER).read_bytes()
-    with server(repo, world, binary):
+    with server(repo, world, binary, keep_workspaces=keep_workspaces):
         check_state(world, payer, target, *expected)
         assert (world / LEDGER).read_bytes() == ledger, world
     print(f"PASS bounty {op} {boundary}: {payer} gold={expected[0]}, bounty={expected[1]}", flush=True)
 
 
-def run(repo, binary):
+def run(repo, binary, keep_workspaces=False):
     output = Path(tempfile.mkdtemp(prefix="swrip-bounty-recovery-", dir="/var/tmp"))
-    print(f"Retained bounty cases: {output}", flush=True)
+    if keep_workspaces:
+        print(f"Retained bounty cases: {output}", flush=True)
     print(f"Candidate SHA-256: {hashlib.sha256(binary.read_bytes()).hexdigest()}", flush=True)
     fault = build_fault_launcher(binary, output)
-    base = stage(repo, "bounty-base")
-    with server(repo, base, binary) as (ctx, process, admin):
+    base = stage(repo, "bounty-base", keep_workspaces=keep_workspaces)
+    with server(repo, base, binary, keep_workspaces=keep_workspaces) as (ctx, process, admin):
         poster, poster_name = mortal(ctx, process, admin, "Bposter", gold=20000)
         victim, target = mortal(ctx, process, admin, "Btarget", gold=5000)
         for client in (poster, victim):
@@ -128,7 +151,7 @@ def run(repo, binary):
 
     claim_base = output / "claim-base"
     shutil.copytree(base, claim_base)
-    with server(repo, claim_base, binary) as (ctx, process, admin):
+    with server(repo, claim_base, binary, keep_workspaces=keep_workspaces) as (ctx, process, admin):
         poster = login(ctx, process, poster_name)
         victim = login(ctx, process, target)
         perform("post", admin, poster, target, "5000 credits")
@@ -138,10 +161,24 @@ def run(repo, binary):
 
     for op, source in (("post", base), ("claim", claim_base)):
         for boundary in ("intent", "player", "list", "clear", "save-failure"):
-            run_case(repo, binary, fault, output, source, op, boundary, poster_name, target)
+            run_case(
+                repo,
+                binary,
+                fault,
+                output,
+                source,
+                op,
+                boundary,
+                poster_name,
+                target,
+                keep_workspaces=keep_workspaces,
+            )
+
+    cleanup_workspace(base, keep_workspaces=keep_workspaces)
+    cleanup_workspace(output, keep_workspaces=keep_workspaces)
 
 
 if __name__ == "__main__":
     args = arguments(__doc__)
-    run(args.repo, args.binary)
+    run(args.repo, args.binary, keep_workspaces=args.keep_workspaces)
     print("PASS bounty interruption and pfile failure recovery")

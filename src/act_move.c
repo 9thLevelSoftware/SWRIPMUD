@@ -34,7 +34,29 @@ void do_openhatch(CHAR_DATA *ch, const std::string& argument );
 
 const	sh_int	movement_loss	[SECT_MAX]	=
 {
-    1, 2, 2, 3, 4, 6, 4, 1, 6, 10, 6, 5, 7, 4
+    1,  /* 0: SECT_INSIDE */
+    2,  /* 1: SECT_CITY */
+    1,  /* 2: _RESERVED_SECT_SPACE */
+    2,  /* 3: SECT_WORLDCITY */
+    2,  /* 4: SECT_FIELD */
+    3,  /* 5: SECT_INDUSTRIAL */
+    3,  /* 6: SECT_FOREST */
+    4,  /* 7: SECT_HILLS */
+    6,  /* 8: SECT_MOUNTAIN */
+    4,  /* 9: SECT_WATER_SWIM */
+    1,  /* 10: SECT_WATER_NOSWIM */
+    2,  /* 11: SECT_OCEAN */
+    6,  /* 12: SECT_UNDERWATER */
+    10, /* 13: SECT_AIR */
+    6,  /* 14: SECT_DESERT */
+    5,  /* 15: SECT_WASTELAND */
+    5,  /* 16: SECT_DUNNO */
+    7,  /* 17: SECT_OCEANFLOOR */
+    4,  /* 18: SECT_UNDERGROUND */
+    6,  /* 19: SECT_FROZEN */
+    6,  /* 20: SECT_SWAMP */
+    5,  /* 21: SECT_JUNGLE */
+    8   /* 22: SECT_LAVA */
 };
 
 char *	const	dir_name	[]		=
@@ -66,53 +88,93 @@ bool	has_key		args( ( CHAR_DATA *ch, int key ) );
 
 const flag_name		sect_names[] =
 {
-    { SECT_INSIDE, 			"In A Room"	},	
-	{ SECT_CITY, 			"A City Street" },
-    { SECT_FIELD, 			"In A Field"	},	
-	{ SECT_FOREST, 			"In A Forest"	},
-    { SECT_HILLS, 			"Hill"		},	
-	{ SECT_MOUNTAIN, 		"On A Mountain" },
-    { SECT_WATER_SWIM, 		"In The Water"},	
-	{ SECT_WATER_NOSWIM,	"In Rough Water"},
-    { SECT_UNDERWATER, 		"Underwater" 	},	
-	{ SECT_AIR, 			"In The Air"  },
-    { SECT_DESERT, 			"In A Desert"	},	
-	{ SECT_DUNNO, 			"Somewhere"	},
-    { SECT_OCEANFLOOR, 		"Ocean floor" },	
-	{ SECT_UNDERGROUND, 	"Underground"	},
-	{ SECT_MAX,				"Sect_Max"},
-    { (size_t)-1, nullptr } // terminator		
-
+    { SECT_INSIDE, 			"In A Room"	},
+    { SECT_CITY, 			"A City Street" },
+    { _RESERVED_SECT_SPACE, 		"In Space"	},
+    { SECT_WORLDCITY, 			"A World-City"	},
+    { SECT_FIELD, 			"In A Field"	},
+    { SECT_INDUSTRIAL, 			"An Industrial District" },
+    { SECT_FOREST, 			"In A Forest"	},
+    { SECT_HILLS, 			"Hill"		},
+    { SECT_MOUNTAIN, 		"On A Mountain" },
+    { SECT_WATER_SWIM, 		"In The Water"},
+    { SECT_WATER_NOSWIM,	"In Rough Water"},
+    { SECT_OCEAN, 			"In The Ocean"	},
+    { SECT_UNDERWATER, 		"Underwater" 	},
+    { SECT_AIR, 			"In The Air"  },
+    { SECT_DESERT, 			"In A Desert"	},
+    { SECT_WASTELAND, 			"In A Wasteland" },
+    { SECT_DUNNO, 			"Somewhere"	},
+    { SECT_OCEANFLOOR, 		"Ocean floor" },
+    { SECT_UNDERGROUND, 	"Underground"	},
+    { SECT_FROZEN, 			"In Frozen Wastes" },
+    { SECT_SWAMP, 			"In A Swamp"	},
+    { SECT_JUNGLE, 			"In A Jungle"	},
+    { SECT_LAVA, 			"Near Lava"	},
+    { SECT_MAX,				"Sect_Max"},
+    { (size_t)-1, nullptr } // terminator
 };
 
 const flag_name		sect_types[] =
 {
-    { SECT_INSIDE, 			"inside"		},	
-	{ SECT_CITY, 			"cities"      },
-    { SECT_FIELD, 			"fields"		},	
-	{ SECT_FOREST, 			"forests"		},
-    { SECT_HILLS, 			"hills"		},	
-	{ SECT_MOUNTAIN, 		"mountains"	},
-    { SECT_WATER_SWIM, 		"waters"		},	
-	{ SECT_WATER_NOSWIM, 	"waters"		},
-    { SECT_UNDERWATER, 		"underwaters" },	
-	{ SECT_AIR, 			"air"			},
-    { SECT_DESERT, 			"deserts"		},	
-	{ SECT_DUNNO, 			"unknown"		},
-    { SECT_OCEANFLOOR, 		"ocean floor" },	
-	{ SECT_UNDERGROUND, 	"underground"	},
-	{ SECT_MAX,				"sect_max"},	
-	{ (size_t)-1, nullptr } // terminator	
+    { SECT_INSIDE, 			"inside"		},
+    { SECT_CITY, 			"cities"      },
+    { _RESERVED_SECT_SPACE, 		"space"		},
+    { SECT_WORLDCITY, 			"worldcity"	},
+    { SECT_FIELD, 			"fields"		},
+    { SECT_INDUSTRIAL, 			"industrial"	},
+    { SECT_FOREST, 			"forests"		},
+    { SECT_HILLS, 			"hills"		},
+    { SECT_MOUNTAIN, 		"mountains"	},
+    { SECT_WATER_SWIM, 		"waters"		},
+    { SECT_WATER_NOSWIM, 	"waters"		},
+    { SECT_OCEAN, 			"ocean"		},
+    { SECT_UNDERWATER, 		"underwaters" },
+    { SECT_AIR, 			"air"			},
+    { SECT_DESERT, 			"deserts"		},
+    { SECT_WASTELAND, 			"wasteland"	},
+    { SECT_DUNNO, 			"unknown"		},
+    { SECT_OCEANFLOOR, 		"ocean floor" },
+    { SECT_UNDERGROUND, 	"underground"	},
+    { SECT_FROZEN, 			"frozen"	},
+    { SECT_SWAMP, 			"swamp"		},
+    { SECT_JUNGLE, 			"jungle"	},
+    { SECT_LAVA, 			"lava"		},
+    { SECT_MAX,				"sect_max"},
+    { (size_t)-1, nullptr } // terminator
 };
 
 
 const	int		sent_total[SECT_MAX]		=
 {
-    4, 26, 4, 4, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1
+    4,  /* 0: SECT_INSIDE */
+    26, /* 1: SECT_CITY */
+    2,  /* 2: _RESERVED_SECT_SPACE */
+    3,  /* 3: SECT_WORLDCITY */
+    4,  /* 4: SECT_FIELD */
+    3,  /* 5: SECT_INDUSTRIAL */
+    4,  /* 6: SECT_FOREST */
+    1,  /* 7: SECT_HILLS */
+    1,  /* 8: SECT_MOUNTAIN */
+    1,  /* 9: SECT_WATER_SWIM */
+    1,  /* 10: SECT_WATER_NOSWIM */
+    2,  /* 11: SECT_OCEAN */
+    1,  /* 12: SECT_UNDERWATER */
+    2,  /* 13: SECT_AIR */
+    2,  /* 14: SECT_DESERT */
+    2,  /* 15: SECT_WASTELAND */
+    1,  /* 16: SECT_DUNNO */
+    1,  /* 17: SECT_OCEANFLOOR */
+    1,  /* 18: SECT_UNDERGROUND */
+    2,  /* 19: SECT_FROZEN */
+    2,  /* 20: SECT_SWAMP */
+    2,  /* 21: SECT_JUNGLE */
+    2   /* 22: SECT_LAVA */
 };
 
 char *	const		room_sents[SECT_MAX][26]	=
 {
+    /* 0: SECT_INSIDE */
     {
 	"The smooth walls are made of durasteel.",
 	"You see an occasional rotent moving around.",
@@ -120,6 +182,7 @@ char *	const		room_sents[SECT_MAX][26]	=
 	"The place has the strong smell of sanitizer and metal."
     },
 
+    /* 1: SECT_CITY */
     {
 	"You notice the occasional stray looking for food.",
 	"Tall buildings loom on either side of you stretching to the sky.",
@@ -149,6 +212,20 @@ char *	const		room_sents[SECT_MAX][26]	=
         "You hear a scream far of in the distance."
     },
 
+    /* 2: _RESERVED_SECT_SPACE */
+    {
+	"Stars gleam coldly across the vast expanse of deep space.",
+	"The silence of the void stretches endlessly in every direction."
+    },
+
+    /* 3: SECT_WORLDCITY */
+    {
+	"Towering durasteel spires rise endlessly above layered skyways.",
+	"Streams of airspeeders weave between illuminated megastructures.",
+	"The distant hum of planetary transit echoes across the cityscape."
+    },
+
+    /* 4: SECT_FIELD */
     {
 	"You notice sparce patches of brush and shrubs.",
 	"There is a small cluster of trees far off in the distance.",
@@ -156,6 +233,14 @@ char *	const		room_sents[SECT_MAX][26]	=
 	"Throughout the plains a wide variety of weeds and wildflowers are scattered."
     },
 
+    /* 5: SECT_INDUSTRIAL */
+    {
+	"Heavy machinery clanks rhythmically inside nearby processing plants.",
+	"The acrid scent of ozone, coolant, and exhaust hangs in the air.",
+	"Conduit pipes and venting stacks line the scarred permacrete."
+    },
+
+    /* 6: SECT_FOREST */
     {
 	"Tall, dark green trees prevent you from seeing very far.",
 	"Many huge trees that look several hundred years old are here.",
@@ -163,47 +248,92 @@ char *	const		room_sents[SECT_MAX][26]	=
 	"To your left is a patch of bright white, slender trees, slender and tall."
     },
 
+    /* 7: SECT_HILLS */
     {
 	"The rolling hills are lightly speckled with violet wildflowers."
     },
 
+    /* 8: SECT_MOUNTAIN */
     {
 	"The rocky mountain pass offers many hiding places."
     },
 
+    /* 9: SECT_WATER_SWIM */
     {
 	"The water is smooth as glass."
     },
 
+    /* 10: SECT_WATER_NOSWIM */
     {
 	"Rough waves splash about angrily."
     },
 
+    /* 11: SECT_OCEAN */
+    {
+	"Deep ocean swells roll endlessly toward the distant horizon.",
+	"Salt spray rises as dark currents surge beneath the surface."
+    },
+
+    /* 12: SECT_UNDERWATER */
     {
 	"A small school of fish swims by."
     },
 
+    /* 13: SECT_AIR */
     {
 	"The land is far far below.",
 	"A misty haze of clouds drifts by."
     },
 
+    /* 14: SECT_DESERT */
     {
 	"Around you is sand as far as the eye can see.",
 	"You think you see the shimmering that might represent water in the distance"
     },
 
+    /* 15: SECT_WASTELAND */
+    {
+	"Cracked, barren earth stretches beneath a bleak and dusty sky.",
+	"Twisted wreckage and wind-scoured rock litter the desolate ground."
+    },
+
+    /* 16: SECT_DUNNO */
     {
 	"You notice nothing unusual."
     },
 
+    /* 17: SECT_OCEANFLOOR */
     { 
         "There are many rocks and coral which litter the ocean floor."
     },
 
+    /* 18: SECT_UNDERGROUND */
     {
-
 	"You stand in a lengthy tunnel of rock."
+    },
+
+    /* 19: SECT_FROZEN */
+    {
+	"Jagged ice formations glisten under a biting, frigid wind.",
+	"Drifting snow crunches underfoot across the frozen expanse."
+    },
+
+    /* 20: SECT_SWAMP */
+    {
+	"Murky, stagnant water pools around gnarled, moss-draped roots.",
+	"Thick mist clings to the humid mire as unseen creatures stir."
+    },
+
+    /* 21: SECT_JUNGLE */
+    {
+	"Dense tropical foliage and hanging vines choke the humid canopy.",
+	"Strange calls echo through the shadowy depths of the jungle."
+    },
+
+    /* 22: SECT_LAVA */
+    {
+	"Waves of blistering heat radiate from glowing channels of molten rock.",
+	"Sulfurous fumes and drifting embers rise from the volcanic crust."
     }
 
 };
@@ -326,6 +456,7 @@ void decorate_room( ROOM_INDEX_DATA *room )
  */
 void clear_vrooms( GameContext *game )
 {
+    (void)game;
     int hash;
     ROOM_INDEX_DATA *room, *room_next, *prev;
 
@@ -614,7 +745,6 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
     ch_ret retcode;
     sh_int door, distance;
     bool drunk = FALSE;
-    bool brief = FALSE;
     int hpmove;
 
     if ( !ch || !ch->in_room )
@@ -661,21 +791,21 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
      * Exit is only a "window", there is no way to travel in that direction
      * unless it's a door with a window in it		-Thoric
      */
-    if ( IS_SET( pexit->exit_info, EX_WINDOW )
-    &&  !IS_SET( pexit->exit_info, EX_ISDOOR ) )
+    if ( BV_IS_SET( pexit->exit_info, EXFLAG_WINDOW )
+    &&  !BV_IS_SET( pexit->exit_info, EXFLAG_ISDOOR ) )
     {
 	send_to_char( "Alas, you cannot go that way.\n", ch );
 	return rNONE;
     }
 
-    if (  IS_SET(pexit->exit_info, EX_PORTAL) 
+    if (  BV_IS_SET(pexit->exit_info, EXFLAG_PORTAL) 
        && IS_NPC(ch) )
     {
         act( AT_PLAIN, "Mobs can't use portals.", ch, NULL, NULL, TO_CHAR );
 	return rNONE;
     }
 
-    if ( IS_SET(pexit->exit_info, EX_NOMOB)
+    if ( BV_IS_SET(pexit->exit_info, EXFLAG_NOMOB)
 	&& IS_NPC(ch) && !BV_IS_SET(ch->act, ACT_SCAVENGER) )
     {
 		act( AT_PLAIN, "Mobs can't enter there.", ch, NULL, NULL, TO_CHAR );
@@ -687,12 +817,12 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
       return rNONE;
     }	
 
-    if ( IS_SET(pexit->exit_info, EX_CLOSED)
+    if ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
     && (!IS_AFFECTED(ch, AFF_PASS_DOOR)
-    ||   IS_SET(pexit->exit_info, EX_NOPASSDOOR)) )
+    ||   BV_IS_SET(pexit->exit_info, EXFLAG_NOPASSDOOR)) )
     {
-	if ( !IS_SET( pexit->exit_info, EX_SECRET )
-	&&   !IS_SET( pexit->exit_info, EX_DIG ) )
+	if ( !BV_IS_SET( pexit->exit_info, EXFLAG_SECRET )
+	&&   !BV_IS_SET( pexit->exit_info, EXFLAG_DIG ) )
 	{
 	  if ( drunk )
 	  {
@@ -789,7 +919,7 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 
 	if ( in_room->sector_type == SECT_AIR
 	||   to_room->sector_type == SECT_AIR
-	||   IS_SET( pexit->exit_info, EX_FLY ) )
+	||   BV_IS_SET( pexit->exit_info, EXFLAG_FLY ) )
 	{
 	    if ( ch->mount && !IS_AFFECTED( ch->mount, AFF_FLYING ) )
 	    {
@@ -804,7 +934,9 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 	}
 
 	if ( in_room->sector_type == SECT_WATER_NOSWIM
-	||   to_room->sector_type == SECT_WATER_NOSWIM )
+	||   to_room->sector_type == SECT_WATER_NOSWIM
+	||   in_room->sector_type == SECT_OCEAN
+	||   to_room->sector_type == SECT_OCEAN )
 	{
 	    OBJ_DATA *obj;
 	    bool found;
@@ -845,7 +977,7 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 	    }
 	}
 
-	if ( IS_SET( pexit->exit_info, EX_CLIMB ) )
+	if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLIMB ) )
 	{
 	    bool found;
 
@@ -875,7 +1007,6 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 		 if( !ch_rope )
 		 {
 		   send_to_char( "You start to climb... but lose your grip and fall!\n", ch);
-		   learn_from_failure( ch, gsn_climb );
 		   if ( pexit->vdir == DIR_DOWN )
 		   {
 			retcode = move_char( ch, pexit, 1 );
@@ -891,7 +1022,7 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 		}
 		found = TRUE;
 		learn_from_success( ch, gsn_climb );
-		WAIT_STATE( ch, skill_table[gsn_climb]->beats );
+		WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_climb]->beats );
 		txt = "climbs";
 	    }
 
@@ -943,7 +1074,7 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 
 	  if ( !IS_AFFECTED(ch->mount, AFF_FLYING)
 	  &&   !IS_AFFECTED(ch->mount, AFF_FLOATING) )
-	    move = movement_loss[UMIN(SECT_MAX-1, in_room->sector_type)];
+	    move = movement_loss[URANGE(0, in_room->sector_type, SECT_MAX-1)];
 	  else
 	    move = 1;
 	  if ( ch->mount->move < move )
@@ -959,7 +1090,7 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 	  if ( !IS_AFFECTED(ch, AFF_FLYING)
 	  &&   !IS_AFFECTED(ch, AFF_FLOATING)
 	  &&   !IS_AFFECTED(ch, AFF_ENDURANCE) )	// Johnson ( Michael Shattuck ) 4/28 - Added 5-15-04 - DV
-	    move = hpmove*encumbrance( ch, movement_loss[UMIN(SECT_MAX-1, in_room->sector_type)] );
+	    move = hpmove*encumbrance( ch, movement_loss[URANGE(0, in_room->sector_type, SECT_MAX-1)] );
 	  else
 	    move = 1;
 	  if ( ch->move < move )
@@ -995,8 +1126,6 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 		return rNONE;
 	  }
     }
-
-    /* check for traps on exit - later */
 
     if ( !IS_AFFECTED(ch, AFF_SNEAK)
     && ( IS_NPC(ch) || !BV_IS_SET(ch->act, PLR_WIZINVIS) ) )
@@ -1183,10 +1312,8 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
         return global_retcode;
     if ( !ch->in_room )
         return retcode;
-	if (!IS_NPC(ch))
-		gmcp_evt_room_change(ch);
-    if ( brief ) 
-      BV_SET_BIT( ch->act, PLR_BRIEF );
+    if ( !IS_NPC(ch) )
+        gmcp_evt_room_change(ch);
 
 
     if ( !fall && ch->in_room == to_room )
@@ -1268,6 +1395,7 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 
 void do_north( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_NORTH), 0, true );
@@ -1277,6 +1405,7 @@ void do_north( CHAR_DATA *ch, char *argument )
 
 void do_east( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_EAST), 0, true );
@@ -1286,6 +1415,7 @@ void do_east( CHAR_DATA *ch, char *argument )
 
 void do_south( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_SOUTH), 0, true );
@@ -1295,6 +1425,7 @@ void do_south( CHAR_DATA *ch, char *argument )
 
 void do_west( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_WEST), 0, true );
@@ -1304,6 +1435,7 @@ void do_west( CHAR_DATA *ch, char *argument )
 
 void do_up( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_UP), 0, true );
@@ -1313,6 +1445,7 @@ void do_up( CHAR_DATA *ch, char *argument )
 
 void do_down( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_DOWN), 0, true );
@@ -1321,6 +1454,7 @@ void do_down( CHAR_DATA *ch, char *argument )
 
 void do_northeast( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_NORTHEAST), 0, true );
@@ -1329,6 +1463,7 @@ void do_northeast( CHAR_DATA *ch, char *argument )
 
 void do_northwest( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_NORTHWEST), 0, true );
@@ -1337,6 +1472,7 @@ void do_northwest( CHAR_DATA *ch, char *argument )
 
 void do_southeast( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_SOUTHEAST), 0, true );
@@ -1345,6 +1481,7 @@ void do_southeast( CHAR_DATA *ch, char *argument )
 
 void do_southwest( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_SOUTHWEST), 0, true );
@@ -1376,7 +1513,7 @@ EXIT_DATA *find_door( CHAR_DATA *ch, const std::string& arg, bool quiet )
     {
 	for ( pexit = ch->in_room->first_exit; pexit; pexit = pexit->next )
 	{
-	    if ( (quiet || IS_SET(pexit->exit_info, EX_ISDOOR))
+	    if ( (quiet || BV_IS_SET(pexit->exit_info, EXFLAG_ISDOOR))
 	    &&    pexit->keyword
 	    &&    nifty_is_name( arg, pexit->keyword ) )
 		return pexit;
@@ -1396,13 +1533,13 @@ EXIT_DATA *find_door( CHAR_DATA *ch, const std::string& arg, bool quiet )
     if ( quiet )
 	return pexit;
 
-    if ( IS_SET(pexit->exit_info, EX_SECRET) )
+    if ( BV_IS_SET(pexit->exit_info, EXFLAG_SECRET) )
     {
 	act( AT_PLAIN, "You see no $T here.", ch, NULL, arg, TO_CHAR );
 	return NULL;
     }
 
-    if ( !IS_SET(pexit->exit_info, EX_ISDOOR) )
+    if ( !BV_IS_SET(pexit->exit_info, EXFLAG_ISDOOR) )
     {
 	send_to_char( "You can't do that.\n", ch );
 	return NULL;
@@ -1416,30 +1553,30 @@ void toggle_bexit_flag( EXIT_DATA *pexit, int flag )
 {
     EXIT_DATA *pexit_rev;
 
-    TOGGLE_BIT(pexit->exit_info, flag);
+    BV_TOGGLE_BIT(pexit->exit_info, flag);
     if ( (pexit_rev = pexit->rexit) != NULL
     &&   pexit_rev != pexit )
-	TOGGLE_BIT( pexit_rev->exit_info, flag );
+	BV_TOGGLE_BIT( pexit_rev->exit_info, flag );
 }
 
 void set_bexit_flag( EXIT_DATA *pexit, int flag )
 {
     EXIT_DATA *pexit_rev;
 
-    SET_BIT(pexit->exit_info, flag);
+    BV_SET_BIT(pexit->exit_info, flag);
     if ( (pexit_rev = pexit->rexit) != NULL
     &&   pexit_rev != pexit )
-	SET_BIT( pexit_rev->exit_info, flag );
+	BV_SET_BIT( pexit_rev->exit_info, flag );
 }
 
 void remove_bexit_flag( EXIT_DATA *pexit, int flag )
 {
     EXIT_DATA *pexit_rev;
 
-    REMOVE_BIT(pexit->exit_info, flag);
+    BV_REMOVE_BIT(pexit->exit_info, flag);
     if ( (pexit_rev = pexit->rexit) != NULL
     &&   pexit_rev != pexit )
-	REMOVE_BIT( pexit_rev->exit_info, flag );
+	BV_REMOVE_BIT( pexit_rev->exit_info, flag );
 }
 
 void do_open( CHAR_DATA *ch, char *argument )
@@ -1463,14 +1600,14 @@ void do_open( CHAR_DATA *ch, char *argument )
 	/* 'open door' */
 	EXIT_DATA *pexit_rev;
 
-	if ( !IS_SET(pexit->exit_info, EX_ISDOOR) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_ISDOOR) )
 	    { send_to_char( "You can't do that.\n",      ch ); return; }
-	if ( !IS_SET(pexit->exit_info, EX_CLOSED) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
 	    { send_to_char( "It's already open.\n",      ch ); return; }
-	if (  IS_SET(pexit->exit_info, EX_LOCKED) )
+	if (  BV_IS_SET(pexit->exit_info, EXFLAG_LOCKED) )
 	    { send_to_char( "It's locked.\n",            ch ); return; }
 
-	if ( !IS_SET(pexit->exit_info, EX_SECRET)
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_SECRET)
 	||   (pexit->keyword && nifty_is_name( arg, pexit->keyword )) )
 	{
 	    act( AT_ACTION, "$n opens the $d.", ch, NULL, pexit->keyword, TO_ROOM );
@@ -1484,7 +1621,7 @@ void do_open( CHAR_DATA *ch, char *argument )
 		    act( AT_ACTION, "The $d opens.", rch, NULL, pexit_rev->keyword, TO_CHAR );
 	        sound_to_room( pexit->to_room , "!!SOUND(door)" );
 	    }
-	    remove_bexit_flag( pexit, EX_CLOSED );
+	    remove_bexit_flag( pexit, EXFLAG_CLOSED );
 	    if ( (door=pexit->vdir) >= 0 && door < 10 )
 		check_room_for_traps( ch, trap_door[door]);
             
@@ -1567,9 +1704,9 @@ void do_close( CHAR_DATA *ch, char *argument )
 	/* 'close door' */
 	EXIT_DATA *pexit_rev;
 
-	if ( !IS_SET(pexit->exit_info, EX_ISDOOR) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_ISDOOR) )
 	    { send_to_char( "You can't do that.\n",      ch ); return; }
-	if ( IS_SET(pexit->exit_info, EX_CLOSED) )
+	if ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
 	    { send_to_char( "It's already closed.\n",    ch ); return; }
 
 	act( AT_ACTION, "$n closes the $d.", ch, NULL, pexit->keyword, TO_ROOM );
@@ -1581,11 +1718,11 @@ void do_close( CHAR_DATA *ch, char *argument )
 	{
 	    CHAR_DATA *rch;
 
-	    SET_BIT( pexit_rev->exit_info, EX_CLOSED );
+	    BV_SET_BIT( pexit_rev->exit_info, EXFLAG_CLOSED );
 	    for ( rch = pexit->to_room->first_person; rch; rch = rch->next_in_room )
 		act( AT_ACTION, "The $d closes.", rch, NULL, pexit_rev->keyword, TO_CHAR );
 	}
-	set_bexit_flag( pexit, EX_CLOSED );
+	set_bexit_flag( pexit, EXFLAG_CLOSED );
 	if ( (door=pexit->vdir) >= 0 && door < 10 )
 	  check_room_for_traps( ch, trap_door[door]);
         return;
@@ -1667,23 +1804,23 @@ void do_lock( CHAR_DATA *ch, char *argument )
     {
 	/* 'lock door' */
 
-	if ( !IS_SET(pexit->exit_info, EX_ISDOOR) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_ISDOOR) )
 	    { send_to_char( "You can't do that.\n",      ch ); return; }
-	if ( !IS_SET(pexit->exit_info, EX_CLOSED) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
 	    { send_to_char( "It's not closed.\n",        ch ); return; }
 	if ( pexit->key < 0 )
 	    { send_to_char( "It can't be locked.\n",     ch ); return; }
 	if ( !has_key( ch, pexit->key) )
 	    { send_to_char( "You lack the key.\n",       ch ); return; }
-	if ( IS_SET(pexit->exit_info, EX_LOCKED) )
+	if ( BV_IS_SET(pexit->exit_info, EXFLAG_LOCKED) )
 	    { send_to_char( "It's already locked.\n",    ch ); return; }
 
-	if ( !IS_SET(pexit->exit_info, EX_SECRET)
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_SECRET)
 	||   (pexit->keyword && nifty_is_name( arg, pexit->keyword )) )
 	{
 	    send_to_char( "*Click*\n", ch );
 	    act( AT_ACTION, "$n locks the $d.", ch, NULL, pexit->keyword, TO_ROOM );
-	    set_bexit_flag( pexit, EX_LOCKED );
+	    set_bexit_flag( pexit, EXFLAG_LOCKED );
             return;
         }
     }
@@ -1732,23 +1869,23 @@ void do_unlock( CHAR_DATA *ch, char *argument )
     {
 	/* 'unlock door' */
 
-	if ( !IS_SET(pexit->exit_info, EX_ISDOOR) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_ISDOOR) )
 	    { send_to_char( "You can't do that.\n",      ch ); return; }
-	if ( !IS_SET(pexit->exit_info, EX_CLOSED) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
 	    { send_to_char( "It's not closed.\n",        ch ); return; }
 	if ( pexit->key < 0 )
 	    { send_to_char( "It can't be unlocked.\n",   ch ); return; }
 	if ( !has_key( ch, pexit->key) )
 	    { send_to_char( "You lack the key.\n",       ch ); return; }
-	if ( !IS_SET(pexit->exit_info, EX_LOCKED) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_LOCKED) )
 	    { send_to_char( "It's already unlocked.\n",  ch ); return; }
 
-	if ( !IS_SET(pexit->exit_info, EX_SECRET)
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_SECRET)
 	||   (pexit->keyword && nifty_is_name( arg, pexit->keyword )) )
 	{
 	    send_to_char( "*Click*\n", ch );
 	    act( AT_ACTION, "$n unlocks the $d.", ch, NULL, pexit->keyword, TO_ROOM );
-	    remove_bexit_flag( pexit, EX_LOCKED );
+	    remove_bexit_flag( pexit, EXFLAG_LOCKED );
             return;   
 	}
     }
@@ -1811,15 +1948,15 @@ void do_bashdoor( CHAR_DATA *ch, char *argument )
 	    int              chance;
 	    char	    *keyword;
 
-	    if ( !IS_SET( pexit->exit_info, EX_CLOSED ) )
+	    if ( !BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
 	    {
 		send_to_char( "Calm down.  It is already open.\n", ch );
 		return;
 	    }
 
-	    WAIT_STATE( ch, skill_table[gsn_bashdoor]->beats );
+	    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_bashdoor]->beats );
 
-	    if ( IS_SET( pexit->exit_info, EX_SECRET ) )
+	    if ( BV_IS_SET( pexit->exit_info, EXFLAG_SECRET ) )
 		keyword = "wall";
 	    else
 		keyword = pexit->keyword;
@@ -1828,14 +1965,14 @@ void do_bashdoor( CHAR_DATA *ch, char *argument )
 	    else
 		chance = 90;
 
-	    if ( !IS_SET( pexit->exit_info, EX_BASHPROOF )
+	    if ( !BV_IS_SET( pexit->exit_info, EXFLAG_BASHPROOF )
 	    &&   ch->move >= 15
 	    &&   number_percent( ) < ( chance + 4 * ( get_curr_str( ch ) - 19 ) ) )
 	    {
-		REMOVE_BIT( pexit->exit_info, EX_CLOSED );
-		if ( IS_SET( pexit->exit_info, EX_LOCKED ) )
-		REMOVE_BIT( pexit->exit_info, EX_LOCKED );
-		SET_BIT( pexit->exit_info, EX_BASHED );
+		BV_REMOVE_BIT( pexit->exit_info, EXFLAG_CLOSED );
+		if ( BV_IS_SET( pexit->exit_info, EXFLAG_LOCKED ) )
+		BV_REMOVE_BIT( pexit->exit_info, EXFLAG_LOCKED );
+		BV_SET_BIT( pexit->exit_info, EXFLAG_BASHED );
 
 		act(AT_SKILL, "Crash!  You bashed open the $d!", ch, NULL, keyword, TO_CHAR );
 		act(AT_SKILL, "$n bashes open the $d!",          ch, NULL, keyword, TO_ROOM );
@@ -1847,10 +1984,10 @@ void do_bashdoor( CHAR_DATA *ch, char *argument )
 		{
 			CHAR_DATA *rch;
 
-			REMOVE_BIT( pexit_rev->exit_info, EX_CLOSED );
-			if ( IS_SET( pexit_rev->exit_info, EX_LOCKED ) )
-			  REMOVE_BIT( pexit_rev->exit_info, EX_LOCKED );
-			SET_BIT( pexit_rev->exit_info, EX_BASHED );
+			BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_CLOSED );
+			if ( BV_IS_SET( pexit_rev->exit_info, EXFLAG_LOCKED ) )
+			  BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_LOCKED );
+			BV_SET_BIT( pexit_rev->exit_info, EXFLAG_BASHED );
 
 			for ( rch = to_room->first_person; rch; rch = rch->next_in_room )
 			{
@@ -1868,8 +2005,6 @@ void do_bashdoor( CHAR_DATA *ch, char *argument )
 		act(AT_SKILL, "WHAAAAM!!!  $n bashes against the $d, but it holds strong.",
 			ch, NULL, keyword, TO_ROOM );
 		damage( ch, ch, ( ch->max_hit / 20 ) + 10, gsn_bashdoor ); //Damage is already done here - DV 3-13-26
-		if ( !char_died(ch) )
-		    learn_from_failure(ch, gsn_bashdoor);
 	    }
 	}    
 	else
@@ -1879,8 +2014,6 @@ void do_bashdoor( CHAR_DATA *ch, char *argument )
 	    act(AT_SKILL, "WHAAAAM!!!  $n bashes against the wall, but it holds strong.",
 		ch, NULL, NULL, TO_ROOM );
 	    damage( ch, ch, ( ch->max_hit / 20 ) + 10, gsn_bashdoor );
-	    if ( !char_died(ch) )
-	        learn_from_failure(ch, gsn_bashdoor);
 	}
 /*	FUSS adjustment - unnecessary chance to kill themselves (damage is done above already) - DV 3-13-26
 	if ( !char_died( ch ) )
@@ -1900,6 +2033,7 @@ void do_bashdoor( CHAR_DATA *ch, char *argument )
 
 void do_stand( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     switch ( ch->position )
     {
     case POS_SLEEPING:
@@ -2369,7 +2503,7 @@ void do_climb( CHAR_DATA *ch, char *argument )
     if ( argument[0] == '\0' )
     {
 	for ( pexit = ch->in_room->first_exit; pexit; pexit = pexit->next )
-         if( IS_SET( pexit->exit_info, EX_xCLIMB ) || IS_SET( pexit->exit_info, EX_CLIMB ) )
+         if( BV_IS_SET( pexit->exit_info, EXFLAG_xCLIMB ) || BV_IS_SET( pexit->exit_info, EXFLAG_CLIMB ) )
 	    {
 		move_char( ch, pexit, 0, true );
 		return;
@@ -2379,7 +2513,7 @@ void do_climb( CHAR_DATA *ch, char *argument )
     }
 
    	if( ( pexit = find_door( ch, argument, TRUE ) ) != NULL
-    	&& ( IS_SET( pexit->exit_info, EX_xCLIMB ) || IS_SET( pexit->exit_info, EX_CLIMB ) ) )
+    	&& ( BV_IS_SET( pexit->exit_info, EXFLAG_xCLIMB ) || BV_IS_SET( pexit->exit_info, EXFLAG_CLIMB ) ) )
     {
 	move_char( ch, pexit, 0, true );
 	return;
@@ -2400,7 +2534,7 @@ void do_enter( CHAR_DATA *ch, char *argument )
     if ( argument[0] == '\0' )
     {
 	for ( pexit = ch->in_room->first_exit; pexit; pexit = pexit->next )
-	    if ( IS_SET( pexit->exit_info, EX_xENTER ) )
+	    if ( BV_IS_SET( pexit->exit_info, EXFLAG_xENTER ) )
 	    {
 		move_char( ch, pexit, 0, true );
 		return;
@@ -2410,7 +2544,7 @@ void do_enter( CHAR_DATA *ch, char *argument )
     }
 
     if ( (pexit = find_door( ch, argument, TRUE )) != NULL
-    &&   IS_SET( pexit->exit_info, EX_xENTER ))
+    &&   BV_IS_SET( pexit->exit_info, EXFLAG_xENTER ))
     {
 	move_char( ch, pexit, 0, true );
 	return;
@@ -2431,7 +2565,7 @@ void do_leave( CHAR_DATA *ch, char *argument )
     if ( argument[0] == '\0' )
     {
 	for ( pexit = ch->in_room->first_exit; pexit; pexit = pexit->next )
-	    if ( IS_SET( pexit->exit_info, EX_xLEAVE ) )
+	    if ( BV_IS_SET( pexit->exit_info, EXFLAG_xLEAVE ) )
 	    {
 		move_char( ch, pexit, 0, true );
 		return;
@@ -2441,7 +2575,7 @@ void do_leave( CHAR_DATA *ch, char *argument )
     }
 
     if ( (pexit = find_door( ch, argument, TRUE )) != NULL
-    &&   IS_SET( pexit->exit_info, EX_xLEAVE ))
+    &&   BV_IS_SET( pexit->exit_info, EXFLAG_xLEAVE ))
     {
 	move_char( ch, pexit, 0, true );
 	return;

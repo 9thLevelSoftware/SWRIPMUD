@@ -3,6 +3,9 @@ Name         Corulag~
 Filename     corulag.planet~
 Spaceobject  Corulag~
 Area         corulag.are~
+BaseValue    35000
+Flags        0
+PopSupport   0.0
 End
 
 #END

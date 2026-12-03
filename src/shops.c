@@ -626,27 +626,6 @@ void do_buy( CHAR_DATA *ch, char *argument )
 	}
 
         AREA_DATA *area = ch->in_room->area;
-        int cargo_supply = 0;
-        if ( obj->item_type == ITEM_CARGO )
-        {
-            const int type = obj->value[0];
-            if ( !area || type < 0 || type >= static_cast<int>(sizeof(area->supply) / sizeof(area->supply[0]))
-                 || obj->value[1] <= 0 )
-            {
-                send_to_char("That cargo is unavailable.\n", ch);
-                return;
-            }
-            const long long after_sale = area->supply[type] - 1LL * obj->value[1] * noi;
-            const long long production = 36LL * (1LL * area->production[type] - area->depletion[type]);
-            if ( after_sale < 0 || after_sale + production < 3LL * area->supply[type] / 4 )
-            {
-                act(AT_TELL, "$n tells you 'Our local supply is running low. Come back later.'",
-                    keeper, NULL, ch, TO_VICT);
-                ch->reply = keeper;
-                return;
-            }
-            cargo_supply = static_cast<int>(after_sale);
-        }
 
 	if ( ch->gold < cost )
 	{
@@ -730,9 +709,6 @@ void do_buy( CHAR_DATA *ch, char *argument )
             send_to_char("The vendor could not save that transaction right now.\n", ch);
             return;
         }
-
-        if ( obj->item_type == ITEM_CARGO )
-            area->supply[obj->value[0]] = cargo_supply;
 
 	if ( noi == 1 )
 	{
@@ -938,18 +914,6 @@ void do_sell( CHAR_DATA *ch, char *argument )
     }
 
     AREA_DATA *area = ch->in_room->area;
-    int cargo_supply = 0;
-    if ( obj->item_type == ITEM_CARGO )
-    {
-        int type = obj->value[0];
-        if ( !area || type < 0 || type >= static_cast<int>(sizeof(area->supply) / sizeof(area->supply[0]))
-             || obj->value[1] <= 0 || area->supply[type] > INT_MAX - obj->value[1] )
-        {
-            send_to_char("The shopkeeper cannot accept that cargo.\n", ch);
-            return;
-        }
-        cargo_supply = area->supply[type] + obj->value[1];
-    }
 
     const bool spice = obj->item_type == ITEM_SPICE;
     const int from_keeper = UMIN(cost, UMAX(0, keeper->gold));
@@ -974,8 +938,6 @@ void do_sell( CHAR_DATA *ch, char *argument )
     keeper->gold -= from_keeper;
     if ( spice )
         boost_economy(area, static_cast<int>(UMIN(INT_MAX, 3LL * cost / 2)));
-    if ( obj->item_type == ITEM_CARGO )
-        area->supply[obj->value[0]] = cargo_supply;
 
     if ( obj->item_type == ITEM_TRASH )
 	extract_obj( obj );
@@ -1311,9 +1273,10 @@ void do_appraise( CHAR_DATA *ch, char *argument )
 static void initialize_shop(GameContext *game, MOB_INDEX_DATA *mob)
 {
     SHOP_DATA *shop;
+    GameContext *ctx = resolve_game_context(game);
     CREATE( shop, SHOP_DATA, 1 );
-	shop->game = game;
-    LINK( shop, first_shop, last_shop, next, prev );
+	shop->game = ctx;
+    LINK( shop, ctx->first_shop, ctx->last_shop, next, prev );
     shop->keeper	= mob->vnum;
     shop->profit_buy	= 120;
     shop->profit_sell	= 90;
@@ -1420,21 +1383,29 @@ std::string shop_type_to_string( SHOP_DATA *shop )
 
 void do_shops( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     SHOP_DATA *shop;
+    GameContext *ctx = resolve_game_context(ch->game);
 
-    if ( !first_shop )
+    if ( !ctx->first_shop )
     {
 	send_to_char( "There are no shops.\n", ch );
 	return;
     }
 
     set_char_color( AT_NOTE, ch );
-    for ( shop = first_shop; shop; shop = shop->next )
+    for ( shop = ctx->first_shop; shop; shop = shop->next )
+    {
 	ch_printf( ch, "Keeper: %5d Buy: %3d Sell: %3d Fix: %3d Open: %2d Close: %2d Shops: %3s Buy: %s\n",
 		shop->keeper,	   shop->profit_buy, shop->profit_sell, shop->profit_fix,
 		shop->open_hour,   shop->close_hour,
 		shop_type_to_string( shop ).c_str(),
 		bitset_to_string(shop->buy_type, o_types).c_str() );
+	if ( shop->separate_repair )
+	    ch_printf( ch, "              Repair Open: %2d Close: %2d Repair: %s\n",
+		    shop->repair_open_hour, shop->repair_close_hour,
+		    bitset_to_string( shop->repair_type, o_types ).c_str() );
+    }
     return;
 }
 
@@ -1498,7 +1469,7 @@ if ( replace_existing && remove(strsave.c_str()) != 0 )
 }
 if ( replace_existing )
 {
-    for ( CHAR_DATA *old_vendor = first_char; old_vendor; old_vendor = old_vendor->next )
+    for ( CHAR_DATA *old_vendor = resolve_game_context(ch->game)->first_char; old_vendor; old_vendor = old_vendor->next )
         if ( IS_NPC(old_vendor) && old_vendor->owner && !str_cmp(old_vendor->owner, ch->name) )
         {
             extract_char(old_vendor, TRUE);
@@ -1526,6 +1497,7 @@ static void prepare_vendor(CHAR_DATA *vendor)
 
 void do_placevendor (CHAR_DATA *ch, char *argument)
 {
+    (void)argument;
 std::string strsave;
 struct stat fst;
 CHAR_DATA *vendor;
@@ -1661,6 +1633,7 @@ void do_pricevendor(CHAR_DATA *ch, char *argument)
 
 void do_collectgold(CHAR_DATA *ch, char *argument)
 {
+    (void)argument;
     if ( !ch || IS_NPC(ch) )
         return;
 
@@ -1721,6 +1694,8 @@ void fwrite_vendor( FILE *fp, CHAR_DATA *mob )
   fprintf (fp, "Owner     %s~\n", mob->owner );
   if ( str_cmp( mob->short_descr, mob->pIndexData->short_descr) )
   	fprintf( fp, "Short	    %s~\n", mob->short_descr );
+  if ( mob->description && ( !mob->pIndexData->description || str_cmp( mob->description, mob->pIndexData->description ) ) )
+  	fprintf( fp, "Description %s~\n", mob->description );
   fprintf( fp, "Position   %d\n", mob->position );
   fwrite_bitset(fp, "FlagsEx",mob->act);
 //  fprintf( fp, "Flags   %d\n",   mob->act );
@@ -1832,10 +1807,6 @@ CHAR_DATA *  fread_vendor( GameContext *game, FILE *fp )
    case 'H':
 	  KEY("Home", inroom, fread_number(fp) );
      break;
-	case 'L':
-		break;
-	case 'N':
-		break;
 	case 'O':
 		KEY ("Owner", mob->owner, fread_string (fp) );
 		break;

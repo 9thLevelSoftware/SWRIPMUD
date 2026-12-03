@@ -10,9 +10,15 @@ from unittest.mock import patch
 
 from .framework import TestCaseSpec, TestResult, get_registered_tests
 from .manifest import EXCLUDED_CASES, EXPECTED_CASES, gate_passed, validate_registry
+from .run_e2e import PERSISTENCE_SCRIPTS
 from .telnet_client import TelnetClient
 from .tiers import load_all_tiers
-from .wsl_env import parse_sanitizer_logs, require_private_network, stage_workspace
+from .wsl_env import (
+    clock_offset_for_hour,
+    parse_sanitizer_logs,
+    require_private_network,
+    stage_workspace,
+)
 
 
 class GateTests(unittest.TestCase):
@@ -29,11 +35,26 @@ class GateTests(unittest.TestCase):
         load_all_tiers()
         specs = get_registered_tests()
         validate_registry(specs)
+        self.assertEqual(len(EXPECTED_CASES), 229)
+        self.assertEqual(len(EXCLUDED_CASES), 0)
         self.assertFalse(EXPECTED_CASES.keys() & EXCLUDED_CASES.keys())
         with self.assertRaisesRegex(ValueError, "Missing"):
             validate_registry(specs[1:])
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             validate_registry([*specs, specs[0]])
+
+    def test_persistence_scripts_are_wired(self):
+        repo_root = Path(__file__).resolve().parents[2]
+        self.assertEqual(len(PERSISTENCE_SCRIPTS), 4)
+        for name in PERSISTENCE_SCRIPTS:
+            self.assertTrue((repo_root / "tests" / "persistence" / name).is_file(), name)
+
+    def test_clock_offset_targets_expected_mud_hour(self):
+        base = 650336715
+        for target in (2, 9, 12, 18, 23):
+            offset = clock_offset_for_hour(target, now_sec=base)
+            boot_hour = ((base + offset - 650336715) // 70) % 24
+            self.assertEqual((boot_hour + 1) % 24, target)
 
     def test_gate_requires_exact_pass_results(self):
         self.assertTrue(gate_passed([self.case], [self.result], self.summary))

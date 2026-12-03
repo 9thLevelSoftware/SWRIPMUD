@@ -133,6 +133,18 @@ fi
 rm -f shutdown.txt
 rm -f "$swrdir/log/startup.pid"
 
+# Configure default sanitizer options when running an ASan/UBSan-instrumented binary.
+if command -v ldd >/dev/null 2>&1; then
+    swrip_ldd="$(ldd "$swrdir/bin/swrip" 2>/dev/null || true)"
+    if printf '%s\n' "$swrip_ldd" | grep -q 'libasan'; then
+        [ -n "${ASAN_OPTIONS:-}" ] || export ASAN_OPTIONS="log_path=$swrdir/log/asan:detect_leaks=1:abort_on_error=0"
+        [ -n "${LSAN_OPTIONS:-}" ] || export LSAN_OPTIONS="exitcode=23"
+    fi
+    if printf '%s\n' "$swrip_ldd" | grep -q 'libubsan'; then
+        [ -n "${UBSAN_OPTIONS:-}" ] || export UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=0:log_path=$swrdir/log/ubsan"
+    fi
+fi
+
 (
     trap 'rm -f "$swrdir/log/startup.pid"' EXIT
     echo "$BASHPID" > "$swrdir/log/startup.pid"

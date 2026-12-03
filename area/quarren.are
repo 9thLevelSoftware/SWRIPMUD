@@ -194,7 +194,6 @@ if ispc ($n)
     mpecho Then decides to go back to work digging.
 else
  endif
-endif
 ~
 > speech_prog hello hi help hey can ~
 say &R Can't you see I'm working?  Some of us work you know!
@@ -215,7 +214,7 @@ The mine ore dealer, Ketson stands here ready to give you a bad deal!
 15 0 0 0 16777217 16777216 0
 0 0 0 0 1050624 0 0 0
 0 0 0 0 0 0 0 0
-> all_greet_prog 0~
+> all_greet_prog 100~
 say &B Come over miner, if you have some goods. I'll Buy.
 ~
 |
@@ -436,8 +435,6 @@ capital ship. Maybe you.
 15 0 0 0 16777217 16777216 0
 0 0 0 0 0 0 0 0
 32 0 0 0 0 0 0 0
-> speech_prog ~
-~
 > speech_prog hi~
 mpecho The mine boss stares at you..
 mpecho The mine boss presses the secretary's call button.
@@ -494,8 +491,6 @@ wink
 > speech_prog good dick hard hoe bitch slut fuck ass~
 Say &R i don't think that was what I'm refering to..
 wink
-~
-> act_prog ~
 ~
 > act_prog wink~
 Say &R Something wrong with your eye?
@@ -1058,10 +1053,6 @@ A &R Gateway to Heurkea stands here.~
 13 0 1
 0 0 0 0
 1 0 0
-> greet_prog 0~
-&B ^B Say Please come agian $n!
-~
-|
 #6821
 key~
 a key~
@@ -1359,6 +1350,22 @@ A
 14 -20
 A
 17 30
+#21115
+cell cot bench~
+a cold durasteel bench~
+A narrow durasteel prisoner bench is bolted to the wall.~
+~
+12 0 0
+0 0 0 0
+50 0 0
+#21116
+cell water basin~
+a rusted water basin~
+A small rusted water basin sits in the corner.~
+~
+13 0 0
+0 0 0 0
+15 0 0
 #0
 
 
@@ -3975,7 +3982,7 @@ miners use for domicles.
 D0
 ~
 door~
-6 -1 6939
+2 -1 6939
 D7
 ~
 ~
@@ -4153,7 +4160,7 @@ miners use for domicles.
 D0
 ~
 ~
-6 -1 6938
+2 -1 6938
 D3
 ~
 ~
@@ -4294,7 +4301,7 @@ miners use for domicles.
 D0
 ~
 door~
-6 -1 6940
+2 -1 6940
 D1
 ~
 ~
@@ -4405,7 +4412,7 @@ miners use for domicles.
 D0
 ~
 ~
-6 -1 6941
+2 -1 6941
 D2
 ~
 ~
@@ -4672,7 +4679,6 @@ timbers;creak as you shift your weight form side to side. On the sides of
 the dock;you can see the dark blue ocean's waves and ocasionally you swear
 to see a rainbow colored fish swim by. The sky is a pale green and staring
 into one of the two suns you can see the black shadow of a indigenice bird
-To the east is the land and city of Akatamer
 ~
 0 4 2
 D3
@@ -5491,7 +5497,7 @@ M 1 6807 8 6847
 M 1 6804 1 6866
 G 1 301 1
 G 1 10314 1
-* Unavailable prototype: G 1 31522 1
+G 1 31522 1
 G 1 6814 1
 G 1 6815 1
 O 1 6803 1 6866
@@ -5582,19 +5588,19 @@ M 1 6829 3 6894
 M 1 6829 4 6901
 M 1 6833 1 6918
 D 0 6933 0 2
-* Unavailable prototype: O 1 21115 1 6931
-* Unavailable prototype: O 1 21116 1 6931
+O 1 21115 1 6931
+O 1 21116 1 6931
 D 0 6931 2 2
 M 1 6828 4 6934
 D 0 6934 0 2
-* Unavailable prototype: O 1 21115 1 6932
-* Unavailable prototype: O 1 21116 1 6932
+O 1 21115 1 6932
+O 1 21116 1 6932
 D 0 6932 2 2
 M 1 6834 1 6930
 E 1 10311 1 0
 E 1 32269 1 12
-* Unavailable prototype: O 1 21115 1 6930
-* Unavailable prototype: O 1 21116 1 6930
+O 1 21115 1 6930
+O 1 21116 1 6930
 D 0 6930 2 2
 O 1 6821 1 6929
 D 0 6929 0 2

@@ -40,7 +40,6 @@ int ris_save( CHAR_DATA *ch, int chance, int ris );
  */
 void	dam_message	args( ( CHAR_DATA *ch, CHAR_DATA *victim, int dam,
 			    int dt ) );
-void	death_cry	args( ( CHAR_DATA *ch ) );
 void	group_gain	args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
 int	xp_compute	args( ( CHAR_DATA *gch, CHAR_DATA *victim ) );
 int	align_compute	args( ( CHAR_DATA *gch, CHAR_DATA *victim ) );
@@ -173,6 +172,7 @@ void start_fearing( CHAR_DATA *ch, CHAR_DATA *victim )
 
 int max_fight( CHAR_DATA *ch )
 {
+    (void)ch;
     return 8;
 }
 
@@ -196,14 +196,15 @@ void violence_update( GameContext *game )
     ch_ret     retcode;
     SKILLTYPE	*skill;
 
+    GameContext *ctx = resolve_game_context(game);
     lst_ch = NULL;
-    for ( ch = last_char; ch; lst_ch = ch, ch = gch_prev )
+    for ( ch = ctx->last_char; ch; lst_ch = ch, ch = gch_prev )
     {
         if (!ch->game)
-            ch->game = game;
+            ch->game = ctx;
         set_cur_char( ch );
 
-        if ( ch == first_char && ch->prev )
+        if ( ch == ctx->first_char && ch->prev )
         {
             bug( "ERROR: first_char->prev != NULL, fixing..." );
             ch->prev = NULL;
@@ -499,8 +500,6 @@ ch_ret multi_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
 	if ( retcode != rNONE || who_fighting( ch ) != victim )
 	    return retcode;
       }
-      else
-	learn_from_failure( ch, gsn_dual_wield );
     }
     else
       dual_bonus = 0;
@@ -531,8 +530,6 @@ ch_ret multi_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
 	if ( retcode != rNONE || who_fighting( ch ) != victim )
 	    return retcode;
     }
-    else
-	learn_from_failure( ch, gsn_second_attack );
 
     chance = IS_NPC(ch) ? ch->top_level
 	   : (int) ((ch->pcdata->learned[gsn_third_attack]+(dual_bonus*1.5))/2);
@@ -543,8 +540,6 @@ ch_ret multi_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
 	if ( retcode != rNONE || who_fighting( ch ) != victim )
 	    return retcode;
     }
-    else
-	learn_from_failure( ch, gsn_third_attack );
 
     chance = IS_NPC(ch) ? ch->top_level
 	   : (int) ((ch->pcdata->learned[gsn_fourth_attack]+(dual_bonus*1.5))/2);
@@ -555,8 +550,6 @@ ch_ret multi_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
 	if ( retcode != rNONE || who_fighting( ch ) != victim )
 	    return retcode;
     }
-    else
-	learn_from_failure( ch, gsn_fourth_attack );
 
     chance = IS_NPC(ch) ? ch->top_level
 	   : (int) ((ch->pcdata->learned[gsn_fifth_attack]+(dual_bonus*1.5))/2);
@@ -567,8 +560,6 @@ ch_ret multi_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
 	if ( retcode != rNONE || who_fighting( ch ) != victim )
 	    return retcode;
     }
-    else
-	learn_from_failure( ch, gsn_fifth_attack );
 
     retcode = rNONE;
 
@@ -759,7 +750,6 @@ ch_ret one_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
     int thac0_32;
     int dam, x;
     int diceroll;
-    unsigned int attacktype;
     int cnt;
     int	prof_bonus;
     int	prof_gsn;
@@ -795,32 +785,31 @@ ch_ret one_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
     if ( ch->fighting		/* make sure fight is already started */
     &&   dt == TYPE_UNDEFINED
     &&   IS_NPC(ch)
-    &&   ch->attacks != 0 )
+    &&   ch->attacks.any() )
     {
         cnt = 0;
         for ( ;; )
         {
             x = number_range( 0, 6 );
-            attacktype = 1U << x;
-            if ( IS_SET( ch->attacks, attacktype ) )
+            if ( BV_IS_SET( ch->attacks, x ) )
                 break;
             if ( cnt++ > 16 )
             {
-                attacktype = 0;
+                x = -1;
                 break;
             }
         }
-        if ( attacktype == ATCK_BACKSTAB )
-            attacktype = 0;
+        if ( x == ATTACK_BACKSTAB )
+            x = -1;
         if ( wield && number_percent( ) > 25 )
-            attacktype = 0;
-        switch ( attacktype )
+            x = -1;
+        switch ( x )
         {
-            case ATCK_PUNCH:
+            case ATTACK_PUNCH:
                 global_retcode = rNONE;
                 do_punch( ch, "" );
                 return global_retcode;
-            case ATCK_KICK:
+            case ATTACK_KICK:
                 global_retcode = rNONE;
                 do_kick( ch, "" );
                 return global_retcode;
@@ -872,10 +861,7 @@ ch_ret one_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
     || ( diceroll < 20 && diceroll < thac0 - victim_ac ) )
     {
 	/* Miss. */
-	if ( prof_gsn != -1 )
-	  learn_from_failure( ch, prof_gsn );
 	damage( ch, victim, 0, dt );
-	tail_chain( ch->game );
 	return rNONE;
     }
 
@@ -1014,13 +1000,17 @@ ch_ret one_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
      
      }
     else if ( 
-              dt == (TYPE_HIT + WEAPON_VIBRO_BLADE )
+              (dt == (TYPE_HIT + WEAPON_VIBRO_BLADE) || dt == (TYPE_HIT + WEAPON_VIBRO_AXE))
               && wield && wield->item_type == ITEM_WEAPON 
             )
      {
      	if ( wield->value[4] < 1  )
      	{ 
-            act( AT_YELLOW, "Your vibro-blade needs recharging ...", ch, NULL, victim, TO_CHAR    );            
+            act( AT_YELLOW,
+                 dt == (TYPE_HIT + WEAPON_VIBRO_AXE)
+                     ? "Your vibro-axe needs recharging ..."
+                     : "Your vibro-blade needs recharging ...",
+                 ch, NULL, victim, TO_CHAR    );            
             dam /= 3;    	    
      	}
      }
@@ -1074,7 +1064,7 @@ ch_ret one_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
     {
 	if ( IS_VALID_SN(dt) )
 	{
-	    SKILLTYPE *skill = skill_table[dt];
+	    SKILLTYPE *skill = resolve_game_context(ch->game)->skill_table[dt];
 	    bool found = FALSE;
 
 	    if ( skill->imm_char && skill->imm_char[0] != '\0' )
@@ -1125,11 +1115,12 @@ ch_ret one_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
    {
       AFFECT_DATA *aff;
 
+      GameContext *ctx = resolve_game_context(ch->game);
       if ( wield->pIndexData )
          for( aff = wield->pIndexData->first_affect; aff; aff = aff->next )
-            if( aff->location == APPLY_WEAPONSPELL && IS_VALID_SN( aff->modifier ) && skill_table[aff->modifier]->spell_fun )
+            if( aff->location == APPLY_WEAPONSPELL && IS_VALID_SN( aff->modifier ) && ctx->skill_table[aff->modifier]->spell_fun )
             {
-               retcode = ( *skill_table[aff->modifier]->spell_fun ) ( aff->modifier, ( wield->level + 3 ) / 3, ch, victim );
+               retcode = ( *ctx->skill_table[aff->modifier]->spell_fun ) ( aff->modifier, ( wield->level + 3 ) / 3, ch, victim );
                if( retcode == rSPELL_FAILED ) retcode = rNONE; // Luc, 6/11/2007
                if( retcode != rNONE || char_died( ch ) || char_died( victim ) || obj_extracted( wield ) )
                   return retcode;
@@ -1137,9 +1128,9 @@ ch_ret one_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
 
       if ( !obj_extracted( wield ) )
          for( aff = wield->first_affect; aff; aff = aff->next )
-            if( aff->location == APPLY_WEAPONSPELL && IS_VALID_SN( aff->modifier ) && skill_table[aff->modifier]->spell_fun )
+            if( aff->location == APPLY_WEAPONSPELL && IS_VALID_SN( aff->modifier ) && ctx->skill_table[aff->modifier]->spell_fun )
             {
-               retcode = ( *skill_table[aff->modifier]->spell_fun ) ( aff->modifier, ( wield->level + 3 ) / 3, ch, victim );
+               retcode = ( *ctx->skill_table[aff->modifier]->spell_fun ) ( aff->modifier, ( wield->level + 3 ) / 3, ch, victim );
                if( retcode == rSPELL_FAILED ) retcode = rNONE; // Luc, 6/11/2007
                if( retcode != rNONE || char_died( ch ) || char_died( victim ) || obj_extracted( wield ) )
                   return retcode;
@@ -1179,7 +1170,6 @@ ch_ret one_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
          }
      }
      
-    tail_chain( ch->game);
     return retcode;
 }
 
@@ -1290,10 +1280,11 @@ ch_ret damage_optional_fighting( CHAR_DATA *ch, CHAR_DATA *victim, int dam, int 
 
 	if ( dam == -1 )
 	{
-	    if ( dt >= 0 && dt < top_sn )
+	    GameContext *ctx = resolve_game_context(ch->game);
+	    if ( dt >= 0 && dt < ctx->top_sn )
 	    {
 		bool found = FALSE;
-		SKILLTYPE *skill = skill_table[dt];
+		SKILLTYPE *skill = ctx->skill_table[dt];
 
 		if ( skill->imm_char && skill->imm_char[0] != '\0' )
 		{
@@ -1426,7 +1417,7 @@ ch_ret damage_optional_fighting( CHAR_DATA *ch, CHAR_DATA *victim, int dam, int 
 	if ( dt >= TYPE_HIT )
 	{
 	    if ( IS_NPC(ch)
-	    &&   IS_SET( ch->defenses, DFND_DISARM )
+	    &&   BV_IS_SET( ch->defenses, DEFENSE_DISARM )
 	    &&   number_percent( ) < ch->skill_level[COMBAT_ABILITY] / 2 )
 	    {
 		disarm( ch, victim );
@@ -1437,7 +1428,7 @@ ch_ret damage_optional_fighting( CHAR_DATA *ch, CHAR_DATA *victim, int dam, int 
 	    }
 
 	    if ( IS_NPC(ch)
-	    &&   IS_SET( ch->attacks, ATCK_TRIP )
+	    &&   BV_IS_SET( ch->attacks, ATTACK_TRIP )
 	    &&   number_percent( ) < ch->skill_level[COMBAT_ABILITY] )
 	    {
 		trip( ch, victim );
@@ -1607,9 +1598,9 @@ ch_ret damage_optional_fighting( CHAR_DATA *ch, CHAR_DATA *victim, int dam, int 
 	break;
 
     case POS_DEAD:
-	if ( dt >= 0 && dt < top_sn )
+	if ( dt >= 0 && dt < resolve_game_context(ch->game)->top_sn )
 	{
-	    SKILLTYPE *skill = skill_table[dt];
+	    SKILLTYPE *skill = resolve_game_context(ch->game)->skill_table[dt];
 
 	    if ( skill->die_char && skill->die_char[0] != '\0' )
 	      act( AT_DEAD, skill->die_char, ch, NULL, victim, TO_CHAR );
@@ -1731,13 +1722,8 @@ ch_ret damage_optional_fighting( CHAR_DATA *ch, CHAR_DATA *victim, int dam, int 
     if ( victim->position == POS_DEAD )
     {
 	group_gain( ch, victim );
-        
-	if ( !npcvict )
-	{
 
-	}
-	else
-      if( !IS_NPC( ch ) && IS_NPC( victim ) )		/* keep track of mob vnum killed */
+	if ( !IS_NPC( ch ) && npcvict )		/* keep track of mob vnum killed */
 	    add_kill( ch, victim );
     /*
     * Add to kill tracker for grouped chars, as well. -Halcyon/FUSS (DV added 3-13-26)
@@ -1874,7 +1860,6 @@ ch_ret damage_optional_fighting( CHAR_DATA *ch, CHAR_DATA *victim, int dam, int 
     if ( !npcvict && BV_IS_SET( victim->act, PLR_FLEE ) )
 	do_flee( victim, "" );
 
-    tail_chain( ch->game );
     return rNONE;
 }
 
@@ -1907,6 +1892,7 @@ bool is_safe( CHAR_DATA *ch, CHAR_DATA *victim )
  */
 bool legal_loot( CHAR_DATA *ch, CHAR_DATA *victim )
 {
+  (void)victim;
   /* pc's can now loot .. why not .. death is pretty final */
   if ( !IS_NPC(ch) )
      return TRUE;
@@ -2128,7 +2114,7 @@ void free_fight( CHAR_DATA *ch )
    {
      affect_strip(ch, gsn_berserk);
      set_char_color(AT_WEAROFF, ch);
-     send_to_char(skill_table[gsn_berserk]->msg_off, ch);
+     send_to_char(resolve_game_context(ch->game)->skill_table[gsn_berserk]->msg_off, ch);
      send_to_char("\n", ch);
    }
    return;
@@ -2148,7 +2134,7 @@ void stop_fighting( CHAR_DATA *ch, bool fBoth )
     if ( !fBoth )   /* major short cut here by Thoric */
       return;
 
-    for ( fch = first_char; fch; fch = fch->next )
+    for ( fch = resolve_game_context(ch->game)->first_char; fch; fch = fch->next )
     {
 	if ( who_fighting( fch ) == ch )
 	{
@@ -2156,14 +2142,6 @@ void stop_fighting( CHAR_DATA *ch, bool fBoth )
 	    update_pos( fch );
 	}
     }
-    return;
-}
-
-
-
-void death_cry( CHAR_DATA *ch )
-{
-
     return;
 }
 
@@ -2229,7 +2207,7 @@ static void raw_kill( CHAR_DATA *ch, CHAR_DATA *victim, bool recycle_gold )
         return;
       }
       CHAR_DATA *orig = NULL;
-      for ( CHAR_DATA *wch = first_char; wch; wch = wch->next )
+      for ( CHAR_DATA *wch = resolve_game_context(victim->game)->first_char; wch; wch = wch->next )
       {
         if ( wch->switched == victim )
         {
@@ -2297,7 +2275,8 @@ else
 
     if ( IS_NPC(victim) )
     {
-    	if ( ch && !char_died(ch) && victim->pIndexData && victim->pIndexData->vnum == ch->questmob )
+    	if ( ch && !char_died(ch) && !IS_NPC(ch) && ch->questmob > 0
+    	&&   victim->pIndexData && victim->pIndexData->vnum == ch->questmob )
     	{
     	  ch->questmob = -1;
           send_to_char("&RYou have completed your quest! Return to your employer now to gain the reward!\n",ch);
@@ -2317,7 +2296,8 @@ else
 /* swreality chnages begin here */
 
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    GameContext *vctx = resolve_game_context(victim->game);
+    for ( ship = vctx->first_ship; ship; ship = ship->next )
     {
          if ( ship->owner && victim->name && !str_cmp( ship->owner, victim->name ) )
          {
@@ -2394,25 +2374,11 @@ else
        clan->members = UMAX( 0, clan->members - 1 );
     }
 
-  if ( !victim )
-  {
-    DESCRIPTOR_DATA *d;
-    
-    /* Make sure they aren't halfway logged in. */
-    for ( d = first_descriptor; d; d = d->next )
-      if ( (victim = d->character) && !IS_NPC(victim)  )
-        break;
-    if ( d )
-      close_socket( d, TRUE );
-  }
-  else        
-  {
-    quitting_char = victim;
-    save_char_obj( victim );
-    saving_char = NULL;
-    extract_char( victim, TRUE );
-    victim = NULL;
-  }
+  vctx->quitting_char = victim;
+  save_char_obj( victim );
+  vctx->saving_char = NULL;
+  extract_char( victim, TRUE );
+  victim = NULL;
 
   if ( !arg.empty() )
   {
@@ -2453,49 +2419,6 @@ else
   }
   
   return;
-
-
-/* original player kill started here
-    
-    extract_char( victim, FALSE );
-    if ( !victim )
-    {
-      bug( "oops! raw_kill: extract_char destroyed pc char" );
-      return;
-    }
-    while ( victim->first_affect )
-	affect_remove( victim, victim->first_affect );
-    victim->resistant   = 0;
-    victim->susceptible = 0;
-    victim->immune      = 0;
-    victim->carry_weight= 0;
-    victim->armor	= 100;
-    victim->mod_str	= 0;
-    victim->mod_dex	= 0;
-    victim->mod_wis	= 0;
-    victim->mod_int	= 0;
-    victim->mod_con	= 0;
-    victim->mod_cha	= 0;
-    victim->mod_lck   	= 0;
-    victim->damroll	= 0;
-    victim->hitroll	= 0;
-    victim->mental_state = -10;
-    victim->alignment	= URANGE( -1000, victim->alignment, 1000 );
-    victim->saving_spell_staff = 0;
-    victim->position	= POS_RESTING;
-    victim->hit		= UMAX( 1, victim->hit  );
-    victim->mana	= UMAX( 1, victim->mana );
-    victim->move	= UMAX( 1, victim->move );
-    
-    victim->pcdata->condition[COND_FULL]   = 12;
-    victim->pcdata->condition[COND_THIRST] = 12;
-    
-    if ( BV_IS_SET( ch->game->get_sysdata()->save_flags, SV_DEATH ) )
-	save_char_obj( victim );
-    return;
-
-*/
-
 }
 
 
@@ -2735,8 +2658,9 @@ void dam_message( CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt )
     if ( dam == 0 && (!IS_NPC(victim) &&
        (BV_IS_SET(victim->pcdata->flags, PCFLAG_GAG)))) gvflag = TRUE;
 
-    if ( dt >=0 && dt < top_sn )
-	skill = skill_table[dt];
+    GameContext *ctx = resolve_game_context(ch->game);
+    if ( dt >=0 && dt < ctx->top_sn )
+	skill = ctx->skill_table[dt];
 	
     if ( dt == (TYPE_HIT + WEAPON_BLASTER ) )	
     {    
@@ -2907,6 +2831,7 @@ void do_kill( CHAR_DATA *ch, char *argument )
 
 void do_murde( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     send_to_char( "If you want to MURDER, spell it out.\n", ch );
     return;
 }
@@ -3002,6 +2927,7 @@ return TRUE;
 
 void do_flee( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     ROOM_INDEX_DATA *was_in;
     ROOM_INDEX_DATA *now_in;
     int attempt;
@@ -3041,7 +2967,7 @@ void do_flee( CHAR_DATA *ch, char *argument )
 	door = number_door( );
 	if ( ( pexit = get_exit(was_in, door) ) == NULL
 	||   !pexit->to_room
-	|| ( IS_SET(pexit->exit_info, EX_CLOSED)
+	|| ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
 	&&   !IS_AFFECTED( ch, AFF_PASS_DOOR ) )
 	|| ( IS_NPC(ch)
 	&&   BV_IS_SET(pexit->to_room->room_flags, ROOM_NO_MOB) ) )
@@ -3107,7 +3033,7 @@ bool get_cover( CHAR_DATA *ch )
 	door = number_door( );
 	if ( ( pexit = get_exit(was_in, door) ) == NULL
 	||   !pexit->to_room
-	|| ( IS_SET(pexit->exit_info, EX_CLOSED)
+	|| ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
 	&&   !IS_AFFECTED( ch, AFF_PASS_DOOR ) )
 	|| ( IS_NPC(ch)
 	&&   BV_IS_SET(pexit->to_room->room_flags, ROOM_NO_MOB) ) )
@@ -3148,6 +3074,7 @@ bool get_cover( CHAR_DATA *ch )
 
 void do_sla( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     send_to_char( "If you want to SLAY, spell it out.\n", ch );
     return;
 }

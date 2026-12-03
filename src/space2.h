@@ -37,6 +37,20 @@
 
 SHIP_DATA *get_ship_in_space( GameContext *game, const std::string& name );
 SPACE_DATA *space_jump_destination( SHIP_DATA *ship, SPACE_DATA *preferred = nullptr );
+bool randomize_spaceobject_cargo( SPACE_DATA *spaceobject );
+
+inline int space_get_cargo_count( const SHIP_DATA *ship )
+{
+    if ( !ship )
+        return 0;
+    long long total = 0;
+    for ( MODULE_DATA *module = ship->first_module; module; module = module->next )
+    {
+        if ( module->type == MOD_CARGO )
+            total += (long long)UMAX( 0, module->size );
+    }
+    return ( total > INT_MAX ) ? INT_MAX : (int)total;
+}
 
 static constexpr double space_max_coordinate = 14000000.0;
 
@@ -719,6 +733,7 @@ inline int space_chance_by_shipclass( CHAR_DATA *ch, SHIP_DATA *ship )
 
 inline int space_chance_combat( CHAR_DATA *ch, SHIP_DATA *ship = nullptr)
 {
+    (void)ship;
     int chance;
     if ( !ch || ( !IS_NPC( ch ) && !ch->pcdata ) )
         return 0;
@@ -730,6 +745,7 @@ inline int space_chance_combat( CHAR_DATA *ch, SHIP_DATA *ship = nullptr)
 
 inline int space_chance_by_shipsystems( CHAR_DATA *ch, SHIP_DATA *ship )
 {
+    (void)ship;
     int chance;
     if ( !ch || ( !IS_NPC( ch ) && !ch->pcdata ) )
         return 0;
@@ -749,16 +765,6 @@ inline void space_learn_from_success( CHAR_DATA *ch, SHIP_DATA *ship )
         learn_from_success( ch , gsn_capitalships );
 }
 
-inline void space_learn_from_failure( CHAR_DATA *ch, SHIP_DATA *ship )
-{
-    if ( ship->shipclass <= FIGHTER_SHIP )
-        learn_from_failure( ch , gsn_starfighters );
-    else if ( ship->shipclass == MIDSIZE_SHIP )
-        learn_from_failure( ch , gsn_midships );
-    else if ( ship->shipclass == CAPITAL_SHIP )
-        learn_from_failure( ch , gsn_capitalships );
-}
-
 inline void space_learn_combat_from_success( CHAR_DATA *ch )
 {
     learn_from_success( ch , gsn_spacecombat );
@@ -766,18 +772,12 @@ inline void space_learn_combat_from_success( CHAR_DATA *ch )
     learn_from_success( ch , gsn_spacecombat3 );
 }
 
-inline void space_learn_combat_from_failure( CHAR_DATA *ch )
-{
-    learn_from_failure( ch , gsn_spacecombat );
-    learn_from_failure( ch , gsn_spacecombat2 );
-    learn_from_failure( ch , gsn_spacecombat3 );
-}
-
 inline void space_show_landing_choices( CHAR_DATA *ch, SHIP_DATA *ship )
 {
     SPACE_DATA *spaceobj;
+    GameContext *game = resolve_game_context(ch ? ch->game : (ship ? ship->game : nullptr));
     ch_printf(ch, "%s", "Choices:\n" );
-    for( spaceobj = first_spaceobject; spaceobj; spaceobj = spaceobj->next )
+    for( spaceobj = game->first_spaceobject; spaceobj; spaceobj = spaceobj->next )
     {
         if( space_in_range( ship, spaceobj ) )
         {
@@ -886,7 +886,7 @@ static inline void ship_show( CHAR_DATA *ch, SHIP_DATA *ship, bool fromafar = fa
         ship->mod ? ship->mod->maxenergy : 0);
     ch_printf( ch, "Maximum Speed: %d   Hyperspeed: %d  Value: %ld\n",
         ship->mod ? ship->mod->realspeed : 0, ship->mod ? ship->mod->hyperspeed : 0, get_ship_value( ship ));
-    ch_printf( ch, "Maximum Cargo: %d\n", ship->maxcargo );
+    ch_printf( ch, "Current Cargo: %d   Maximum Cargo: %d\n", space_get_cargo_count( ship ), ship->maxcargo );
 
 }
 

@@ -45,10 +45,6 @@ bool	check_social	args( ( CHAR_DATA *ch, const std::string& command,
  */
 bool				fLogAll		= FALSE;
 
-
-CMDTYPE	   *command_hash[COMMAND_HASH_BUCKETS];	/* hash table for cmd_table */
-SOCIALTYPE *social_index[27];   /* hash table for socials   */
-
 /*
  * Character not in position for command?
  */
@@ -99,8 +95,6 @@ extern char lastplayercmd[MAX_INPUT_LENGTH*2];
  * The main entry point for executing commands.
  * Can be recursively called from 'at', 'order', 'force'.
  */
-
-char multicommand[MAX_INPUT_LENGTH]; 
 
 std::string parse_target( CHAR_DATA *ch, const std::string &oldstring )
 {
@@ -266,15 +260,14 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
         }
         else
         {
-            int x;
-
             /*
             * yes... we lose out on the hashing speediness here...
             * but the only REPEATCMDS are wizcommands (currently)
             */
-            for ( x = 0; x < 126; x++ )
+            GameContext *game = resolve_game_context( ch ? ch->game : nullptr );
+            for ( size_t x = 0; x < COMMAND_HASH_BUCKETS; x++ )
             {
-                for ( cmd = command_hash[x]; cmd; cmd = cmd->next )
+                for ( cmd = game->command_hash[x]; cmd; cmd = cmd->next )
                 if ( cmd->do_fun == fun )
                     {
                         found = TRUE;
@@ -366,7 +359,8 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
         */
         if ( !command.empty() )
         {
-            for ( cmd = command_hash[command_hash_bucket(command.front())]; cmd; cmd = cmd->next )
+            GameContext *game = resolve_game_context( ch ? ch->game : nullptr );
+            for ( cmd = game->command_hash[command_hash_bucket(command.front())]; cmd; cmd = cmd->next )
                 if ( !str_prefix( command.c_str(), cmd->name )
                 &&   command_is_authorized_for_char(ch, cmd) )
                 {
@@ -458,7 +452,10 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
 
     if ( ch->substate == SUB_CRAFT_MENU )
     {
-        if (craft_interpret( ch, argument ))
+        const std::string craft_line = command.empty()
+            ? arg
+            : ( arg.empty() ? command : ( command + " " + arg ) );
+        if ( craft_interpret( ch, craft_line ) )
             return;
     }
 
@@ -472,6 +469,10 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
      */
     if ( !found && !command.empty() )
     {
+        if ( ch->desc && ch->desc->olc
+        &&   olc_try_inline_interpret( ch, command, arg, OlcInterpretStage::LATE ) )
+            return;
+
         const bool skill_found = check_skill( ch, command, arg );
         if ( !skill_found && check_alias( ch, command, arg ) )
             return;
@@ -481,13 +482,13 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
             foundother = false;
             /* check for an auto-matic exit command */
             if ( ch->in_room && (pexit = find_door( ch, command, TRUE )) != NULL
-            &&   IS_SET( pexit->exit_info, EX_xAUTO ))
+            &&   BV_IS_SET( pexit->exit_info, EXFLAG_xAUTO ))
             {
-                if ( IS_SET(pexit->exit_info, EX_CLOSED)
+                if ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
                 && (!IS_AFFECTED(ch, AFF_PASS_DOOR)
-                ||   IS_SET(pexit->exit_info, EX_NOPASSDOOR)) )
+                ||   BV_IS_SET(pexit->exit_info, EXFLAG_NOPASSDOOR)) )
                 {
-                    if ( !IS_SET( pexit->exit_info, EX_SECRET ) )
+                    if ( !BV_IS_SET( pexit->exit_info, EXFLAG_SECRET ) )
                         act( AT_PLAIN, "The $d is closed.", ch, NULL, pexit->keyword, TO_CHAR );
                     else
                         send_to_char( "You cannot do that here.\n", ch );
@@ -499,7 +500,7 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
         }
     }
 
-    if (olc_try_inline_interpret(ch, command, arg, OlcInterpretStage::LATE)) // Needs to be after the above as room inline editing allows for movement - DV 4-5-26
+    if ( found && olc_try_inline_interpret(ch, command, arg, OlcInterpretStage::LATE) ) // Needs to be after the above as room inline editing allows for movement - DV 4-5-26
         return;
 
     if (!found )  // Need to move this return below the olc edit checking, otherwise if an olc 
@@ -547,8 +548,6 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
 		ch->in_room ? ch->in_room->vnum : 0,
 		(int) (time_used.tv_sec),(int) (time_used.tv_usec) );
     }
-
-    tail_chain( ch->game );
 }
 
 void interpret( CHAR_DATA *ch, char *argument )
@@ -566,7 +565,7 @@ CMDTYPE *find_command( const std::string& command )
 
     hash = command_hash_bucket(command.front());
 
-    for ( cmd = command_hash[hash]; cmd; cmd = cmd->next )
+    for ( cmd = GameContext::current()->command_hash[hash]; cmd; cmd = cmd->next )
 	if ( !str_prefix( command, cmd->name ) )
 	    return cmd;
 
@@ -588,7 +587,7 @@ SOCIALTYPE *find_social( const std::string& command )
     else
         hash = ( c - 'a' ) + 1;
 
-    for( social = social_index[hash]; social; social = social->next )
+    for( social = GameContext::current()->social_index[hash]; social; social = social->next )
         if( !str_prefix( command, social->name ) )
             return social;
 
@@ -751,27 +750,6 @@ bool is_number(const std::string& arg)
 /*
  * Given a string like 14.foo, return 14 and 'foo'
  */
-int number_argument_old( char *argument, char *arg )
-{
-    char *pdot;
-    int number;
-
-    for ( pdot = argument; *pdot != '\0'; pdot++ )
-    {
-	if ( *pdot == '.' )
-	{
-	    *pdot = '\0';
-	    number = atoi( argument );
-	    *pdot = '.';
-	    snprintf( arg, MAX_INPUT_LENGTH, "%s", pdot+1 );
-	    return number;
-	}
-    }
-
-    snprintf( arg, MAX_INPUT_LENGTH, "%s", argument );
-    return 1;
-}
-
 int number_argument(const std::string& argument, std::string& arg)
 {
     std::string::size_type dot = argument.find('.');

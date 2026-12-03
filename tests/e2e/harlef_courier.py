@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import argparse
 import re
+import shutil
 from pathlib import Path
 
-from .telnet_client import DEFAULT_PROMPT_RE, TelnetClient
+from .telnet_client import TelnetClient
 from .wsl_env import SwripProcess, seed_des_legacy_fixture, seed_immortal_fixture, stage_workspace
 
 
@@ -16,11 +17,50 @@ PASSWORD = "CourierPass1"
 PACKAGE_NAME = "package to captain harlef"
 ACCEPT = "say accept harlef delivery"
 HAND_IN = "give package to harlef"
+CORUSCANT_ARRIVAL_ROOM = 301
 REPRESENTATIVE_ROOM = 10248
 HARLEF_ROOM = 699
+# Connected mortal routes (no goto/transfer shortcuts; STUB-218):
+# 301 (Manarai Spaceport) -> 10248 (Representative); note 301->304 has distance=2.
+PATH_301_TO_REP: tuple[str, ...] = ("e", "e", "s", "s", "s", "w", "w", "w", "n")
+# 10248 -> 301 -> u (#32015 Coruscant Shipyard) -> ne (#600 Darkhand) -> turbolift (#613) -> 699
+PATH_REP_TO_HARLEF: tuple[str, ...] = (
+    "s", "e", "e", "e", "n", "n", "n", "w", "w",
+    "u", "ne", "u", "s", "s", "s", "s", "say bridge", "n",
+)
+PATH_HARLEF_TO_REP: tuple[str, ...] = (
+    "s", "s", "say hanger", "n", "n", "n", "d", "sw", "d",
+    "e", "e", "s", "s", "s", "w", "w", "w", "n",
+)
 # A human combat specialist with 12 in each permanent stat has a leadership cap of 86.
 LEADERSHIP_CAP_XP = 86 * 86 * 500 - 1
 CREDIT_LIMIT = 2_147_483_647
+
+
+def walk(player: TelnetClient, steps: tuple[str, ...], expected_marker: str) -> None:
+    """Walk a connected mortal route step-by-step and verify destination."""
+    for step in steps:
+        out = player.cmd(step, require_prompt=True)
+        low = out.lower()
+        assert "alas, you cannot go that way" not in low and "is closed" not in low, (
+            step,
+            out,
+        )
+    looked = player.cmd("look", require_prompt=True)
+    assert expected_marker.lower() in looked.lower(), (expected_marker, looked)
+
+
+def seed_coruscant_courier(work_dir: Path, name: str) -> Path:
+    pfile = seed_des_legacy_fixture(work_dir, name, PASSWORD)
+    text = pfile.read_text(encoding="utf-8")
+    updated = re.sub(
+        r"(?m)^Room\s+\d+$",
+        f"Room         {CORUSCANT_ARRIVAL_ROOM}",
+        text,
+        count=1,
+    )
+    pfile.write_text(updated, encoding="utf-8")
+    return pfile
 
 
 def check_pfile(path: Path, *, credits: int, xp: int, has_package: bool) -> None:
@@ -39,17 +79,10 @@ def check_inventory(player: TelnetClient, *, has_package: bool) -> None:
     assert not re.search(r"package to captain harlef\s+\(\d+\)", inventory), inventory
 
 
-def transfer(guide: TelnetClient, player: TelnetClient, name: str, room: int) -> None:
-    guide.cmd(f"transfer {name} {room}", require_prompt=True)
-    arrival = player.read_until(DEFAULT_PROMPT_RE, timeout=5)
-    assert "has transferred you." in arrival, arrival
-
-
 def verify_issuance(server: SwripProcess, pfile: Path) -> None:
-    with TelnetClient("127.0.0.1", server.port) as player, TelnetClient("127.0.0.1", server.port) as guide:
+    with TelnetClient("127.0.0.1", server.port) as player:
         player.login(PLAYER, PASSWORD)
-        guide.login("Immtest", "E2eImmPass1")
-        transfer(guide, player, PLAYER, REPRESENTATIVE_ROOM)
+        walk(player, PATH_301_TO_REP, "service")
         check_inventory(player, has_package=False)
 
         player.cmd("say where do I accept harlef delivery", require_prompt=True)
@@ -69,11 +102,10 @@ def verify_issuance(server: SwripProcess, pfile: Path) -> None:
 
 
 def verify_delivery(server: SwripProcess, pfile: Path) -> None:
-    with TelnetClient("127.0.0.1", server.port) as player, TelnetClient("127.0.0.1", server.port) as guide:
+    with TelnetClient("127.0.0.1", server.port) as player:
         player.login(PLAYER, PASSWORD)
-        guide.login("Immtest", "E2eImmPass1")
         check_inventory(player, has_package=True)
-        transfer(guide, player, PLAYER, HARLEF_ROOM)
+        walk(player, PATH_REP_TO_HARLEF, "captain harlef")
         wrong = player.cmd("give list to harlef", require_prompt=True)
         assert "only accept the package" in wrong, wrong
         inventory = player.cmd("inventory", require_prompt=True).lower()
@@ -90,10 +122,10 @@ def verify_delivery(server: SwripProcess, pfile: Path) -> None:
         player.cmd("save", require_prompt=True)
         check_pfile(pfile, credits=10000, xp=100000, has_package=False)
 
-        transfer(guide, player, PLAYER, REPRESENTATIVE_ROOM)
+        walk(player, PATH_HARLEF_TO_REP, "service")
         reissued = player.cmd(ACCEPT, require_prompt=True)
         assert "hands you a package" in reissued, reissued
-        transfer(guide, player, PLAYER, HARLEF_ROOM)
+        walk(player, PATH_REP_TO_HARLEF, "captain harlef")
         paid_again = player.cmd(HAND_IN, require_prompt=True)
         assert "pays you 5000 credits" in paid_again, paid_again
         check_inventory(player, has_package=False)
@@ -102,12 +134,11 @@ def verify_delivery(server: SwripProcess, pfile: Path) -> None:
 
 
 def verify_reward_limits(server: SwripProcess, pfile: Path) -> None:
-    with TelnetClient("127.0.0.1", server.port) as player, TelnetClient("127.0.0.1", server.port) as guide:
+    with TelnetClient("127.0.0.1", server.port) as player:
         player.login(CAPPED_PLAYER, PASSWORD)
-        guide.login("Immtest", "E2eImmPass1")
-        transfer(guide, player, CAPPED_PLAYER, REPRESENTATIVE_ROOM)
+        walk(player, PATH_301_TO_REP, "service")
         player.cmd(ACCEPT, require_prompt=True)
-        transfer(guide, player, CAPPED_PLAYER, HARLEF_ROOM)
+        walk(player, PATH_REP_TO_HARLEF, "captain harlef")
         paid = player.cmd(HAND_IN, require_prompt=True)
         assert "pays you 5000 credits" in paid, paid
         assert "50000 leadership experience" in paid, paid
@@ -115,9 +146,9 @@ def verify_reward_limits(server: SwripProcess, pfile: Path) -> None:
         player.cmd("save", require_prompt=True)
         check_pfile(pfile, credits=CREDIT_LIMIT - 2000, xp=LEADERSHIP_CAP_XP, has_package=False)
 
-        transfer(guide, player, CAPPED_PLAYER, REPRESENTATIVE_ROOM)
+        walk(player, PATH_HARLEF_TO_REP, "service")
         player.cmd(ACCEPT, require_prompt=True)
-        transfer(guide, player, CAPPED_PLAYER, HARLEF_ROOM)
+        walk(player, PATH_REP_TO_HARLEF, "captain harlef")
         rejected = player.cmd(HAND_IN, require_prompt=True)
         assert "Keep the package for now" in rejected, rejected
         check_inventory(player, has_package=True)
@@ -132,7 +163,7 @@ def verify_death_reissue(server: SwripProcess, pfile: Path) -> None:
         guide.cmd(f"goto {REPRESENTATIVE_ROOM}", require_prompt=True)
         with TelnetClient("127.0.0.1", server.port) as player:
             player.login(PLAYER, PASSWORD)
-            transfer(guide, player, PLAYER, REPRESENTATIVE_ROOM)
+            walk(player, PATH_301_TO_REP, "service")
             player.cmd("say yes", require_prompt=True)
             player.cmd(ACCEPT, require_prompt=True)
             check_inventory(player, has_package=True)
@@ -146,7 +177,7 @@ def verify_death_reissue(server: SwripProcess, pfile: Path) -> None:
         with TelnetClient("127.0.0.1", server.port) as player:
             player.login(PLAYER, PASSWORD)
             check_inventory(player, has_package=False)
-            transfer(guide, player, PLAYER, REPRESENTATIVE_ROOM)
+            walk(player, PATH_301_TO_REP, "service")
             reissued = player.cmd(ACCEPT, require_prompt=True)
             assert "hands you a package" in reissued, reissued
             check_inventory(player, has_package=True)
@@ -159,15 +190,17 @@ def main() -> None:
     parser.add_argument("binary", type=Path, help="Built Linux swrip executable")
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--death-only", action="store_true", help="Check corpse handling and reissuance")
+    parser.add_argument("--keep-workspaces", action="store_true", help="Keep staged /var/tmp workspace")
     args = parser.parse_args()
     work_dir = stage_workspace("harlef-courier", args.source.resolve())
-    print(f"Courier fixture staged at {work_dir}", flush=True)
+    if args.keep_workspaces:
+        print(f"Courier fixture staged at {work_dir}", flush=True)
     seed_immortal_fixture(work_dir)
-    pfile = seed_des_legacy_fixture(work_dir, PLAYER, PASSWORD)
+    pfile = seed_coruscant_courier(work_dir, PLAYER)
     if args.death_only:
         checks = (verify_death_reissue,)
     else:
-        capped_pfile = seed_des_legacy_fixture(work_dir, CAPPED_PLAYER, PASSWORD)
+        capped_pfile = seed_coruscant_courier(work_dir, CAPPED_PLAYER)
         capped_fixture = capped_pfile.read_text(encoding="utf-8")
         capped_fixture = capped_fixture.replace("Gold         5000", f"Gold         {CREDIT_LIMIT - 7000}")
         capped_fixture = capped_fixture.replace("Played       100", f"Ability      6 86 {LEADERSHIP_CAP_XP - 50000}\nPlayed       100")
@@ -186,6 +219,8 @@ def main() -> None:
         finally:
             if server.is_running():
                 server.terminate()
+    if not args.keep_workspaces and work_dir.exists():
+        shutil.rmtree(work_dir, ignore_errors=True)
     print("Harlef courier checks passed.")
 
 

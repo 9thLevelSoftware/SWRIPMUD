@@ -1,0 +1,25 @@
+#SPACE
+Name         Rebel Shipyard~
+Filename     rebel-shipyard.space~
+Type         3
+Locationa    Rebel Alliance Shipyard~
+Locationb    ~
+Locationc    ~
+Doca         1900
+Docb         0
+Docc         0
+Seca         0
+Secb         0
+Secc         0
+Gravity      10
+Xpos         -4500
+Ypos         3200
+Zpos         1200
+HX           0
+HY           0
+HZ           0
+SP           0
+Trainer      0
+End
+
+#END

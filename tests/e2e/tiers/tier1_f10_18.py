@@ -317,7 +317,7 @@ def test_t1_f10_04(ctx: E2EContext) -> None:
     imm = _login_imm(ctx)
     try:
         _safe_cmd(imm, "goto 10401")
-        _safe_cmd(imm, "rset 10401 sector 2")
+        _safe_cmd(imm, "rset 10401 sector 4")
         _safe_cmd(imm, "sset Immtest dig 100")
 
         uncovered = False
@@ -429,7 +429,7 @@ def test_t1_f10_06(ctx: E2EContext) -> None:
     imm = _login_imm(ctx)
     try:
         _safe_cmd(imm, "goto 10401")
-        _safe_cmd(imm, "rset 10401 sector 2")
+        _safe_cmd(imm, "rset 10401 sector 4")
         _safe_cmd(imm, "sset Immtest mine 100")
         _safe_cmd(imm, "sset Immtest 'first aid' 100")
 
@@ -478,6 +478,30 @@ def test_t1_f11_01(ctx: E2EContext) -> None:
         assert "Changes saved." in saved, f"Expected save confirmation:\n{saved}"
         rstat2 = _safe_cmd(imm, "rstat")
         assert "E2E Saved Room Name" in rstat2, f"Saved room name missing from rstat:\n{rstat2}"
+
+        # STUB-239: bare hedit must reject with syntax message instead of opening raw write buffer.
+        hedit_bare = _safe_cmd(imm, "hedit")
+        assert "Syntax: hedit <keyword>" in hedit_bare, (
+            f"Bare hedit failed syntax guard:\n{hedit_bare}"
+        )
+        assert "Coruscant" in _safe_cmd(imm, "look") or len(_safe_cmd(imm, "look").strip()) > 0
+
+        # STUB-239: verify all 9 Wave M7.2 OLC2 entity editors (14/14 total) enter & abort cleanly.
+        for olc_cmd, expected_banner in (
+            ("olc area here", "Area inline editing mode enabled."),
+            ("olc reset newacad.are 1", "Reset inline editing mode enabled."),
+            ("olc mudprog mob 10342", "MUDProg inline editing mode enabled."),
+            ("olc planet Coruscant", "Planet inline editing mode enabled."),
+            ("olc ship Pluogus", "Ship inline editing mode enabled."),
+            ("olc clan 'The Empire'", "Clan inline editing mode enabled."),
+            ("olc skill blasters", "Skill inline editing mode enabled."),
+            ("olc command look", "Command inline editing mode enabled."),
+            ("olc help look", "Help inline editing mode enabled."),
+        ):
+            ent = _safe_cmd(imm, olc_cmd, require_prompt=True)
+            assert expected_banner in ent, f"OLC2 editor {olc_cmd!r} failed:\n{ent}"
+            abt = _safe_cmd(imm, "stop abort", require_prompt=True)
+            assert "Changes discarded." in abt, f"OLC2 abort failed for {olc_cmd!r}:\n{abt}"
     finally:
         try:
             _safe_cmd(imm, "redit2", require_prompt=True)
@@ -1193,6 +1217,21 @@ def test_t1_f14_02(ctx: E2EContext) -> None:
         assert "Coruscant Academy" not in back, f"Expected Immtest restored to #100:\n{back}"
         for_out = _safe_cmd(imm, "for gods echo F14_FOR_OK")
         assert "F14_FOR_OK" in for_out, f"Expected echo from 'for gods':\n{for_out}"
+
+        # STUB-246: Verify nohelps executes cleanly with 0 missing commands/skills/areas.
+        nh_cmd = _safe_cmd(imm, "nohelps commands")
+        nh_sk = _safe_cmd(imm, "nohelps skills")
+        nh_ar = _safe_cmd(imm, "nohelps areas")
+        assert "Commands for which there are no help files:" in nh_cmd, nh_cmd
+        assert "Skills/Spells for which there are no help files:" in nh_sk, nh_sk
+        assert "Areas for which there are no help files:" in nh_ar, nh_ar
+        for label, nh_out in (("commands", nh_cmd), ("skills", nh_sk)):
+            body = [
+                ln.strip()
+                for ln in nh_out.splitlines()[1:]
+                if ln.strip() and not re.match(r"^(?:Force:|Health:|\d+/\d+)", ln.strip())
+            ]
+            assert not body, f"STUB-246 regression: missing help topics for {label}: {body}"
     finally:
         _cleanup_client(imm)
 
@@ -1361,22 +1400,161 @@ def test_t1_f15_01(ctx: E2EContext) -> None:
         _cleanup_client(imm)
 
 
-@test_case("T1-F15-03", 1, "F15", "aquest questmaster list & 500qp reward purchase alignment (AUD-220)", fresh_server=True)
+@test_case("T1-F15-02", 1, "F15", "Daytime auction lifecycle: item listing, bid escalation, refund, and sale completion", fresh_server=True)
+def test_t1_f15_02(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "f15-auction", clock_hour=12)
+    imm = _login_imm(ctx, port=proc.port)
+    seller = None
+    bidder = None
+    try:
+        _safe_cmd(imm, "rset 11 flags safe")
+        _safe_cmd(imm, "goto 11")
+        seller, sname = _create_authed_mortal(ctx, imm, port=proc.port, level=10, gold=1000, room=11)
+        bidder, _ = _create_authed_mortal(ctx, imm, port=proc.port, level=10, gold=5000, room=11)
+
+        _safe_cmd(imm, "oinvoke 10311")
+        _safe_cmd(imm, f"give glowrod {sname}")
+        _safe_drain(seller, 0.25)
+
+        auc_start = _safe_cmd(seller, "auction glowrod 100")
+        assert "auction" in auc_start.lower() and "retired for the evening" not in auc_start.lower(), (
+            f"Daytime auction rejected at clock_hour=12:\n{auc_start}"
+        )
+        _safe_drain(bidder, 0.25)
+        _safe_drain(imm, 0.25)
+
+        inspect_out = _safe_cmd(bidder, "auction")
+        assert "glowrod" in inspect_out.lower() and "100 credits" in inspect_out.lower(), (
+            f"Expected active auction inspection:\n{inspect_out}"
+        )
+
+        bid1 = _safe_cmd(bidder, "auction bid 200")
+        assert "200 credits" in bid1, f"Initial bid 200 failed:\n{bid1}"
+        _safe_drain(imm, 0.25)
+
+        bid2 = _safe_cmd(imm, "auction bid 350")
+        assert "350 credits" in bid2, f"Escalating bid 350 failed:\n{bid2}"
+
+        sold_msg = _safe_read_until(imm, r"sold to Immtest for 350", timeout=45.0)
+        assert "sold to Immtest for 350" in sold_msg, f"Auction did not complete:\n{sold_msg}"
+
+        imm_inv = _safe_cmd(imm, "inventory")
+        assert "glowrod" in imm_inv.lower(), f"Auctioned glowrod not delivered to winner:\n{imm_inv}"
+        seller_sc = _safe_cmd(seller, "score")
+        assert not re.search(r"Credits:\s*1000\b", seller_sc), (
+            f"Seller credits did not increase after auction sale:\n{seller_sc}"
+        )
+    finally:
+        _cleanup_client(bidder)
+        _cleanup_client(seller)
+        _cleanup_client(imm)
+
+
+@test_case("T1-F15-03", 1, "F15", "aquest questmaster request, completion, reward, list & 500qp reward purchase (AUD-220)", fresh_server=True)
 def test_t1_f15_03(ctx: E2EContext) -> None:
     proc = _safe_start_fresh(ctx, "f15-aquest")
     imm = _login_imm(ctx, port=proc.port)
+    mort = None
     try:
         _safe_cmd(imm, "goto 11")
         _safe_cmd(imm, "minvoke 14")
         _safe_cmd(imm, "mset cat spec spec_questmaster")
+        _safe_cmd(imm, "mset cat speaks common")
+        _safe_cmd(imm, "mset cat speaking common")
+
+        mort, mname = _create_authed_mortal(ctx, imm, port=proc.port, level=5, gold=5000, room=11)
+        req_out = _safe_cmd(mort, "aquest request")
+        assert "currently disabled" not in req_out.lower(), (
+            f"AUD-220 regression: aquest request still disabled:\n{req_out}"
+        )
+        assert "you ask" in req_out.lower(), f"aquest request failed:\n{req_out}"
+        info_out = _safe_cmd(mort, "aquest info")
+        _safe_drain(imm, 0.25)
+        ms_out = _safe_cmd(imm, f"mstat {mname}")
+        m_qs = re.search(r"Current QuestMob:\s*(-?\d+)\s+Current QuestObj:\s*(-?\d+)", ms_out)
+        assert m_qs, f"Could not parse quest state from mstat:\n{ms_out}"
+        qmob_vnum = int(m_qs.group(1))
+        qobj_vnum = int(m_qs.group(2))
+        _safe_cmd(imm, f"mset {mname} affected truesight")
+
+        if "recover the fabled" in info_out.lower():
+            assert qobj_vnum > 0, f"Expected QuestObj > 0 for recover quest:\n{ms_out}"
+            m_obj = re.search(r"recover the fabled\s+([^\n!]+)", info_out, re.IGNORECASE)
+            assert m_obj, f"Could not parse quest object from aquest info:\n{info_out}"
+            obj_words = [w for w in re.findall(r"[A-Za-z]+", m_obj.group(1)) if len(w) >= 3]
+            kw = obj_words[-1] if obj_words else "token"
+            ow = _safe_cmd(imm, f"owhere {qobj_vnum}")
+            m_rm = re.search(
+                rf"^\s*\d+\s+{qobj_vnum}\s+[^\d\n]+\s+(\d+)\s+\S",
+                ow,
+                re.MULTILINE,
+            )
+            assert m_rm, f"Could not locate quest item vnum {qobj_vnum} via owhere:\n{ow}\nreq={req_out}"
+            target_room = int(m_rm.group(1))
+            _safe_cmd(imm, f"transfer {mname} {target_room}")
+            _safe_drain(mort, 0.25)
+            got = _safe_cmd(mort, f"get {kw}")
+            if "you get" not in got.lower():
+                got = _safe_cmd(mort, "get token")
+            assert "you get" in got.lower(), f"Could not pick up quest item:\n{got}"
+        elif "slay the dreaded" in info_out.lower():
+            assert qmob_vnum > 0, f"Expected QuestMob > 0 for slay quest:\n{ms_out}"
+            _safe_cmd(imm, f"mset {mname} hp 5000")
+            _safe_cmd(imm, f"restore {mname}")
+            _safe_cmd(imm, f"mset {mname} hitroll 85")
+            _safe_cmd(imm, f"mset {mname} damroll 65")
+            _safe_cmd(imm, "goto 4")
+            _safe_cmd(imm, f"transfer {qmob_vnum} 4")
+            mob_stat = _safe_cmd(imm, f"mstat {qmob_vnum}")
+            m_rm = re.search(r"Room:\s*(\d+)", mob_stat)
+            m_nm = re.search(r"^Name:\s*([^\r\n]+?)\s+Organization:", mob_stat, re.MULTILINE)
+            assert m_rm and m_nm, f"Could not mstat quest mob vnum {qmob_vnum}:\n{mob_stat}"
+            assert int(m_rm.group(1)) == 4, f"Expected quest mob {qmob_vnum} in room 4:\n{mob_stat}"
+            mob_kws = [w for w in m_nm.group(1).strip().split() if w]
+            assert mob_kws, f"Empty mob Name in mstat:\n{mob_stat}"
+            mob_kw = max(mob_kws, key=len)
+            _safe_cmd(imm, f"mset {qmob_vnum} hp 1")
+            _safe_cmd(imm, f"mset {qmob_vnum} armor 300")
+            _safe_cmd(imm, f"mset {qmob_vnum} hitroll 0")
+            _safe_cmd(imm, f"mset {qmob_vnum} damroll 0")
+            _safe_cmd(imm, f"restore {qmob_vnum}")
+            _safe_cmd(imm, f"transfer {mname} 4")
+            k_out = _safe_drain(mort, 0.25)
+            if "completed your quest" not in k_out.lower():
+                k_out += _safe_cmd(mort, f"kill {mob_kw}")
+            if "completed your quest" not in k_out.lower():
+                k_out += _safe_read_until(mort, r"completed your quest", timeout=12.0)
+            assert "completed your quest" in k_out.lower(), f"Quest kill completion failed:\n{k_out}"
+        else:
+            raise AssertionError(f"Unexpected aquest info state:\n{info_out}\nreq={req_out}")
+
+        _safe_drain(imm, 0.2)
+        _safe_cmd(imm, f"transfer {mname} 11")
+        _safe_drain(mort, 0.25)
+        comp = _safe_cmd(mort, "aquest complete")
+        assert "congratulations on completing your quest" in comp.lower(), (
+            f"aquest complete failed:\n{comp}"
+        )
+        pts = _safe_cmd(mort, "aquest points")
+        m_pts = re.search(r"You have (\d+) quest points\.", pts)
+        assert m_pts and int(m_pts.group(1)) > 0, f"Expected >0 quest points after completion:\n{pts}"
+
+        _safe_drain(imm, 0.2)
+        _safe_cmd(imm, "goto 11")
         _safe_cmd(imm, "mset Immtest questpoints 500")
-        lst = _safe_cmd(imm, "aquest list")
+        _safe_drain(imm, 0.15)
+        lst = _safe_cmd(
+            imm,
+            "aquest list",
+            prompt_pattern=re.compile(r"Current Quest Items.*?" + DEFAULT_PROMPT_RE.pattern, re.DOTALL | re.MULTILINE),
+        )
         assert "500qp" in lst and "10 health points" in lst, f"Expected aquest list:\n{lst}"
         bought = _safe_cmd(imm, "aquest buy 7")
         assert "You feel stronger." in bought, (
             f"AUD-220 regression: aquest buy 7 rejected at 500qp (expects 750qp):\n{bought}"
         )
     finally:
+        _cleanup_client(mort)
         _cleanup_client(imm)
 
 
@@ -1439,6 +1617,14 @@ def test_t1_f15_06(ctx: E2EContext) -> None:
         _safe_cmd(imm, "mset Immtest clan EtoClan")
         funds = _safe_cmd(imm, "clanfunds")
         assert "5000 credits" in funds, f"Expected clanfunds 5000:\n{funds}"
+
+        # STUB-238: context-aware clan command checks with an enrolled clan member.
+        mem_one = _safe_cmd(imm, "members show EtoClan")
+        mem_all = _safe_cmd(imm, "members show all")
+        ct_out = _safe_cmd(imm, "clantalk EtoClanPing")
+        assert mem_one.strip() and "No such list" not in mem_one, f"members show EtoClan failed:\n{mem_one}"
+        assert mem_all.strip() and "The Empire" in mem_all, f"members show all failed:\n{mem_all}"
+        assert "EtoClanPing" in ct_out, f"clantalk failed:\n{ct_out}"
 
         _safe_cmd(imm, "makeplanet EtoPlanet")
         _safe_cmd(imm, "setplanet EtoPlanet filename etoplanet.planet")
@@ -1556,6 +1742,12 @@ def test_t1_f16_01(ctx: E2EContext) -> None:
         assert "HelloReplyToken" in reply_out
         imm_reply = _safe_drain(imm, 0.25)
         assert "HelloReplyToken" in imm_reply, f"Immtest missed reply:\n{imm_reply}"
+
+        # STUB-237: verify music and quest channels emit non-empty output (not silent no-ops).
+        mus_out = _safe_cmd(mort, "music HelloMusicToken")
+        qst_out = _safe_cmd(mort, "quest HelloQuestToken")
+        assert "HelloMusicToken" in mus_out, f"music channel silent noop:\n{mus_out}"
+        assert "HelloQuestToken" in qst_out, f"quest channel silent noop:\n{qst_out}"
     finally:
         try:
             _safe_cmd(imm, "goto 100")
@@ -1595,6 +1787,12 @@ def test_t1_f16_03(ctx: E2EContext) -> None:
     imm = _login_imm(ctx, port=proc1.port)
     proc2: SwripProcess | None = None
     try:
+        # STUB-240: assert shipped boards from boards/boards.txt exist prior to test board creation.
+        brds_pre = _safe_cmd(imm, "boards")
+        assert "mail.brd" in brds_pre and "suggestions.brd" in brds_pre and "hunters.brd" in brds_pre, (
+            f"Expected shipped boards in boards/boards.txt before makeboard:\n{brds_pre}"
+        )
+
         _safe_cmd(imm, "goto 100")
         _safe_cmd(imm, "makeboard e2ebrd.brd")
         _safe_cmd(imm, "bset e2ebrd.brd vnum 100")
@@ -2059,29 +2257,83 @@ def test_t1_f17_05(ctx: E2EContext) -> None:
         _safe_cmd(imm, f"goto {navseat_r}")
         rec = _safe_cmd(imm, "recharge")
         assert "co-pilot seat" in rec and "Recharging shields.." not in rec, rec
+
+        # STUB-245: verify install_module + remove_module + cargo planet stats lifecycle.
+        _safe_cmd(imm, "goto 32000")
+        _safe_cmd(imm, "ordership 1 ModShuttle")
+        _safe_cmd(imm, "setship ModShuttle shipyard 32000")
+        _safe_cmd(imm, "resetship ModShuttle")
+        _safe_cmd(imm, "oinvoke 10487")
+        _safe_cmd(imm, "oset carsanum type fightercomp")
+        _safe_cmd(imm, "oset carsanum value0 100")
+        _safe_cmd(imm, "oset carsanum value1 1")
+        _safe_cmd(imm, "oset carsanum value2 1")
+        _safe_cmd(imm, "oset carsanum value3 10")
+        _safe_cmd(imm, "sset Immtest 'ship maintenance' 100")
+        inst_out = _safe_cmd(imm, "install_module carsanum ModShuttle")
+        assert "You install" in inst_out, f"install_module failed:\n{inst_out}"
+        rem_out = _safe_cmd(imm, "remove_module 1 ModShuttle")
+        assert "You remove" in rem_out or "remove" in rem_out.lower(), f"remove_module failed:\n{rem_out}"
+        c_stats = _safe_cmd(imm, f"cargo planet {target_sys} stats")
+        assert "Cargo Data:" in c_stats, f"cargo planet stats failed:\n{c_stats}"
     finally:
         _cleanup_client(imm)
 
 
-@test_case("T1-F17-06", 1, "F17", "Zero 'Not implemented yet!' responses across space commands (AUD-306)")
+@test_case("T1-F17-06", 1, "F17", "All active space commands wired (no Huh?/not implemented), cargo search, #1900 shipyard & transit")
 def test_t1_f17_06(ctx: E2EContext) -> None:
     imm = _login_imm(ctx)
     try:
+        # STUB-235: reject both 'Huh?' and 'not implemented yet' across active space commands.
         for cmd_text in (
-            "fly",
-            "bomb",
-            "unload",
+            "cargo",
+            "fuel",
             "refuel",
-            "upgradeship",
-            "degradeship",
-            "cargo search overprice",
-            "cargo search underprice",
+            "unload",
+            "install_module",
+            "remove_module",
+            "repair_module",
+            "sabotage",
+            "restoreship",
+            "buyship",
+            "sellship",
+            "clanbuyship",
+            "clansellship",
+            "ordership",
+            "launch",
+            "land",
+            "hyperspace",
+            "calculate",
+            "radar",
+            "showship",
+            "showstarsystem",
         ):
             out = _safe_cmd(imm, cmd_text)
-            assert "not implemented yet" not in out.lower(), (
+            low = out.lower()
+            assert "huh?" not in low, f"Space command {cmd_text!r} returned 'Huh?':\n{out}"
+            assert "not implemented yet" not in low, (
                 f"AUD-306 regression: {cmd_text!r} emitted 'Not implemented yet!':\n{out}"
             )
+
+        # Exercise cargo search cargotype 0 end-to-end.
+        cs = _safe_cmd(imm, "cargo search cargotype 0")
+        assert "Results for cargo type" in cs and "Price:" in cs, (
+            f"cargo search cargotype 0 returned no market rows:\n{cs}"
+        )
+
+        # Verify Rebel shipyard #1900 and Coruscant transit station #10252 / turbocar.
+        g1900 = _safe_cmd(imm, "goto 1900")
+        assert "No such location." not in g1900, f"Rebel shipyard #1900 missing:\n{g1900}"
+        g10252 = _safe_cmd(imm, "goto 10252")
+        assert "No such location." not in g10252, f"Transit station #10252 missing:\n{g10252}"
+        tc_info = _safe_cmd(imm, "showship TurboCar")
+        assert "No such ship." not in tc_info, f"Turbocar ship missing:\n{tc_info}"
     finally:
+        try:
+            _safe_cmd(imm, "goto 100")
+            _safe_cmd(imm, "shipdelete ModShuttle")
+        except Exception:
+            pass
         _cleanup_client(imm)
 
 

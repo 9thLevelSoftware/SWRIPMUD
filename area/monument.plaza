@@ -212,7 +212,7 @@ a plaza guard~
 A plaza guard stands at his post.
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 90 0 -125 18d10+900 9d4+2
 0 0
 8 8 1
@@ -229,7 +229,7 @@ A droid is here scanning your purchaces.
 This droid is a very rudimentry humanoid shape. Its voice synthesyser is
 worn out and makes a slight hissing sound when it speaks.
 ~
-1174405123 0 0 Z
+100663299 0 0 Z
 50 0 -25 0d0+0 0d0+0
 0 0
 8 8 0
@@ -1866,11 +1866,11 @@ carpetting and paintings an holographs of the plaza and the monuments.
 D0
 ~
 ~
-8388647 -1 26056
+8388643 -1 26056
 D1
 ~
 ~
-7 -1 26056
+3 -1 26056
 D2
 ~
 ~
@@ -1878,7 +1878,7 @@ D2
 D3
 ~
 ~
-8388647 -1 26056
+8388643 -1 26056
 S
 #26056
 A Hotel Room~
