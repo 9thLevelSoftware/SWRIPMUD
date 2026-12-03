@@ -74,7 +74,7 @@ static bool olc_desc_in_list(const DESCRIPTOR_DATA *d)
 {
     if (!d)
         return false;
-    for (const DESCRIPTOR_DATA *cur = first_descriptor; cur; cur = cur->next)
+    for (const DESCRIPTOR_DATA *cur = GameContext::current()->first_descriptor; cur; cur = cur->next)
     {
         if (cur == d)
             return true;
@@ -133,8 +133,8 @@ bool olc_mobile_set_speaking(CHAR_DATA* mob, const std::string& value);
 bool olc_mobile_set_ris_field(CHAR_DATA* mob, int CHAR_DATA::*member, const std::string& value);
 std::string olc_mobile_get_ris_field(CHAR_DATA* mob, int CHAR_DATA::*member);
 bool olc_mobile_set_affected_field(CHAR_DATA* mob, const std::string& value);
-bool olc_mobile_set_legacy_bits_field(CHAR_DATA* mob, int CHAR_DATA::*member, const std::string& value, const char* const* table);
-std::string olc_mobile_get_legacy_bits_field(CHAR_DATA* mob, int CHAR_DATA::*member, const char* const* table);
+bool olc_mobile_set_legacy_bits_field(CHAR_DATA* mob, FLAG_SET CHAR_DATA::*member, const std::string& value, const char* const* table);
+std::string olc_mobile_get_legacy_bits_field(CHAR_DATA* mob, FLAG_SET CHAR_DATA::*member, const char* const* table);
 bool olc_mobile_set_spec(CHAR_DATA* mob, const std::string& value);
 bool olc_mobile_set_spec2(CHAR_DATA* mob, const std::string& value);
 bool olc_mobile_set_long_field(CHAR_DATA* mob, const std::string& value);
@@ -755,7 +755,8 @@ const OlcSchema<CraftRecipe>* get_craft_schema()
                     int val = std::stoi(s, &pos);
                     if ( pos != s.size() )
                         return false;
-                    if ( val == -1 || (val >= 0 && val < top_sn && val < MAX_SKILL && skill_table[val] && skill_table[val]->name) )
+                    GameContext *ctx = GameContext::current();
+                    if ( val == -1 || (val >= 0 && val < ctx->top_sn && val < MAX_SKILL && ctx->skill_table[val] && ctx->skill_table[val]->name) )
                     {
                         r->gsn = val;
                         return true;
@@ -769,9 +770,10 @@ const OlcSchema<CraftRecipe>* get_craft_schema()
             },
             [](CraftRecipe* r) -> std::string
             {
-                if ( r->gsn < 0 || r->gsn >= top_sn || r->gsn >= MAX_SKILL || !skill_table[r->gsn] || !skill_table[r->gsn]->name )
+                GameContext *ctx = GameContext::current();
+                if ( r->gsn < 0 || r->gsn >= ctx->top_sn || r->gsn >= MAX_SKILL || !ctx->skill_table[r->gsn] || !ctx->skill_table[r->gsn]->name )
                     return "none";
-                return skill_table[r->gsn]->name;
+                return ctx->skill_table[r->gsn]->name;
             },
             "Required skill name, skill number, or 'none'"
         ),
@@ -1246,7 +1248,7 @@ bool olc_room_remove_extra_desc(ROOM_INDEX_DATA* room, const char* keyword)
         if (ed->keyword && is_name(keyword, ed->keyword))
         {
             std::vector<DESCRIPTOR_DATA*> targets;
-            for (DESCRIPTOR_DATA* d = first_descriptor; d; d = d->next)
+            for (DESCRIPTOR_DATA* d = resolve_game_context(room->game)->first_descriptor; d; d = d->next)
             {
                 if (!d->closing && d->olc && d->olc->editor_context == ed)
                     targets.push_back(d);
@@ -1522,7 +1524,7 @@ bool olc_room_parse_exit_create_options(
     }
 
     out.has_flags = true;
-    out.flags = flags;
+    out.flags = int_to_bitset(flags);
 
     std::string keytok;
     if (!(iss >> keytok))
@@ -1717,7 +1719,7 @@ EXIT_DATA* olc_room_create_exit(ROOM_INDEX_DATA* room, int dir, int vnum)
 	ex->description	= STRALLOC( "" );
 	ex->key		= -1;
 	ex->distance = 1;
-    ex->exit_info = 0;
+    ex->exit_info.reset();
 
 
     if (!to_room)
@@ -1760,7 +1762,7 @@ void olc_room_init_pending_reverse_from_live(
     p.final_vnum = from->vnum;
     p.final_rvnum = ex->vnum;
     p.final_key = -1;
-    p.final_exit_info = 0;
+    p.final_exit_info.reset();
     p.final_keyword.clear();
 
     ROOM_INDEX_DATA* to = (ex->vnum > 0) ? get_room_index(ex->vnum) : nullptr;
@@ -2227,7 +2229,7 @@ bool olc_room_handle_exit_flags(CHAR_DATA* ch, EXIT_DATA* ex, const std::string&
         return false;
     }
 
-    int bits = ex->exit_info;
+    FLAG_SET bits = ex->exit_info;
     std::istringstream fss(flags);
     std::string word;
 
@@ -2257,9 +2259,9 @@ bool olc_room_handle_exit_flags(CHAR_DATA* ch, EXIT_DATA* ex, const std::string&
         }
 
         if (remove)
-            REMOVE_BIT(bits, (1U << bit));
+            BV_REMOVE_BIT(bits, bit);
         else
-            SET_BIT(bits, (1U << bit));
+            BV_SET_BIT(bits, bit);
     }
 
     ex->exit_info = bits;
@@ -2367,7 +2369,7 @@ bool olc_room_handle_bexit_flags(CHAR_DATA* ch, ROOM_INDEX_DATA* room, EXIT_DATA
         return false;
     }
 
-    int bits = p->final_exit_info;
+    FLAG_SET bits = p->final_exit_info;
     std::istringstream fss(flags);
     std::string word;
 
@@ -2397,9 +2399,9 @@ bool olc_room_handle_bexit_flags(CHAR_DATA* ch, ROOM_INDEX_DATA* room, EXIT_DATA
         }
 
         if (remove)
-            REMOVE_BIT(bits, (1U << bit));
+            BV_REMOVE_BIT(bits, bit);
         else
-            SET_BIT(bits, (1U << bit));
+            BV_SET_BIT(bits, bit);
     }
 
     p->type = OlcExitSideEffectType::UPSERT_REVERSE;
@@ -2959,7 +2961,7 @@ void olc_show_room_preview_exits( CHAR_DATA* ch, ROOM_INDEX_DATA* room )
             pexit->to_room = nullptr;
 
         if ( to_room
-        &&  !IS_SET(pexit->exit_info, EX_HIDDEN) )
+        &&  !BV_IS_SET(pexit->exit_info, EXFLAG_HIDDEN) )
             found = true;
 
         const char *dir_lbl = (pexit->vdir >= 0 && pexit->vdir <= DIR_SOMEWHERE)
@@ -2972,17 +2974,17 @@ void olc_show_room_preview_exits( CHAR_DATA* ch, ROOM_INDEX_DATA* room )
                 : (to_room->name ? to_room->name : "(unnamed)"));
 
         buf[0] = '\0';
-        if ( IS_SET(pexit->exit_info, EX_CLOSED) )
+        if ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
         {
             STRAPP( buf, "%-5s - (closed)",
             capitalize( dir_lbl ).c_str() );
         }
-        else if ( IS_SET(pexit->exit_info, EX_WINDOW) )
+        else if ( BV_IS_SET(pexit->exit_info, EXFLAG_WINDOW) )
         {
             STRAPP( buf, "%-5s - (window)",
             capitalize( dir_lbl ).c_str() );
         }
-        else if ( IS_SET(pexit->exit_info, EX_xAUTO) )
+        else if ( BV_IS_SET(pexit->exit_info, EXFLAG_xAUTO) )
         {
             const char *kw = (pexit->keyword && pexit->keyword[0] != '\0') ? pexit->keyword : dir_lbl;
             STRAPP( buf, "%-5s - %s",
@@ -3473,8 +3475,9 @@ OBJ_DATA* olc_object_clone(const OBJ_DATA* src)
     if (!dst)
         return nullptr;
 
-    if (dst->next || dst->prev || dst == first_object || dst == last_object)
-        UNLINK(dst, first_object, last_object, next, prev);
+    GameContext *ctx = resolve_game_context(dst->game);
+    if (dst->next || dst->prev || dst == ctx->first_object || dst == ctx->last_object)
+        UNLINK(dst, ctx->first_object, ctx->last_object, next, prev);
 
     /* OLC clones are detached working snapshots, not live world objects */
     if (dst->pIndexData)
@@ -3706,19 +3709,21 @@ void olc_object_apply_instance_changes(OBJ_DATA* dst, OBJ_DATA* src)
     if (previous_wearer != wearer || !olc_affects_equal(dst->first_affect, src->first_affect))
     {
         // Defer wield checks until the instance and its prototype have both been updated.
+        GameContext *ctx = resolve_game_context(dst->game);
         CHAR_DATA* affected_carrier = dst->carried_by;
-        CHAR_DATA* previous_saving_char = saving_char;
+        CHAR_DATA* previous_saving_char = ctx->saving_char;
         if (affected_carrier)
-            saving_char = affected_carrier;
+            ctx->saving_char = affected_carrier;
         olc_replace_live_affects(dst->first_affect, dst->last_affect, src->first_affect, previous_wearer, wearer);
-        saving_char = previous_saving_char;
+        ctx->saving_char = previous_saving_char;
     }
 }
 
 static void olc_object_replace_prototype_affects(OBJ_INDEX_DATA* dst, AFFECT_DATA* edited)
 {
+    GameContext *ctx = resolve_game_context(dst->game);
     std::map<CHAR_DATA*, int> wearers;
-    for (OBJ_DATA* obj = first_object; obj; obj = obj->next)
+    for (OBJ_DATA* obj = ctx->first_object; obj; obj = obj->next)
         if (obj->pIndexData == dst && obj->carried_by && obj->wear_loc != WEAR_NONE)
             ++wearers[obj->carried_by];
 
@@ -3726,10 +3731,10 @@ static void olc_object_replace_prototype_affects(OBJ_INDEX_DATA* dst, AFFECT_DAT
     AFFECT_DATA* previous = dst->first_affect;
     dst->first_affect = dst->last_affect = nullptr;
 
-    CHAR_DATA* previous_saving_char = saving_char;
+    CHAR_DATA* previous_saving_char = ctx->saving_char;
     for (const auto& [wearer, count] : wearers)
     {
-        saving_char = wearer;
+        ctx->saving_char = wearer;
         const FLAG_SET before = wearer->affected_by;
         for (int i = 0; i < count; ++i)
             olc_modify_live_affects(wearer, previous, false);
@@ -3742,11 +3747,11 @@ static void olc_object_replace_prototype_affects(OBJ_INDEX_DATA* dst, AFFECT_DAT
         dst->last_affect = af;
     for (const auto& [wearer, count] : wearers)
     {
-        saving_char = wearer;
+        ctx->saving_char = wearer;
         for (int i = 0; i < count; ++i)
             olc_modify_live_affects(wearer, replacement, true);
     }
-    saving_char = previous_saving_char;
+    ctx->saving_char = previous_saving_char;
 
     for (const auto& entry : wearers)
         olc_check_wield_after_affects(entry.first);
@@ -3935,7 +3940,7 @@ bool olc_object_remove_extra_desc(OBJ_DATA* obj, const char* keyword)
         if (is_name(keyword, ed->keyword))
         {
             std::vector<DESCRIPTOR_DATA*> targets;
-            for (DESCRIPTOR_DATA* d = first_descriptor; d; d = d->next)
+            for (DESCRIPTOR_DATA* d = resolve_game_context(obj->game)->first_descriptor; d; d = d->next)
             {
                 if (!d->closing && d->olc && d->olc->editor_context == ed)
                     targets.push_back(d);
@@ -5302,14 +5307,14 @@ bool olc_mobile_set_affected_field(CHAR_DATA* mob, const std::string& value)
     return set_flag_field(mob->affected_by, value, aff_flags);
 }
 
-bool olc_mobile_set_legacy_bits_field(CHAR_DATA* mob, int CHAR_DATA::*member,
+bool olc_mobile_set_legacy_bits_field(CHAR_DATA* mob, FLAG_SET CHAR_DATA::*member,
                                           const std::string& value,
                                           const char* const* table)
 {
     if (!mob || !table)
         return false;
 
-    int bits = mob->*member;
+    FLAG_SET bits = mob->*member;
     std::istringstream iss(value);
     std::string token;
     bool changed = false;
@@ -5348,14 +5353,14 @@ bool olc_mobile_set_legacy_bits_field(CHAR_DATA* mob, int CHAR_DATA::*member,
         switch (op)
         {
             case '-':
-                REMOVE_BIT(bits, (1U << flag));
+                BV_REMOVE_BIT(bits, flag);
                 break;
             case '!':
-                TOGGLE_BIT(bits, (1U << flag));
+                BV_TOGGLE_BIT(bits, flag);
                 break;
             case '+':
             default:
-                SET_BIT(bits, (1U << flag));
+                BV_SET_BIT(bits, flag);
                 break;
         }
 
@@ -5371,13 +5376,13 @@ bool olc_mobile_set_legacy_bits_field(CHAR_DATA* mob, int CHAR_DATA::*member,
 
 std::string olc_mobile_get_legacy_bits_field(
     CHAR_DATA* mob,
-    int CHAR_DATA::*member,
+    FLAG_SET CHAR_DATA::*member,
     const char* const* table)
 {
     if (!mob || !table)
         return "";
 
-    return flag_string(mob->*member, table);
+    return flag_string(mob->*member, table, 32);
 }
 
 bool olc_mobile_set_pending_proto_die_field(CHAR_DATA* ch,
@@ -6785,12 +6790,12 @@ void olc_show_mob(CHAR_DATA* ch, CHAR_DATA* mob, bool show_help, int term_width)
     std::string act_flags_str   = get_flag_field(mob->act, act_flags);
     std::string aff_flags_str   = get_flag_field(mob->affected_by, aff_flags);
     std::string vip_flags_str   = get_flag_field(mob->vip_flags, planet_flags);
-    std::string part_flags_str  = flag_string(mob->xflags, part_flags);
+    std::string part_flags_str  = flag_string(mob->xflags, part_flags, PART_MAX);
     std::string res_flags_str   = get_flag_field(mob->resistant, ris_flags);
     std::string imm_flags_str   = get_flag_field(mob->immune, ris_flags);
     std::string sus_flags_str   = get_flag_field(mob->susceptible, ris_flags);
-    std::string att_flags_str   = flag_string(mob->attacks, attack_flags);
-    std::string def_flags_str   = flag_string(mob->defenses, defense_flags);
+    std::string att_flags_str   = flag_string(mob->attacks, attack_flags, ATTACK_MAX);
+    std::string def_flags_str   = flag_string(mob->defenses, defense_flags, DEFENSE_MAX);
 
     auto act_lines = olc_format_line(
         "flags",
@@ -7264,9 +7269,10 @@ void olc_show_craft(CHAR_DATA* ch, CraftRecipe* recipe, bool show_help, int term
         }
     };
 
+    GameContext *ctx = GameContext::current();
     const std::string gsn_name =
-        (recipe->gsn >= 0 && recipe->gsn < top_sn && recipe->gsn < MAX_SKILL && skill_table[recipe->gsn] && skill_table[recipe->gsn]->name)
-            ? skill_table[recipe->gsn]->name
+        (recipe->gsn >= 0 && recipe->gsn < ctx->top_sn && recipe->gsn < MAX_SKILL && ctx->skill_table[recipe->gsn] && ctx->skill_table[recipe->gsn]->name)
+            ? ctx->skill_table[recipe->gsn]->name
             : "none";
 
     ch_printf(ch,
@@ -7401,7 +7407,7 @@ static bool olc_craft_name_conflicts_in_sessions(const std::string& name, const 
             return true;
     }
 
-    for (DESCRIPTOR_DATA* d = first_descriptor; d; d = d->next)
+    for (DESCRIPTOR_DATA* d = GameContext::current()->first_descriptor; d; d = d->next)
     {
         if (!d->olc || d->olc == ignore_sess)
             continue;
@@ -7768,7 +7774,7 @@ static bool craft_validate_recipe( const CraftRecipe *recipe, std::vector<std::s
 
     if ( recipe->gsn < -1 )
         errors.push_back( "Recipe gsn is less than -1." );
-    else if ( recipe->gsn >= 0 && (recipe->gsn >= top_sn || recipe->gsn >= MAX_SKILL || !skill_table[recipe->gsn] || !skill_table[recipe->gsn]->name) )
+    else if ( recipe->gsn >= 0 && (recipe->gsn >= GameContext::current()->top_sn || recipe->gsn >= MAX_SKILL || !GameContext::current()->skill_table[recipe->gsn] || !GameContext::current()->skill_table[recipe->gsn]->name) )
         errors.push_back( "Recipe gsn is out of range or invalid." );
 
     if ( recipe->timer_ticks < 0 )
@@ -10026,7 +10032,7 @@ void olc_invalidate_target(void *target, const char *reason)
         return;
 
     std::vector<DESCRIPTOR_DATA*> targets;
-    for (DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+    for (DESCRIPTOR_DATA *d = GameContext::current()->first_descriptor; d; d = d->next)
     {
         if (!d->closing)
             targets.push_back(d);

@@ -126,7 +126,6 @@ send_to_char( "   e.g. rgrub st 2 - list all rooms sectortype 2.\n", ch );
 
 void do_rgrub (CHAR_DATA *ch, char *argument)
 {
-extern    ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
 std::string arg1; 
 std::string arg2; 
 std::string arg3; 
@@ -156,10 +155,11 @@ if (!str_cmp(arg1, "st"))
    hi = (!arg4.empty()) ? strtoi (arg4) : 32767;
 
    ch_printf (ch, "\nRoom Vnums\n");
+   GameContext *ctx = resolve_game_context(ch->game);
    for (cou = 0; cou < MAX_KEY_HASH; cou++)
    {
-      if ( room_index_hash[cou] )
-         for (pRoom = room_index_hash[cou]; pRoom; pRoom = pRoom->next)
+      if ( ctx->room_index_hash[cou] )
+         for (pRoom = ctx->room_index_hash[cou]; pRoom; pRoom = pRoom->next)
          {
             if (pRoom->vnum >= lo && pRoom->vnum <= hi)
             {
@@ -837,7 +837,7 @@ bool go_read( CHAR_DATA *ch, int dis_num, int op_num, int sor_ind,
   int ind;			       /* indicates the sort field        */
 
 
-  for (po=first_object; po; po=po->next)   /* Loop through all objects   */
+  for (po=resolve_game_context(ch->game)->first_object; po; po=po->next)   /* Loop through all objects   */
   {
       memset(&r, 0, sizeof r);
       if ( !go_read_names( ch, po, &r, np_sw, nm_sw, ng_sw ) )
@@ -998,14 +998,15 @@ static int gr_clan_find_index( const std::string &clan_name )
    if ( clan_name.empty() )
       return 0;
 
+   GameContext *ctx = GameContext::current();
    int idx = 1;
-   for ( CLAN_DATA *c = first_clan; c; c = c->next, ++idx )
+   for ( CLAN_DATA *c = ctx->first_clan; c; c = c->next, ++idx )
    {
       if ( c->name && !str_cmp( c->name, clan_name.c_str() ) )
          return idx;
    }
    idx = 1;
-   for ( CLAN_DATA *c = first_clan; c; c = c->next, ++idx )
+   for ( CLAN_DATA *c = ctx->first_clan; c; c = c->next, ++idx )
    {
       if ( c->name && !str_prefix( clan_name.c_str(), c->name ) )
          return idx;
@@ -1021,7 +1022,7 @@ static void gr_clan_abbrev_by_index( size_t clan_idx, char out[4] )
       return;
    }
    size_t idx = 1;
-   for ( CLAN_DATA *c = first_clan; c; c = c->next, ++idx )
+   for ( CLAN_DATA *c = GameContext::current()->first_clan; c; c = c->next, ++idx )
    {
       if ( idx == clan_idx )
       {
@@ -1634,7 +1635,6 @@ void do_grub (CHAR_DATA *ch, char *argument)
 
 void do_showlayers( CHAR_DATA *ch, char *argument )
 {
-extern    OBJ_INDEX_DATA  *obj_index_hash[MAX_KEY_HASH];
 OBJ_INDEX_DATA *pObj;
 std::string arg1;
 std::string argstr = argument;
@@ -1654,9 +1654,10 @@ return;
 
 display_limit = strtoi(arg1);
 pager_printf(ch, "      Vnum      Wear Layer   Description \n");
+GameContext *ctx = resolve_game_context(ch->game);
 for (hash = 0; hash < MAX_KEY_HASH; hash++) /* loop thru obj_index_hash */
-  if ( obj_index_hash[hash] )
-     for (pObj=obj_index_hash[hash]; pObj; pObj=pObj->next)
+  if ( ctx->obj_index_hash[hash] )
+     for (pObj=ctx->obj_index_hash[hash]; pObj; pObj=pObj->next)
          if (pObj->layers > 0)
          {
             if (++cou <= display_limit)
@@ -1770,9 +1771,6 @@ if ( ins>=0 )                              /* if vnum occurs more frequently */
 void do_diagnose( CHAR_DATA *ch, char *argument )
 {
 #define   DIAG_MAX_SIZE  1000
-extern    OBJ_INDEX_DATA  *obj_index_hash[MAX_KEY_HASH];
-extern    ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
-extern    MOB_INDEX_DATA  *mob_index_hash[MAX_KEY_HASH];
 OBJ_INDEX_DATA *pObj;
 OBJ_INDEX_DATA **freq;                        /* dynamic array of pointers */
 std::string arg1;
@@ -1827,10 +1825,11 @@ if (!str_cmp(arg1, "rf"))
    hi = (!arg4.empty()) ? strtoi (arg4) : 32767;
 
    ch_printf (ch, "\nRoom Vnums\n");
+   GameContext *ctx = resolve_game_context(ch->game);
    for (cou = 0; cou < MAX_KEY_HASH; cou++)
    {
-      if ( room_index_hash[cou] )
-         for (pRoom = room_index_hash[cou]; pRoom; pRoom = pRoom->next)
+      if ( ctx->room_index_hash[cou] )
+         for (pRoom = ctx->room_index_hash[cou]; pRoom; pRoom = pRoom->next)
          {
             if (pRoom->vnum >= lo && pRoom->vnum <= hi)
             {
@@ -1856,9 +1855,10 @@ if (!str_cmp(arg1, "of")) {
    CREATE_ARRAY(freq, OBJ_INDEX_DATA *, num);           /* dynamic freq array */
    for (cou = 0; cou < num; cou++)                /* initialize freq array */
        freq[cou] = NULL;                          /* to NULL pointers */
+   GameContext *ctx = resolve_game_context(ch->game);
    for (cou = 0; cou < MAX_KEY_HASH; cou++) {     /* loop thru obj_index_hash */
-       if ( obj_index_hash[cou] )                 /* safety check */
-          for (pObj=obj_index_hash[cou];          /* loop thru all pObjInd */
+       if ( ctx->obj_index_hash[cou] )                 /* safety check */
+          for (pObj=ctx->obj_index_hash[cou];          /* loop thru all pObjInd */
                pObj; pObj=pObj->next)
                diag_ins (pObj, num, freq, ch);    /* insert pointer into list */
        }
@@ -1880,9 +1880,10 @@ if (!str_cmp(arg1, "zero"))
 
    if (!arg2.empty())
       zero_num = strtoi (arg2);
+   GameContext *ctx = resolve_game_context(ch->game);
    for (cou = 0; cou < MAX_KEY_HASH; cou++)     /* loop thru obj_index_hash */
-       if ( obj_index_hash[cou] )
-          for (pObj=obj_index_hash[cou]; pObj; pObj=pObj->next)
+       if ( ctx->obj_index_hash[cou] )
+          for (pObj=ctx->obj_index_hash[cou]; pObj; pObj=pObj->next)
               if (pObj->weight == 0) {
                  zero_obj_ind++;
                  zero_obj += pObj->count;
@@ -1929,10 +1930,11 @@ if (!str_cmp(arg1, "mrc"))
 
    send_to_char("\n", ch);
 
+   GameContext *ctx = resolve_game_context(ch->game);
    for (cou = 0; cou < MAX_KEY_HASH; cou++)
    {
-      if ( mob_index_hash[cou] )
-         for (pm = mob_index_hash[cou]; pm; pm = pm->next)
+      if ( ctx->mob_index_hash[cou] )
+         for (pm = ctx->mob_index_hash[cou]; pm; pm = pm->next)
          {
             if ( pm->vnum >= vnum1 && pm->vnum <= vnum2
             &&   pm->race==race && dis_cou++ < dis_num )

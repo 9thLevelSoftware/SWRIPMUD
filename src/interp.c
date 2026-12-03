@@ -45,10 +45,6 @@ bool	check_social	args( ( CHAR_DATA *ch, const std::string& command,
  */
 bool				fLogAll		= FALSE;
 
-
-CMDTYPE	   *command_hash[COMMAND_HASH_BUCKETS];	/* hash table for cmd_table */
-SOCIALTYPE *social_index[27];   /* hash table for socials   */
-
 /*
  * Character not in position for command?
  */
@@ -268,9 +264,10 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
             * yes... we lose out on the hashing speediness here...
             * but the only REPEATCMDS are wizcommands (currently)
             */
+            GameContext *game = resolve_game_context( ch ? ch->game : nullptr );
             for ( size_t x = 0; x < COMMAND_HASH_BUCKETS; x++ )
             {
-                for ( cmd = command_hash[x]; cmd; cmd = cmd->next )
+                for ( cmd = game->command_hash[x]; cmd; cmd = cmd->next )
                 if ( cmd->do_fun == fun )
                     {
                         found = TRUE;
@@ -362,7 +359,8 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
         */
         if ( !command.empty() )
         {
-            for ( cmd = command_hash[command_hash_bucket(command.front())]; cmd; cmd = cmd->next )
+            GameContext *game = resolve_game_context( ch ? ch->game : nullptr );
+            for ( cmd = game->command_hash[command_hash_bucket(command.front())]; cmd; cmd = cmd->next )
                 if ( !str_prefix( command.c_str(), cmd->name )
                 &&   command_is_authorized_for_char(ch, cmd) )
                 {
@@ -484,13 +482,13 @@ void interpret( CHAR_DATA *ch, const std::string &argument )
             foundother = false;
             /* check for an auto-matic exit command */
             if ( ch->in_room && (pexit = find_door( ch, command, TRUE )) != NULL
-            &&   IS_SET( pexit->exit_info, EX_xAUTO ))
+            &&   BV_IS_SET( pexit->exit_info, EXFLAG_xAUTO ))
             {
-                if ( IS_SET(pexit->exit_info, EX_CLOSED)
+                if ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
                 && (!IS_AFFECTED(ch, AFF_PASS_DOOR)
-                ||   IS_SET(pexit->exit_info, EX_NOPASSDOOR)) )
+                ||   BV_IS_SET(pexit->exit_info, EXFLAG_NOPASSDOOR)) )
                 {
-                    if ( !IS_SET( pexit->exit_info, EX_SECRET ) )
+                    if ( !BV_IS_SET( pexit->exit_info, EXFLAG_SECRET ) )
                         act( AT_PLAIN, "The $d is closed.", ch, NULL, pexit->keyword, TO_CHAR );
                     else
                         send_to_char( "You cannot do that here.\n", ch );
@@ -567,7 +565,7 @@ CMDTYPE *find_command( const std::string& command )
 
     hash = command_hash_bucket(command.front());
 
-    for ( cmd = command_hash[hash]; cmd; cmd = cmd->next )
+    for ( cmd = GameContext::current()->command_hash[hash]; cmd; cmd = cmd->next )
 	if ( !str_prefix( command, cmd->name ) )
 	    return cmd;
 
@@ -589,7 +587,7 @@ SOCIALTYPE *find_social( const std::string& command )
     else
         hash = ( c - 'a' ) + 1;
 
-    for( social = social_index[hash]; social; social = social->next )
+    for( social = GameContext::current()->social_index[hash]; social; social = social->next )
         if( !str_prefix( command, social->name ) )
             return social;
 

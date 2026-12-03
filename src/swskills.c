@@ -540,7 +540,7 @@ void do_torture( CHAR_DATA *ch, char *argument )
    ch->alignment -= 100;
    ch->alignment = URANGE( -1000, ch->alignment, 1000 );
    gmcp_evt_char_stats(ch);    
-   WAIT_STATE( ch, skill_table[gsn_torture]->beats );
+   WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_torture]->beats );
    
    fail = FALSE;
    chance = ris_save( victim, (ch->skill_level[LEADERSHIP_ABILITY])/10, RIS_PARALYSIS );
@@ -969,7 +969,7 @@ void do_snipe( CHAR_DATA *ch, char *argument )
       return;
    }
 
-   if ( IS_SET( pexit->exit_info, EX_CLOSED ) )
+   if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
    {
       send_to_char( "Are you expecting to fire through a door!?\n", ch );
       return;
@@ -979,7 +979,7 @@ void do_snipe( CHAR_DATA *ch, char *argument )
    
    for ( dist = 0; dist <= max_dist; dist++ )   
    {
-      if ( IS_SET( pexit->exit_info, EX_CLOSED ) )
+      if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
          break; 
       
       if ( !pexit->to_room )
@@ -1333,7 +1333,7 @@ void do_throw( CHAR_DATA *ch, char *argument )
       }
 
       
-      if ( IS_SET( pexit->exit_info, EX_CLOSED ) )
+      if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
       {
           send_to_char( "Are you expecting to throw it  through a door!?\n", ch );
           return;
@@ -1563,7 +1563,7 @@ void do_throw( CHAR_DATA *ch, char *argument )
    if ( victim && !char_died( victim ) )
    {
 
-      WAIT_STATE( ch, skill_table[gsn_throw]->beats );
+      WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_throw]->beats );
       if ( IS_NPC(ch) || number_percent( ) < ch->pcdata->learned[gsn_throw] )
       {
          learn_from_success( ch, gsn_throw );
@@ -1672,7 +1672,7 @@ void do_beg( CHAR_DATA *ch, char *argument )
       return;
    }
    
-   WAIT_STATE( ch, skill_table[gsn_beg]->beats );
+   WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_beg]->beats );
    percent  = number_percent( ) + ch->skill_level[SMUGGLING_ABILITY] + victim->top_level;
 
    if ( percent > ch->pcdata->learned[gsn_beg]  ) 
@@ -1834,7 +1834,8 @@ void do_hijack( CHAR_DATA *ch, char *argument )
 
       learn_from_success( ch, gsn_hijack );
 
-      for (p = last_char; p ; p = p_prev )
+      GameContext *ctx = resolve_game_context(ch->game);
+      for (p = ctx->last_char; p ; p = p_prev )
       {
          p_prev = p->prev;  /* TRI */
          if (!IS_NPC(p) && get_trust(p) >= LEVEL_GOD)
@@ -1848,7 +1849,7 @@ void do_hijack( CHAR_DATA *ch, char *argument )
             return;
       if ( !str_cmp("Public",ship->owner) )
          return;
-      for ( victim = first_char; victim; victim = victim->next )
+      for ( victim = ctx->first_char; victim; victim = victim->next )
       {
          bool victim_comlink;
          OBJ_DATA *obj;
@@ -2471,7 +2472,7 @@ void do_smalltalk ( CHAR_DATA *ch , char *argument )
       return;
    }
 
-   WAIT_STATE( ch, skill_table[gsn_smalltalk]->beats );
+   WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_smalltalk]->beats );
 
    if ( number_percent() - ch->skill_level[DIPLOMACY_ABILITY] + victim->top_level > ch->pcdata->learned[gsn_smalltalk] )
    {
@@ -2607,7 +2608,7 @@ void do_propeganda ( CHAR_DATA *ch , char *argument )
         planet->governed_by == clan ? "" : buf.c_str() );
     act( AT_ACTION, "$n speaks about his organization.\n", ch, NULL, victim, TO_VICT    );
     act( AT_ACTION, "$n tells $N about their organization.\n",  ch, NULL, victim, TO_NOTVICT );
-    WAIT_STATE( ch, skill_table[gsn_propeganda]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_propeganda]->beats );
 
     if ( number_percent() + victim->top_level - get_curr_cha(ch) > ch->pcdata->learned[gsn_propeganda] )
     {
@@ -2748,7 +2749,7 @@ void do_bribe ( CHAR_DATA *ch , char *argument )
     if ( !IS_NPC( victim ) )
        return;
     
-    WAIT_STATE( ch, skill_table[gsn_bribe]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_bribe]->beats );
 
     if ( number_percent() - amount + victim->top_level > ch->pcdata->learned[gsn_bribe] )
         return;
@@ -2813,7 +2814,7 @@ void do_seduce ( CHAR_DATA *ch , char *argument )
     }
 
 
-    WAIT_STATE( ch, skill_table[gsn_seduce]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_seduce]->beats );
 
     if ( number_percent() + victim->top_level - get_curr_cha(ch) > ch->pcdata->learned[gsn_seduce] )
     {
@@ -2884,7 +2885,7 @@ void do_mass_propeganda ( CHAR_DATA *ch , char *argument )
         planet->governed_by == clan ? "" : buf.c_str() );
     act( AT_ACTION, "$n speaks about his organization.\n", ch, NULL, NULL, TO_ROOM    );
 
-    WAIT_STATE( ch, skill_table[gsn_masspropeganda]->beats );
+    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_masspropeganda]->beats );
 
     if ( number_percent() < ch->pcdata->learned[gsn_masspropeganda]  ) 
     {
@@ -2947,7 +2948,7 @@ void do_gather_intelligence( CHAR_DATA *ch, char *argument )
         return;
     }
 
-    WAIT_STATE(ch, skill_table[gsn_gather_intelligence]->beats);
+    WAIT_STATE(ch, resolve_game_context(ch->game)->skill_table[gsn_gather_intelligence]->beats);
     CHAR_DATA *victim = get_char_world(ch, std::string("0.") + argument);
     if ( !victim )
     {
@@ -3157,7 +3158,7 @@ void do_cutdoor( CHAR_DATA *ch, char *argument )
  }
 
  pexit = find_door(ch, arg, FALSE);
- if ( pexit && !IS_SET(pexit->exit_info, EX_CLOSED) )
+ if ( pexit && !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
  {
      send_to_char("It is already open.\n", ch);
      return;
@@ -3178,9 +3179,9 @@ void do_cutdoor( CHAR_DATA *ch, char *argument )
      int              chance;
      char     *keyword;
 
-     WAIT_STATE( ch, skill_table[gsn_cutdoor]->beats );
+     WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_cutdoor]->beats );
 
-     if ( IS_SET( pexit->exit_info, EX_SECRET ) )
+     if ( BV_IS_SET( pexit->exit_info, EXFLAG_SECRET ) )
   keyword = "wall";
      else
   keyword = pexit->keyword;
@@ -3189,13 +3190,13 @@ void do_cutdoor( CHAR_DATA *ch, char *argument )
      else
   chance = 90;
 
-     if ( !IS_SET( pexit->exit_info, EX_BASHPROOF )
+     if ( !BV_IS_SET( pexit->exit_info, EXFLAG_BASHPROOF )
      &&   number_percent( ) < ( chance + 4 * ( get_curr_str( ch ) - 19 ) ) )
      {
-  REMOVE_BIT( pexit->exit_info, EX_CLOSED );
-  if ( IS_SET( pexit->exit_info, EX_LOCKED ) )
-  REMOVE_BIT( pexit->exit_info, EX_LOCKED );
-  SET_BIT( pexit->exit_info, EX_BASHED );
+  BV_REMOVE_BIT( pexit->exit_info, EXFLAG_CLOSED );
+  if ( BV_IS_SET( pexit->exit_info, EXFLAG_LOCKED ) )
+  BV_REMOVE_BIT( pexit->exit_info, EXFLAG_LOCKED );
+  BV_SET_BIT( pexit->exit_info, EXFLAG_BASHED );
 
   act(AT_SKILL, "You cut open the $d!", ch, NULL, keyword, TO_CHAR );
   act(AT_SKILL, "$n cuts open the $d!",          ch, NULL, keyword, TO_ROOM );
@@ -3207,10 +3208,10 @@ void do_cutdoor( CHAR_DATA *ch, char *argument )
   {
    CHAR_DATA *rch;
 
-   REMOVE_BIT( pexit_rev->exit_info, EX_CLOSED );
-   if ( IS_SET( pexit_rev->exit_info, EX_LOCKED ) )
-     REMOVE_BIT( pexit_rev->exit_info, EX_LOCKED );
-   SET_BIT( pexit_rev->exit_info, EX_BASHED );
+   BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_CLOSED );
+   if ( BV_IS_SET( pexit_rev->exit_info, EXFLAG_LOCKED ) )
+     BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_LOCKED );
+   BV_SET_BIT( pexit_rev->exit_info, EXFLAG_BASHED );
 
    for ( rch = to_room->first_person; rch; rch = rch->next_in_room )
    {

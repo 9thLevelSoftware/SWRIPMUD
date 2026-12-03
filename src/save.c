@@ -43,10 +43,6 @@
  */
 #define SAVEVERSION	3
 
-
-CHAR_DATA *quitting_char, *loading_char, *saving_char;
-
-
 /*
  * Externals
  */
@@ -95,7 +91,7 @@ void de_equip_char(CHAR_DATA *ch, EquipmentSlots &equipment)
  */
 void re_equip_char(CHAR_DATA *ch, const EquipmentSlots &equipment)
 {
-    if (quitting_char == ch)
+    if (resolve_game_context(ch ? ch->game : nullptr)->quitting_char == ch)
         return;
 
     for (int wear = 0; wear < MAX_WEAR; ++wear)
@@ -341,7 +337,8 @@ bool save_char_obj( CHAR_DATA *ch )
     if ( !ch->name || !ch->name[0] || !ch->pcdata )
 	return false;
 
-    saving_char = ch;
+    GameContext *game = resolve_game_context( ch->game );
+    game->saving_char = ch;
     /* Keep the player's clan data in sync. */
     if ( ch->pcdata->clan )
 	save_clan( ch->pcdata->clan );
@@ -429,8 +426,8 @@ bool save_char_obj( CHAR_DATA *ch )
     }
 
     write_corpses(ch, "");
-    quitting_char = NULL;
-    saving_char   = NULL;
+    game->quitting_char = NULL;
+    game->saving_char   = NULL;
     return saved;
 }
 
@@ -453,8 +450,9 @@ bool save_clone( CHAR_DATA *ch, const ROOM_INDEX_DATA *room )
         return false;
     }
 
-    CHAR_DATA *previous_saving_char = saving_char;
-    saving_char = ch;
+    GameContext *game = resolve_game_context( ch->game );
+    CHAR_DATA *previous_saving_char = game->saving_char;
+    game->saving_char = ch;
     EquipmentSlots equipment;
     de_equip_char(ch, equipment);
     ++ch->pcdata->clones;
@@ -467,7 +465,7 @@ bool save_clone( CHAR_DATA *ch, const ROOM_INDEX_DATA *room )
 
     --ch->pcdata->clones;
     re_equip_char(ch, equipment);
-    saving_char = previous_saving_char;
+    game->saving_char = previous_saving_char;
 
     if ( complete )
     {
@@ -931,26 +929,27 @@ static void fwrite_char( CHAR_DATA *ch, FILE *fp, const ROOM_INDEX_DATA *saved_r
 	else
             fprintf( fp, "Site         (Link-Dead)\n" );
 	
-	for ( sn = 1; sn < top_sn; sn++ )
+	GameContext *game = resolve_game_context( ch->game );
+	for ( sn = 1; sn < game->top_sn; sn++ )
 	{
-	    if ( skill_table[sn]->name && ch->pcdata->learned[sn] > 0 )
-		switch( skill_table[sn]->type )
+	    if ( game->skill_table[sn]->name && ch->pcdata->learned[sn] > 0 )
+		switch( game->skill_table[sn]->type )
 		{
 		    default:
 			fprintf( fp, "Skill        %d '%s'\n",
-			  ch->pcdata->learned[sn], skill_table[sn]->name );
+			  ch->pcdata->learned[sn], game->skill_table[sn]->name );
 			break;
 		    case SKILL_SPELL:
 			fprintf( fp, "Spell        %d '%s'\n",
-			  ch->pcdata->learned[sn], skill_table[sn]->name );
+			  ch->pcdata->learned[sn], game->skill_table[sn]->name );
 			break;
 		    case SKILL_WEAPON:
 			fprintf( fp, "Weapon       %d '%s'\n",
-			  ch->pcdata->learned[sn], skill_table[sn]->name );
+			  ch->pcdata->learned[sn], game->skill_table[sn]->name );
 			break;
 		    case SKILL_TONGUE:
 			fprintf( fp, "Tongue       %d '%s'\n",
-			  ch->pcdata->learned[sn], skill_table[sn]->name );
+			  ch->pcdata->learned[sn], game->skill_table[sn]->name );
 			break;
 		}
 	}
@@ -1093,38 +1092,39 @@ void fwrite_obj( CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest,
     if ( obj->item_type == ITEM_WEAPON && obj->blaster_setting )
       fprintf( fp, "BlasterSetting %d\n", obj->blaster_setting );
 	fwrite_bitset(fp, "Objflags", obj->objflags);
+    GameContext *game = resolve_game_context( ch ? ch->game : obj->game );
     switch ( obj->item_type )
     {
     case ITEM_PILL: /* was down there with staff and wand, wrongly - Scryn */
     case ITEM_POTION:
 	if ( IS_VALID_SN(obj->value[1]) )
 	    fprintf( fp, "Spell 1      '%s'\n",
-		skill_table[obj->value[1]]->name );
+		game->skill_table[obj->value[1]]->name );
 
 	if ( IS_VALID_SN(obj->value[2]) )
 	    fprintf( fp, "Spell 2      '%s'\n",
-		skill_table[obj->value[2]]->name );
+		game->skill_table[obj->value[2]]->name );
 
 	if ( IS_VALID_SN(obj->value[3]) )
 	    fprintf( fp, "Spell 3      '%s'\n",
-		skill_table[obj->value[3]]->name );
+		game->skill_table[obj->value[3]]->name );
 
 	break;
 
     case ITEM_DEVICE:
 	if ( IS_VALID_SN(obj->value[3]) )
 	    fprintf( fp, "Spell 3      '%s'\n",
-		skill_table[obj->value[3]]->name );
+		game->skill_table[obj->value[3]]->name );
 
 	break;
     case ITEM_SALVE:
 	if ( IS_VALID_SN(obj->value[4]) )
 	    fprintf( fp, "Spell 4      '%s'\n",
-		skill_table[obj->value[4]]->name );
+		game->skill_table[obj->value[4]]->name );
 
 	if ( IS_VALID_SN(obj->value[5]) )
 	    fprintf( fp, "Spell 5      '%s'\n",
-		skill_table[obj->value[5]]->name );
+		game->skill_table[obj->value[5]]->name );
 	break;
     }
 	if (obj->trig_flags.any() )
@@ -1135,7 +1135,7 @@ void fwrite_obj( CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest,
 	/*
 	 * Save extra object affects				-Thoric
 	 */
-	if ( paf->type < 0 || paf->type >= top_sn )
+	if ( paf->type < 0 || paf->type >= game->top_sn )
 	{
 	  fprintf( fp, "AffectEx       %d %d %d %d %d\n",
 	    paf->type,
@@ -1145,21 +1145,21 @@ void fwrite_obj( CHAR_DATA *ch, OBJ_DATA *obj, FILE *fp, int iNest,
 	    || paf->location == APPLY_REMOVESPELL
 	    || paf->location == APPLY_STRIPSN)
 	    && IS_VALID_SN(paf->modifier))
-	    ? skill_table[paf->modifier]->slot : paf->modifier,
+	    ? game->skill_table[paf->modifier]->slot : paf->modifier,
 	    paf->location,
 	    paf->bitvector
 	    );
 	}
 	else
 	  fprintf( fp, "AffectDataEx   '%s' %d %d %d %d\n",
-	    skill_table[paf->type]->name,
+	    game->skill_table[paf->type]->name,
 	    paf->duration,
 	     ((paf->location == APPLY_WEAPONSPELL
 	    || paf->location == APPLY_WEARSPELL
 	    || paf->location == APPLY_REMOVESPELL
 	    || paf->location == APPLY_STRIPSN)
 	    && IS_VALID_SN(paf->modifier))
-	    ? skill_table[paf->modifier]->slot : paf->modifier,
+	    ? game->skill_table[paf->modifier]->slot : paf->modifier,
 	    paf->location,
 	    paf->bitvector
 	    );
@@ -1210,7 +1210,8 @@ bool load_char_obj_v2( DESCRIPTOR_DATA *d, const std::string& name, bool preload
     CREATE( ch, CHAR_DATA, 1 );
 	ch->game = d->game;
     clear_char( ch );
-    loading_char = ch;
+    GameContext *game = resolve_game_context( ch->game );
+    game->loading_char = ch;
 
 	ch->game = d->game;
 	ch->pcdata = new PC_DATA();
@@ -1431,7 +1432,7 @@ bool load_char_obj_v2( DESCRIPTOR_DATA *d, const std::string& name, bool preload
 	    re_equip_char(ch, equipment);
 
     }
-    loading_char = NULL;
+    game->loading_char = NULL;
     return found;
 }
 
@@ -2270,15 +2271,16 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 		                                      0, std::max<int>( 0, ch->max_mana ) );
 		   better_mental_state( ch , hitgain );
 		}
-                for ( sn = 0; sn < top_sn; sn++ )
+                GameContext *game = resolve_game_context( ch->game );
+                for ( sn = 0; sn < game->top_sn; sn++ )
 		{       
-	    	   if ( !skill_table[sn]->name )
+	    	   if ( !game->skill_table[sn]->name )
 		      break;
 
-            	   if ( skill_table[sn]->guild < 0 || skill_table[sn]->guild >= MAX_ABILITY )
+            	   if ( game->skill_table[sn]->guild < 0 || game->skill_table[sn]->guild >= MAX_ABILITY )
                       continue;
 		
-		   if ( ch->pcdata->learned[sn] > 0 && ch->skill_level[skill_table[sn]->guild] < skill_table[sn]->min_level )
+		   if ( ch->pcdata->learned[sn] > 0 && ch->skill_level[game->skill_table[sn]->guild] < game->skill_table[sn]->min_level )
                       ch->pcdata->learned[sn] = 0;
 		}
 		return;
@@ -2406,8 +2408,9 @@ static void fread_obj_versioned(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_i
     bool has_values = false;
     ROOM_INDEX_DATA *room = NULL;
 
+    GameContext *ctx = resolve_game_context( game );
     CREATE( obj, OBJ_DATA, 1 );
-	obj->game = game;
+	obj->game = ctx;
     obj->count		= 1;
     obj->wear_loc	= -1;
     obj->weight		= 1;
@@ -2603,7 +2606,7 @@ static void fread_obj_versioned(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_i
 			    }
 			}
 		    }
-		    LINK(obj, first_object, last_object, next, prev );
+		    LINK(obj, ctx->first_object, ctx->last_object, next, prev );
 		    obj->pIndexData->count += obj->count;
 		    if ( !obj->serial )
 		    {
@@ -2859,7 +2862,7 @@ void write_corpses( CHAR_DATA *ch, const std::string& name )
   if ( namestr.empty() )
     return;
   /* Go by vnum, less chance of screwups. -- Altrag */
-  for ( corpse = first_object; corpse; corpse = corpse->next )
+  for ( corpse = resolve_game_context( ch ? ch->game : nullptr )->first_object; corpse; corpse = corpse->next )
     if ( corpse->pIndexData->vnum == OBJ_VNUM_CORPSE_PC &&
          corpse->in_room != NULL && corpse->value[1] != 1 &&
          corpse->short_descr != NULL && strlen(corpse->short_descr) >= 14 &&

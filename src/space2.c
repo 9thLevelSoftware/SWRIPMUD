@@ -774,10 +774,12 @@ bool candock( SHIP_DATA *ship )
   if ( !ship )
     return FALSE;
   
+  GameContext *game = resolve_game_context( ship->game );
+
   if ( ship->docked ) 
     count++;
     
-  for( dship = first_ship; dship; dship = dship->next )
+  for( dship = game->first_ship; dship; dship = dship->next )
     if( dship->docked && dship->docked == ship )
       count++;
       
@@ -1555,6 +1557,7 @@ static bool fuel_ship_matches( const SHIP_DATA *cand, const std::string &name, b
 
 static SHIP_DATA *find_fuel_target( CHAR_DATA *ch, SHIP_DATA *ship, const std::string &target_name, bool &ambiguous )
 {
+    GameContext *game = resolve_game_context( ship ? ship->game : ( ch ? ch->game : nullptr ) );
     ambiguous = false;
     auto is_in_bay_or_room = [&]( const SHIP_DATA *cand ) -> bool
     {
@@ -1577,7 +1580,7 @@ static SHIP_DATA *find_fuel_target( CHAR_DATA *ch, SHIP_DATA *ship, const std::s
 
         SHIP_DATA *docked_match = NULL;
         int docked_count = 0;
-        for ( SHIP_DATA *cand = first_ship; cand; cand = cand->next )
+        for ( SHIP_DATA *cand = game->first_ship; cand; cand = cand->next )
         {
             if ( cand != ship && cand->docked == ship )
             {
@@ -1594,7 +1597,7 @@ static SHIP_DATA *find_fuel_target( CHAR_DATA *ch, SHIP_DATA *ship, const std::s
 
         SHIP_DATA *bay_match = NULL;
         int bay_count = 0;
-        for ( SHIP_DATA *cand = first_ship; cand; cand = cand->next )
+        for ( SHIP_DATA *cand = game->first_ship; cand; cand = cand->next )
         {
             if ( is_in_bay_or_room( cand ) )
             {
@@ -1614,7 +1617,7 @@ static SHIP_DATA *find_fuel_target( CHAR_DATA *ch, SHIP_DATA *ship, const std::s
         const bool exact = ( pass == 0 );
         if ( ship->docked && ship->docked != ship && fuel_ship_matches( ship->docked, target_name, exact ) )
             return ship->docked;
-        for ( SHIP_DATA *cand = first_ship; cand; cand = cand->next )
+        for ( SHIP_DATA *cand = game->first_ship; cand; cand = cand->next )
         {
             if ( is_eligible( cand ) && fuel_ship_matches( cand, target_name, exact ) )
                 return cand;
@@ -1823,7 +1826,8 @@ bool check_hostile( SHIP_DATA *ship )
   if ( !autofly(ship) || ship->shipclass == SHIP_DEBRIS || !ship->owner )
     return FALSE;
     
-  for( target = first_ship; target; target = target->next )
+  GameContext *game = resolve_game_context( ship->game );
+  for( target = game->first_ship; target; target = target->next )
   {
     const char *target_owner = target->owner ? target->owner : "";
     if( !ship_in_range( ship, target ) )
@@ -3026,17 +3030,19 @@ static bool valid_template_ship_name( CHAR_DATA *ch, std::string &name )
     return true;
 }
 
-static bool ship_filename_is_loaded( const std::string &filename )
+static bool ship_filename_is_loaded( GameContext *game, const std::string &filename )
 {
-    for ( SHIP_DATA *ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( SHIP_DATA *ship = game->first_ship; ship; ship = ship->next )
         if ( ship->filename && !str_cmp( ship->filename, filename ) )
             return true;
     return false;
 }
 
-static bool template_ship_id_in_use( long ship_id )
+static bool template_ship_id_in_use( GameContext *game, long ship_id )
 {
-    for ( SHIP_DATA *ship = first_ship; ship; ship = ship->next )
+    game = resolve_game_context( game );
+    for ( SHIP_DATA *ship = game->first_ship; ship; ship = ship->next )
         if ( ship->shipID == ship_id )
             return true;
 
@@ -3051,7 +3057,7 @@ static void build_template_ship( CHAR_DATA *ch, int template_type, std::string f
                                  const std::string &name, int destination, int price )
 {
     const bool ordered = filename.empty();
-    if ( !ordered && ship_filename_is_loaded( filename ) )
+    if ( !ordered && ship_filename_is_loaded( ch->game, filename ) )
     {
         send_to_char( "A ship with that filename is already loaded.\n", ch );
         return;
@@ -3061,13 +3067,13 @@ static void build_template_ship( CHAR_DATA *ch, int template_type, std::string f
     long ship_id = sysdata->get_current_shipID();
     for ( ; space_valid_template_ship_id( ship_id ); ++ship_id )
     {
-        if ( template_ship_id_in_use( ship_id ) )
+        if ( template_ship_id_in_use( ch->game, ship_id ) )
             continue;
         if ( !ordered )
             break;
 
         filename = "template" + std::to_string( ship_id ) + ".ship";
-        if ( ship_filename_is_loaded( filename ) )
+        if ( ship_filename_is_loaded( ch->game, filename ) )
             continue;
         const std::string path = std::string( SHIP_DIR ) + filename;
         struct stat info;
@@ -3274,7 +3280,7 @@ void do_shipdelete( CHAR_DATA *ch, char *argument )
     }
     
     shipdelete( ship, TRUE );
-    for ( SHIP_DATA *chk = first_ship; chk; chk = chk->next )
+    for ( SHIP_DATA *chk = ch->game->first_ship; chk; chk = chk->next )
     {
         if ( chk == ship )
         {
@@ -3885,7 +3891,7 @@ void do_restoreship( CHAR_DATA *ch, char *argument )
     if ( !is_valid_filename( ch, SHIP_DIR, fname ) )
         return;
 
-    for ( SHIP_DATA *existing = first_ship; existing; existing = existing->next )
+    for ( SHIP_DATA *existing = ch->game->first_ship; existing; existing = existing->next )
     {
         if ( existing->filename && !str_cmp( existing->filename, fname.c_str() ) )
         {
@@ -4298,7 +4304,7 @@ void do_cargo( CHAR_DATA *ch, char *argument )
               return;
             }
             ch_printf( ch, "Results for cargo type %s\n", get_cargo_name( cargotype ).c_str() );
-            for ( spaceobject = first_spaceobject; spaceobject; spaceobject = spaceobject->next )
+            for ( spaceobject = ch->game->first_spaceobject; spaceobject; spaceobject = spaceobject->next )
               if ( spaceobject->first_cargo )
                 for ( cargolist = spaceobject->first_cargo; cargolist; cargolist = cargolist->next )
                   if ( cargolist->cargo && cargolist->cargo->cargotype == cargotype )
@@ -4463,7 +4469,7 @@ void do_checkareaships ( CHAR_DATA *ch, char *argument )
     if ( !space_require_char_game( ch ) )
         return;
     
-    for ( tarea = first_area; tarea; tarea = tarea->next )
+    for ( tarea = ch->game->first_area; tarea; tarea = tarea->next )
     {
         if ( argument && tarea->filename && !str_cmp( tarea->filename, argument ) )
           break;

@@ -62,15 +62,16 @@ int ch_slookup( CHAR_DATA *ch, const char *name )
 {
     int sn;
 
+    GameContext *ctx = resolve_game_context(ch->game);
     if ( IS_NPC(ch) )
 	return skill_lookup( name );
-    for ( sn = 0; sn < top_sn; sn++ )
+    for ( sn = 0; sn < ctx->top_sn; sn++ )
     {
-	if ( !skill_table[sn]->name )
+	if ( !ctx->skill_table[sn]->name )
 	    break;
 	if (  ch->pcdata->learned[sn] > 0
-	&&    LOWER(name[0]) == LOWER(skill_table[sn]->name[0])
-	&&   !str_prefix( name, skill_table[sn]->name ) )
+	&&    LOWER(name[0]) == LOWER(ctx->skill_table[sn]->name[0])
+	&&   !str_prefix( name, ctx->skill_table[sn]->name ) )
 	    return sn;
     }
 
@@ -83,19 +84,20 @@ int ch_slookup( CHAR_DATA *ch, const char *name )
 int skill_lookup( const std::string&name )
 {
     int sn;
+    GameContext *ctx = GameContext::current();
 
     if ( (sn=bsearch_skill(name, gsn_first_spell, gsn_first_skill-1)) == -1 )
       if ( (sn=bsearch_skill(name, gsn_first_skill, gsn_first_weapon-1)) == -1 )
 	if ( (sn=bsearch_skill(name, gsn_first_weapon, gsn_first_tongue-1)) == -1 )
 	  if ( (sn=bsearch_skill(name, gsn_first_tongue, gsn_top_sn-1)) == -1
-	  &&    gsn_top_sn < top_sn )
+	  &&    gsn_top_sn < ctx->top_sn )
 	  {
-	      for ( sn = gsn_top_sn; sn < top_sn; sn++ )
+	      for ( sn = gsn_top_sn; sn < ctx->top_sn; sn++ )
 	      {
-		  if ( !skill_table[sn] || !skill_table[sn]->name )
+		  if ( !ctx->skill_table[sn] || !ctx->skill_table[sn]->name )
 		    return -1;
-		  if ( LOWER(name[0]) == LOWER(skill_table[sn]->name[0])
-		  &&  !str_prefix( name, skill_table[sn]->name ) )
+		  if ( LOWER(name[0]) == LOWER(ctx->skill_table[sn]->name[0])
+		  &&  !str_prefix( name, ctx->skill_table[sn]->name ) )
 		    return sn;
 	      }
 	      return -1;
@@ -113,7 +115,7 @@ SKILLTYPE *get_skilltype( int sn )
 	    return NULL;
     if ( sn >= TYPE_HIT )
 	    return NULL;
-    return IS_VALID_SN(sn) ? skill_table[sn] : NULL;
+    return IS_VALID_SN(sn) ? GameContext::current()->skill_table[sn] : NULL;
 }
 
 /*
@@ -123,20 +125,21 @@ SKILLTYPE *get_skilltype( int sn )
 int bsearch_skill( const std::string& name, int first, int top )
 {
     int sn;
+    GameContext *ctx = GameContext::current();
 
     if ( name.empty() || first < 0 )
         return -1;
-    if ( top >= top_sn )
-        top = top_sn - 1;
+    if ( top >= ctx->top_sn )
+        top = ctx->top_sn - 1;
     while ( first <= top )
     {
         sn = (first + top) >> 1;
-        if ( !skill_table[sn] || !skill_table[sn]->name )
+        if ( !ctx->skill_table[sn] || !ctx->skill_table[sn]->name )
             return -1;
 
-        if ( LOWER(name[0]) == LOWER(skill_table[sn]->name[0]) && !str_prefix(name, skill_table[sn]->name) )
+        if ( LOWER(name[0]) == LOWER(ctx->skill_table[sn]->name[0]) && !str_prefix(name, ctx->skill_table[sn]->name) )
             return sn;
-        if ( strcasecmp( name.c_str(), skill_table[sn]->name ) < 0 )
+        if ( strcasecmp( name.c_str(), ctx->skill_table[sn]->name ) < 0 )
             top = sn - 1;
         else
             first = sn + 1;
@@ -152,20 +155,21 @@ int bsearch_skill( const std::string& name, int first, int top )
 int bsearch_skill_exact( const std::string& name, int first, int top )
 {
     int sn;
+    GameContext *ctx = GameContext::current();
 
     if ( name.empty() || first < 0 )
         return -1;
-    if ( top >= top_sn )
-        top = top_sn - 1;
+    if ( top >= ctx->top_sn )
+        top = ctx->top_sn - 1;
     while ( first <= top )
     {
         sn = (first + top) >> 1;
-        if ( !skill_table[sn] || !skill_table[sn]->name )
+        if ( !ctx->skill_table[sn] || !ctx->skill_table[sn]->name )
             return -1;
 
-        if ( !str_cmp(name, skill_table[sn]->name) )
+        if ( !str_cmp(name, ctx->skill_table[sn]->name) )
             return sn;
-        if ( strcasecmp(name.c_str(), skill_table[sn]->name) < 0 )
+        if ( strcasecmp(name.c_str(), ctx->skill_table[sn]->name) < 0 )
             top = sn - 1;
         else
             first = sn + 1;
@@ -184,19 +188,20 @@ int ch_bsearch_skill( CHAR_DATA *ch, const std::string& name, int first, int top
 
     if ( !ch || IS_NPC(ch) || !ch->pcdata || name.empty() || first < 0 )
         return -1;
-    if ( top >= top_sn )
-        top = top_sn - 1;
+    GameContext *ctx = resolve_game_context(ch->game);
+    if ( top >= ctx->top_sn )
+        top = ctx->top_sn - 1;
     while ( first <= top )
     {
         sn = (first + top) >> 1;
-        if ( !skill_table[sn] || !skill_table[sn]->name )
+        if ( !ctx->skill_table[sn] || !ctx->skill_table[sn]->name )
             return -1;
 
-        if ( LOWER(name[0]) == LOWER(skill_table[sn]->name[0])
-        &&  !str_prefix(name, skill_table[sn]->name)
+        if ( LOWER(name[0]) == LOWER(ctx->skill_table[sn]->name[0])
+        &&  !str_prefix(name, ctx->skill_table[sn]->name)
         &&   ch->pcdata->learned[sn] > 0 )
             return sn;
-        if ( strcasecmp(name.c_str(), skill_table[sn]->name) < 0 )
+        if ( strcasecmp(name.c_str(), ctx->skill_table[sn]->name) < 0 )
             top = sn - 1;
         else
             first = sn + 1;
@@ -250,8 +255,9 @@ int slot_lookup( int slot )
     if ( slot <= 0 )
 	return -1;
 
-    for ( sn = 0; sn < top_sn; sn++ )
-	if ( slot == skill_table[sn]->slot )
+    GameContext *ctx = GameContext::current();
+    for ( sn = 0; sn < ctx->top_sn; sn++ )
+	if ( slot == ctx->skill_table[sn]->slot )
 	    return sn;
 
     if ( fBootDb )
@@ -1924,7 +1930,7 @@ ch_ret spell_earthquake( int sn, int level, CHAR_DATA *ch, void *vo )
 	return rNONE;
 
     ROOM_INDEX_DATA *cast_room = ch->in_room;
-    for ( vch = first_char; vch; vch = vch_next )
+    for ( vch = resolve_game_context(ch->game)->first_char; vch; vch = vch_next )
     {
 	vch_next	= vch->next;
 	if ( !vch->in_room )

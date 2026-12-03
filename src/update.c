@@ -692,14 +692,15 @@ void mobile_update( GameContext *game )
     ch_ret     retcode;
 
     retcode = rNONE;
+    game = resolve_game_context( game );
 
     /* Examine all mobs. */
-    for ( ch = last_char; ch; ch = gch_prev )
+    for ( ch = game->last_char; ch; ch = gch_prev )
     {
 		if (!ch->game)
 			ch->game = game;
 	set_cur_char( ch );
-	if ( ch == first_char && ch->prev )
+	if ( ch == game->first_char && ch->prev )
 	{
 	    bug( "mobile_update: first_char->prev != NULL... fixed" );
 	    ch->prev = NULL;
@@ -880,9 +881,9 @@ void mobile_update( GameContext *game )
 		&& ( door = number_bits( 5 ) ) <= 9
 		&& ( pexit = get_exit(ch->in_room, door) ) != NULL
 		&&   pexit->to_room && get_room_index( pexit->vnum )
-		&& !IS_SET( pexit->exit_info, EX_WINDOW )	
-		&& ( !IS_SET(pexit->exit_info, EX_CLOSED ) 
-			|| ( IS_AFFECTED( ch, AFF_PASS_DOOR ) && !IS_SET( pexit->exit_info, EX_NOPASSDOOR ) ) )
+		&& !BV_IS_SET( pexit->exit_info, EXFLAG_WINDOW )	
+		&& ( !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED ) 
+			|| ( IS_AFFECTED( ch, AFF_PASS_DOOR ) && !BV_IS_SET( pexit->exit_info, EXFLAG_NOPASSDOOR ) ) )
 		&&   !BV_IS_SET(pexit->to_room->room_flags, ROOM_NO_MOB)
 		&& ( !BV_IS_SET(ch->act, ACT_STAY_AREA)
 		||   pexit->to_room->area == ch->in_room->area ) )
@@ -904,8 +905,8 @@ void mobile_update( GameContext *game )
 		&& ( door = number_bits( 4 ) ) <= 9
 		&& ( pexit = get_exit(ch->in_room,door) ) != NULL
 		&&   pexit->to_room
-		&& !IS_SET( pexit->exit_info, EX_WINDOW )	
-		&&   !IS_SET(pexit->exit_info, EX_CLOSED)
+		&& !BV_IS_SET( pexit->exit_info, EXFLAG_WINDOW )	
+		&&   !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
 		&&   !BV_IS_SET(pexit->to_room->room_flags, ROOM_NO_MOB) )
 	{
 	    CHAR_DATA *rch;
@@ -958,8 +959,9 @@ void update_taxes( GameContext *game )
      PLANET_DATA *planet;
      CLAN_DATA *clan;
      DESCRIPTOR_DATA *d;
+     game = resolve_game_context( game );
      
-    for ( planet = first_planet; planet; planet = planet->next )
+    for ( planet = game->first_planet; planet; planet = planet->next )
     {
 		if (!planet->game)
 			planet->game = game;
@@ -992,7 +994,7 @@ void update_taxes( GameContext *game )
         }
     }
     
-	for ( d = first_descriptor; d; d = d->next )
+	for ( d = game->first_descriptor; d; d = d->next )
 	{
         if ( d->connected != CON_PLAYING || !d->character || !d->character->pcdata )
           continue;
@@ -1015,6 +1017,7 @@ void update_taxes( GameContext *game )
  */
 void weather_update( GameContext *game )
 {
+    game = resolve_game_context( game );
     char buf[MAX_STRING_LENGTH];
     DESCRIPTOR_DATA *d;
     int diff;
@@ -1075,7 +1078,7 @@ void weather_update( GameContext *game )
     if ( buf[0] != '\0' )
     {
 	std::vector<DESCRIPTOR_DATA *> targets;
-	for ( d = first_descriptor; d; d = d->next )
+	for ( d = game->first_descriptor; d; d = d->next )
 	{
 	    if ( comm_desc_alive( d ) && d->connected == CON_PLAYING )
 		targets.push_back( d );
@@ -1180,7 +1183,7 @@ void weather_update( GameContext *game )
     if ( buf[0] != '\0' )
     {
 	std::vector<DESCRIPTOR_DATA *> targets;
-	for ( d = first_descriptor; d; d = d->next )
+	for ( d = game->first_descriptor; d; d = d->next )
 	{
 	    if ( comm_desc_alive( d ) && d->connected == CON_PLAYING )
 		targets.push_back( d );
@@ -1218,12 +1221,13 @@ void char_update( GameContext *game )
     sh_int save_count = 0;
 //  struct tm *tms;
     ch_save	= NULL;
-    for ( ch = last_char; ch; ch = gch_prev )
+    game = resolve_game_context( game );
+    for ( ch = game->last_char; ch; ch = gch_prev )
     {
 		if (!ch->game)
 			ch->game = game;
 
-	if ( ch == first_char && ch->prev )
+	if ( ch == game->first_char && ch->prev )
 	{
 	    bug( "char_update: first_char->prev != NULL... fixed" );
 	    ch->prev = NULL;
@@ -1519,8 +1523,9 @@ void obj_update( GameContext *game )
 {   
     OBJ_DATA *obj, *wield;
     sh_int AT_TEMP;
+    game = resolve_game_context( game );
     	        
-    for ( obj = last_object; obj; obj = gobj_prev )
+    for ( obj = game->last_object; obj; obj = gobj_prev )
     {
 		if (!obj->game)
 			obj->game = game;
@@ -1528,7 +1533,7 @@ void obj_update( GameContext *game )
 	CHAR_DATA *rch;
 	char *message;
 
-	if ( obj == first_object && obj->prev )
+	if ( obj == game->first_object && obj->prev )
 	{
 	    bug( "obj_update: first_object->prev != NULL... fixed" );
 	    obj->prev = NULL;
@@ -1751,8 +1756,9 @@ void char_check( GameContext *game )
     int door, retcode;
 
     cnt = (cnt+1) % 2;
+    game = resolve_game_context( game );
 
-    for ( ch = first_char; ch; ch = ch_next )
+    for ( ch = game->first_char; ch; ch = ch_next )
     {
 		if (!ch->game)
 			ch->game = game;
@@ -1800,7 +1806,7 @@ void char_check( GameContext *game )
 		&& ( door = number_bits( 4 ) ) <= 9
 		&& ( pexit = get_exit(ch->in_room, door) ) != NULL
 		&&   pexit->to_room
-		&&   !IS_SET(pexit->exit_info, EX_CLOSED)
+		&&   !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
 		&&   !BV_IS_SET(pexit->to_room->room_flags, ROOM_NO_MOB)
 		&& ( !BV_IS_SET(ch->act, ACT_STAY_AREA)
 		||   pexit->to_room->area == ch->in_room->area ) )
@@ -1884,21 +1890,21 @@ void char_check( GameContext *game )
 }
 
 
-static CHAR_DATA *upd_find_char( const CHAR_DATA *ptr )
+static CHAR_DATA *upd_find_char( GameContext *game, const CHAR_DATA *ptr )
 {
     if ( !ptr )
         return NULL;
-    for ( CHAR_DATA *ch = first_char; ch; ch = ch->next )
+    for ( CHAR_DATA *ch = game->first_char; ch; ch = ch->next )
         if ( ch == ptr )
             return ch;
     return NULL;
 }
 
-static OBJ_DATA *upd_find_obj( const OBJ_DATA *ptr )
+static OBJ_DATA *upd_find_obj( GameContext *game, const OBJ_DATA *ptr )
 {
     if ( !ptr )
         return NULL;
-    for ( OBJ_DATA *obj = first_object; obj; obj = obj->next )
+    for ( OBJ_DATA *obj = game->first_object; obj; obj = obj->next )
         if ( obj == ptr )
             return obj;
     return NULL;
@@ -1919,6 +1925,7 @@ static OBJ_DATA *upd_find_obj( const OBJ_DATA *ptr )
  */
 void aggr_update( GameContext *game )
 {
+    game = resolve_game_context( game );
 /*    DESCRIPTOR_DATA *d, *dnext; */
     CHAR_DATA *wch;
     
@@ -1929,12 +1936,12 @@ void aggr_update( GameContext *game )
 
     /* check mobprog act queue */
     int mob_act_iters = 1024;
-    while ( mob_act_iters > 0 && (apdtmp = mob_act_list) != NULL )
+    while ( mob_act_iters > 0 && (apdtmp = game->mob_act_list) != NULL )
     {
 	wch = (CHAR_DATA *) apdtmp->vo;
-	mob_act_list = apdtmp->next;
+	game->mob_act_list = apdtmp->next;
 	DISPOSE( apdtmp );
-	if ( !upd_find_char(wch) )
+	if ( !upd_find_char(game, wch) )
 	{
 	    --mob_act_iters;
 	    continue;
@@ -1958,23 +1965,23 @@ void aggr_update( GameContext *game )
 	    MPROG_ACT_LIST * tmp_act;
 	    bool ran_act = false;
 
-	    while ( mob_act_iters > 0 && upd_find_char(wch) && (tmp_act = wch->mpact) != NULL )
+	    while ( mob_act_iters > 0 && upd_find_char(game, wch) && (tmp_act = wch->mpact) != NULL )
 	    {
 		--mob_act_iters;
 		ran_act = true;
 		wch->mpact = tmp_act->next;
 		if ( wch->mpactnum > 0 )
 		  wch->mpactnum--;
-		if ( tmp_act->obj && (!upd_find_obj(tmp_act->obj) || obj_extracted(tmp_act->obj)) )
+		if ( tmp_act->obj && (!upd_find_obj(game, tmp_act->obj) || obj_extracted(tmp_act->obj)) )
 		  tmp_act->obj = NULL;
-		if ( !char_died(wch) && tmp_act->ch && upd_find_char(tmp_act->ch) && !char_died(tmp_act->ch) )
+		if ( !char_died(wch) && tmp_act->ch && upd_find_char(game, tmp_act->ch) && !char_died(tmp_act->ch) )
 		  mprog_wordlist_check( tmp_act->buf ? tmp_act->buf : "", wch, tmp_act->ch,
 					tmp_act->obj, tmp_act->vo, ACT_PROG );
 		if ( tmp_act->buf )
 		  STR_DISPOSE(tmp_act->buf);
 		DISPOSE(tmp_act);
 	    }
-	    if ( mob_act_iters <= 0 && upd_find_char(wch) && wch->mpact )
+	    if ( mob_act_iters <= 0 && upd_find_char(game, wch) && wch->mpact )
 	    {
 		while ( (tmp_act = wch->mpact) != NULL )
 		{
@@ -1984,7 +1991,7 @@ void aggr_update( GameContext *game )
 		    DISPOSE(tmp_act);
 		}
 	    }
-	    if ( upd_find_char(wch) && !wch->mpact )
+	    if ( upd_find_char(game, wch) && !wch->mpact )
 		wch->mpactnum = 0;
 	    if ( !ran_act )
 		--mob_act_iters;
@@ -2004,7 +2011,7 @@ void aggr_update( GameContext *game )
       if( ( d->connected != CON_PLAYING && d->connected != CON_EDITING ) || ( wch = d->character ) == NULL )
          continue;
 */
-   for( ch = first_char; ch; ch = wch_next )
+   for( ch = game->first_char; ch; ch = wch_next )
    {
 		if (!ch->game)
 			ch->game = game;
@@ -2042,7 +2049,7 @@ void aggr_update( GameContext *game )
 		continue;
 	    }
 
-	    if ( IS_SET(ch->attacks, ATCK_BACKSTAB) )
+	    if ( BV_IS_SET(ch->attacks, ATTACK_BACKSTAB) )
 	    {
 		OBJ_DATA *obj;
 		if ( !ch->mount
@@ -2051,7 +2058,7 @@ void aggr_update( GameContext *game )
 		&& !wch->fighting
 		&& wch->hit >= wch->max_hit )
 		{
-		    WAIT_STATE( ch, skill_table[gsn_backstab]->beats );
+		    WAIT_STATE( ch, game->skill_table[gsn_backstab]->beats );
 		    if ( !IS_AWAKE(wch)
 		    ||   number_percent( )+5 < ch->top_level )
 		    {
@@ -2162,11 +2169,12 @@ void halucinations( CHAR_DATA *ch )
 void tele_update( GameContext *game )
 {
     TELEPORT_DATA *tele, *tele_next;
+    game = resolve_game_context( game );
 
-    if ( !first_teleport )
+    if ( !game->first_teleport )
       return;
     
-    for ( tele = first_teleport; tele; tele = tele_next )
+    for ( tele = game->first_teleport; tele; tele = tele_next )
     {
 		if (!tele->game)
 			tele->game = game;
@@ -2181,7 +2189,7 @@ void tele_update( GameContext *game )
 		  teleport( tele->room->first_person, tele->room->tele_vnum,
 			 tmp);
 	    }
-	    UNLINK( tele, first_teleport, last_teleport, next, prev );
+	    UNLINK( tele, game->first_teleport, game->last_teleport, next, prev );
 	    DISPOSE( tele );
 	}
     }
@@ -2194,6 +2202,7 @@ void tele_update( GameContext *game )
  */
 void update_handler( GameContext *game )
 {
+    game = resolve_game_context( game );
     static  int     pulse_taxes;
     static  int     pulse_area;
     static  int     pulse_mobile;
@@ -2277,9 +2286,9 @@ void update_handler( GameContext *game )
  	reboot_check(game, 0);
     }
 
-    if ( auction->item && --auction->pulse <= 0 )
+    if ( game->auction && game->auction->item && --game->auction->pulse <= 0 )
     {                                                  
-	auction->pulse = PULSE_AUCTION;                     
+	game->auction->pulse = PULSE_AUCTION;                     
 	auction_update( game );
     }
 
@@ -2339,7 +2348,7 @@ void remove_portal( OBJ_DATA *portal )
     }
 
     for ( pexit = fromRoom->first_exit; pexit; pexit = pexit->next )
-	if ( IS_SET( pexit->exit_info, EX_PORTAL ) )
+	if ( BV_IS_SET( pexit->exit_info, EXFLAG_PORTAL ) )
 	{
 	    found = TRUE;
 	    break;
@@ -2376,6 +2385,7 @@ void remove_portal( OBJ_DATA *portal )
 
 void reboot_check( GameContext *game, time_t reset )
 {
+  game = resolve_game_context( game );
   static const char *const tmsg[] =
   { "SYSTEM: Reboot in 10 seconds.",
     "SYSTEM: Reboot in 30 seconds.",
@@ -2404,7 +2414,7 @@ void reboot_check( GameContext *game, time_t reset )
   
   if ( (current_time % 1800) == 0 )
   {
-    buf = str_printf( "%.24s: %d players", ctime(&current_time), num_descriptors);
+    buf = str_printf( "%.24s: %d players", ctime(&current_time), game->num_descriptors);
     append_to_file(USAGE_FILE, buf);
   }
   
@@ -2417,20 +2427,20 @@ void reboot_check( GameContext *game, time_t reset )
     CHAR_DATA *vch;
     extern bool mud_down;
     
-    if ( auction->item )
+    if ( game->auction && game->auction->item )
     {
-      OBJ_DATA *item = auction->item;
-      CHAR_DATA *seller = auction->seller;
-      CHAR_DATA *buyer = auction->buyer;
-      int bet = auction->bet;
+      OBJ_DATA *item = game->auction->item;
+      CHAR_DATA *seller = game->auction->seller;
+      CHAR_DATA *buyer = game->auction->buyer;
+      int bet = game->auction->bet;
 
-      auction->item = NULL;
-      auction->seller = NULL;
-      auction->buyer = NULL;
-      auction->bet = 0;
-      auction->going = 0;
-      auction->pulse = 0;
-      auction->starting = 0;
+      game->auction->item = NULL;
+      game->auction->seller = NULL;
+      game->auction->buyer = NULL;
+      game->auction->bet = 0;
+      game->auction->going = 0;
+      game->auction->pulse = 0;
+      game->auction->starting = 0;
 
       buf = str_printf( "Sale of %s has been stopped by mud.", item->short_descr);
       talk_auction(buf);
@@ -2447,11 +2457,11 @@ void reboot_check( GameContext *game, time_t reset )
     echo_to_all(AT_YELLOW, "You are forced from these realms by a strong "
         "presence\nas life here is reconstructed.", ECHOTAR_ALL);
     
-    for ( vch = first_char; vch; vch = vch->next )
+    for ( vch = game->first_char; vch; vch = vch->next )
       if ( !IS_NPC(vch) )
         save_char_obj(vch);
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = game->first_ship; ship; ship = ship->next )
       save_ship( ship );
 
     mud_down = TRUE;
@@ -2475,27 +2485,29 @@ void auction_update (GameContext *game)
 {
     int tax, pay;
     std::string buf;
+    game = resolve_game_context( game );
+    AUCTION_DATA *auc = game->auction;
 
-	if (!auction || !auction->item)
+	if (!auc || !auc->item)
 	    return;
 
-	if (!auction->game)
-	    auction->game = game;
+	if (!auc->game)
+	    auc->game = game;
 
-	if (!auction->seller || char_died(auction->seller) || !auction->seller->in_room)
+	if (!auc->seller || char_died(auc->seller) || !auc->seller->in_room)
 	{
-	    OBJ_DATA *item = auction->item;
-	    CHAR_DATA *seller = auction->seller;
-	    CHAR_DATA *buyer = auction->buyer;
-	    int bet = auction->bet;
+	    OBJ_DATA *item = auc->item;
+	    CHAR_DATA *seller = auc->seller;
+	    CHAR_DATA *buyer = auc->buyer;
+	    int bet = auc->bet;
 
-	    auction->item = NULL;
-	    auction->seller = NULL;
-	    auction->buyer = NULL;
-	    auction->bet = 0;
-	    auction->going = 0;
-	    auction->pulse = 0;
-	    auction->starting = 0;
+	    auc->item = NULL;
+	    auc->seller = NULL;
+	    auc->buyer = NULL;
+	    auc->bet = 0;
+	    auc->going = 0;
+	    auc->pulse = 0;
+	    auc->starting = 0;
 
 	    if (buyer && buyer != seller && !char_died(buyer))
 	    {
@@ -2509,41 +2521,41 @@ void auction_update (GameContext *game)
 	    return;
 	}
 
-    switch (++auction->going) /* increase the going state */
+    switch (++auc->going) /* increase the going state */
     {
 	case 1 : /* going once */
 	case 2 : /* going twice */
-	    if (auction->bet > auction->starting)
-		buf = str_printf("%s: going %s for %d.", auction->item->short_descr,
-			((auction->going == 1) ? "once" : "twice"), auction->bet);
+	    if (auc->bet > auc->starting)
+		buf = str_printf("%s: going %s for %d.", auc->item->short_descr,
+			((auc->going == 1) ? "once" : "twice"), auc->bet);
 	    else
-		buf = str_printf("%s: going %s (bid not received yet).", auction->item->short_descr,
-			((auction->going == 1) ? "once" : "twice"));
+		buf = str_printf("%s: going %s (bid not received yet).", auc->item->short_descr,
+			((auc->going == 1) ? "once" : "twice"));
 
 	    talk_auction (buf);
 	    break;
 
 	case 3 : /* SOLD! */
-	    if (!auction->buyer && auction->bet)
+	    if (!auc->buyer && auc->bet)
 	    {
-		bug( "Auction code reached SOLD, with NULL buyer, but %d gold bid", auction->bet );
-		auction->bet = 0;
+		bug( "Auction code reached SOLD, with NULL buyer, but %d gold bid", auc->bet );
+		auc->bet = 0;
 	    }
-	    if (auction->bet > 0 && auction->buyer && auction->buyer != auction->seller
-	     && !char_died(auction->buyer) && auction->buyer->in_room)
+	    if (auc->bet > 0 && auc->buyer && auc->buyer != auc->seller
+	     && !char_died(auc->buyer) && auc->buyer->in_room)
 	    {
-		OBJ_DATA *item = auction->item;
-		CHAR_DATA *buyer = auction->buyer;
-		CHAR_DATA *seller = auction->seller;
-		int bet = auction->bet;
+		OBJ_DATA *item = auc->item;
+		CHAR_DATA *buyer = auc->buyer;
+		CHAR_DATA *seller = auc->seller;
+		int bet = auc->bet;
 
-		auction->item = NULL;
-		auction->seller = NULL;
-		auction->buyer = NULL;
-		auction->bet = 0;
-		auction->going = 0;
-		auction->pulse = 0;
-		auction->starting = 0;
+		auc->item = NULL;
+		auc->seller = NULL;
+		auc->buyer = NULL;
+		auc->bet = 0;
+		auc->going = 0;
+		auc->pulse = 0;
+		auc->starting = 0;
 
 		buf = str_printf("%s sold to %s for %d.",
 			item->short_descr,
@@ -2581,16 +2593,16 @@ void auction_update (GameContext *game)
             }
             else /* not sold */
             {
-                OBJ_DATA *item = auction->item;
-                CHAR_DATA *seller = auction->seller;
+                OBJ_DATA *item = auc->item;
+                CHAR_DATA *seller = auc->seller;
 
-                auction->item = NULL;
-                auction->seller = NULL;
-                auction->buyer = NULL;
-                auction->bet = 0;
-                auction->going = 0;
-                auction->pulse = 0;
-                auction->starting = 0;
+                auc->item = NULL;
+                auc->seller = NULL;
+                auc->buyer = NULL;
+                auc->bet = 0;
+                auc->going = 0;
+                auc->pulse = 0;
+                auc->starting = 0;
 
                 buf = str_printf("No bids received for %s - object has been removed from auction\n.",item->short_descr);
                 talk_auction(buf);

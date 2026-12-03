@@ -966,23 +966,23 @@ static void show_room_viewport(CHAR_DATA *ch, ROOM_INDEX_DATA *to_room)
         set_char_color(AT_EXITS, ch);
         for (EXIT_DATA *pexit = to_room->first_exit; pexit; pexit = pexit->next)
         {
-            if (pexit->to_room && !IS_SET(pexit->exit_info, EX_HIDDEN))
+            if (pexit->to_room && !BV_IS_SET(pexit->exit_info, EXFLAG_HIDDEN))
             {
                 const char *dir_str = (pexit->vdir >= 0 && pexit->vdir <= MAX_DIR + 1)
                     ? dir_name[pexit->vdir] : "none";
                 const char *room_name = pexit->to_room->name ? pexit->to_room->name : "";
                 found = TRUE;
-                if (IS_SET(pexit->exit_info, EX_CLOSED))
+                if (BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED))
                 {
                     exits_buf += str_printf("%-5s - (closed)\n",
                         capitalize(dir_str).c_str());
                 }
-                else if (IS_SET(pexit->exit_info, EX_WINDOW))
+                else if (BV_IS_SET(pexit->exit_info, EXFLAG_WINDOW))
                 {
                     exits_buf += str_printf("%-5s - (window)\n",
                         capitalize(dir_str).c_str());
                 }
-                else if (IS_SET(pexit->exit_info, EX_xAUTO))
+                else if (BV_IS_SET(pexit->exit_info, EXFLAG_xAUTO))
                 {
                     const char *kw = (pexit->keyword && pexit->keyword[0] != '\0')
                         ? pexit->keyword : dir_str;
@@ -1150,14 +1150,15 @@ void do_look_str(CHAR_DATA *ch, const std::string& argument_in)
                 {
                     SHIP_DATA *target;
 
+                    GameContext *ctx = resolve_game_context(ch->game);
                     set_char_color(AT_GREEN, ch);
-                    for (spaceobject = first_spaceobject; spaceobject; spaceobject = spaceobject->next)
+                    for (spaceobject = ctx->first_spaceobject; spaceobject; spaceobject = spaceobject->next)
                         if (space_in_range(ship, spaceobject) && spaceobject->name && str_cmp(spaceobject->name, ""))
                             ch_printf(ch, "%s\n", spaceobject->name);
 
                     {
                         long long ship_sensor = ship->mod ? ship->mod->sensor : ship->sensor;
-                        for (target = first_ship; target; target = target->next)
+                        for (target = ctx->first_ship; target; target = target->next)
                         {
                             if (target != ship && target->spaceobject)
                             {
@@ -1294,7 +1295,7 @@ void do_look_str(CHAR_DATA *ch, const std::string& argument_in)
             for (pexit = ch->in_room->first_exit; pexit; pexit = pexit->next)
             {
                 if (pexit->vdir == DIR_PORTAL
-                &&  IS_SET(pexit->exit_info, EX_PORTAL))
+                &&  BV_IS_SET(pexit->exit_info, EXFLAG_PORTAL))
                 {
                     if (!pexit->to_room)
                         continue;
@@ -1353,17 +1354,17 @@ void do_look_str(CHAR_DATA *ch, const std::string& argument_in)
     {
         if (pexit->keyword)
         {
-            if (IS_SET(pexit->exit_info, EX_CLOSED)
-            &&  !IS_SET(pexit->exit_info, EX_WINDOW))
+            if (BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
+            &&  !BV_IS_SET(pexit->exit_info, EXFLAG_WINDOW))
             {
-                if (IS_SET(pexit->exit_info, EX_SECRET)
+                if (BV_IS_SET(pexit->exit_info, EXFLAG_SECRET)
                 &&  door != -1)
                     send_to_char("Nothing special there.\n", ch);
                 else
                     act(AT_PLAIN, "The $d is closed.", ch, NULL, pexit->keyword, TO_CHAR);
                 return;
             }
-            if (IS_SET(pexit->exit_info, EX_BASHED))
+            if (BV_IS_SET(pexit->exit_info, EXFLAG_BASHED))
                 act(AT_RED, "The $d has been bashed from its hinges!", ch, NULL, pexit->keyword, TO_CHAR);
         }
 
@@ -1377,10 +1378,10 @@ void do_look_str(CHAR_DATA *ch, const std::string& argument_in)
          */
         if (pexit->to_room
         && (IS_AFFECTED(ch, AFF_SCRYING)
-        ||  IS_SET(pexit->exit_info, EX_xLOOK)
+        ||  BV_IS_SET(pexit->exit_info, EXFLAG_xLOOK)
         ||  get_trust(ch) >= LEVEL_IMMORTAL))
         {
-            if (!IS_SET(pexit->exit_info, EX_xLOOK)
+            if (!BV_IS_SET(pexit->exit_info, EXFLAG_xLOOK)
             &&  get_trust(ch) < LEVEL_IMMORTAL)
             {
                 set_char_color(AT_MAGIC, ch);
@@ -1870,7 +1871,7 @@ void do_exits( CHAR_DATA *ch, char *argument )
     for ( pexit = ch->in_room->first_exit; pexit; pexit = pexit->next )
     {
 	if ( pexit->to_room
-	&&  !IS_SET(pexit->exit_info, EX_HIDDEN) )
+	&&  !BV_IS_SET(pexit->exit_info, EXFLAG_HIDDEN) )
 	{
 	    const char *dir_str = (pexit->vdir >= 0 && pexit->vdir <= MAX_DIR + 1)
 	        ? dir_name[pexit->vdir] : "none";
@@ -1878,17 +1879,17 @@ void do_exits( CHAR_DATA *ch, char *argument )
 	    found = TRUE;
 	    if ( !fAuto )
 	    {	
-            if ( IS_SET(pexit->exit_info, EX_CLOSED) )
+            if ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
             {
                 buf += str_printf("%-5s - (closed)\n",
                 capitalize( dir_str ).c_str() );
             }
-            else if ( IS_SET(pexit->exit_info, EX_WINDOW) )
+            else if ( BV_IS_SET(pexit->exit_info, EXFLAG_WINDOW) )
             {
                 buf += str_printf("%-5s - (window)\n",
                 capitalize( dir_str ).c_str() );
             }
-            else if ( IS_SET(pexit->exit_info, EX_xAUTO) )
+            else if ( BV_IS_SET(pexit->exit_info, EXFLAG_xAUTO) )
             {
                 const char *kw = (pexit->keyword && pexit->keyword[0] != '\0')
                     ? pexit->keyword : dir_str;
@@ -2038,7 +2039,7 @@ HELP_DATA *get_help(CHAR_DATA *ch, const std::string& argument_in)
     if (argall.empty() && argument_in == "'")
         argall = "'";
 
-    for (pHelp = first_help; pHelp; pHelp = pHelp->next)
+    for (pHelp = resolve_game_context(ch->game)->first_help; pHelp; pHelp = pHelp->next)
     {
         if (pHelp->level > get_trust(ch))
             continue;
@@ -2101,7 +2102,7 @@ void similar_help_files(CHAR_DATA *ch, const std::string& argument)
     send_to_pager("&C&BSimilar Help Files:\n", ch);
 
     /* First pass: find best similarity level */
-    for (pHelp = first_help; pHelp; pHelp = pHelp->next)
+    for (pHelp = resolve_game_context(ch->game)->first_help; pHelp; pHelp = pHelp->next)
     {
         if (pHelp->level > get_trust(ch))
             continue;
@@ -2133,7 +2134,7 @@ void similar_help_files(CHAR_DATA *ch, const std::string& argument)
     }
 
     /* Second pass: display matches or open best match */
-    for (pHelp = first_help; pHelp; pHelp = pHelp->next)
+    for (pHelp = resolve_game_context(ch->game)->first_help; pHelp; pHelp = pHelp->next)
     {
         if (pHelp->level > get_trust(ch))
             continue;
@@ -2336,7 +2337,7 @@ void do_hset( CHAR_DATA *ch, char *argument )
         }
         
         fprintf( fpout, "#AREA   Help Index~\n\n#HELPS\n\n" );
-        for ( pHelp = first_help; pHelp; pHelp = pHelp->next )
+        for ( pHelp = resolve_game_context(ch->game)->first_help; pHelp; pHelp = pHelp->next )
             fprintf( fpout, "%d %s~\n%s~\n\n",
                 pHelp->level, pHelp->keyword, help_fix(pHelp->text) );
 
@@ -2356,8 +2357,9 @@ void do_hset( CHAR_DATA *ch, char *argument )
     }
     if ( !str_cmp( arg1, "remove" ) )
     { 	
+        GameContext *ctx = resolve_game_context(ch->game);
         olc_invalidate_target( pHelp, "The help entry you were editing was removed; editing aborted.\n" );
-        for ( CHAR_DATA *ech = first_char; ech; ech = ech->next )
+        for ( CHAR_DATA *ech = ctx->first_char; ech; ech = ech->next )
         {
             if ( ech->dest_buf == pHelp &&
                  ( ech->substate == SUB_HELP_EDIT ||
@@ -2374,7 +2376,7 @@ void do_hset( CHAR_DATA *ch, char *argument )
                     send_to_char( "The help entry you were editing was removed; editing aborted.\n", ech );
             }
         }
-        UNLINK( pHelp, first_help, last_help, next, prev );
+        UNLINK( pHelp, ctx->first_help, ctx->last_help, next, prev );
         STR_DISPOSE( pHelp->text );
         STR_DISPOSE( pHelp->keyword );
         DISPOSE( pHelp );
@@ -2441,7 +2443,7 @@ void do_hlist( CHAR_DATA *ch, char *argument )
     }
     set_pager_color( AT_GREEN, ch );
     pager_printf( ch, "Help Topics in level range %d to %d:\n\n", min, max );
-    for ( cnt = 0, help = first_help; help; help = help->next )
+    for ( cnt = 0, help = resolve_game_context(ch->game)->first_help; help; help = help->next )
 	if ( help->level >= min && help->level <= max )
 	{
 	    pager_printf( ch, "  %3d %s\n", help->level, help->keyword );
@@ -2713,7 +2715,7 @@ void do_who( CHAR_DATA *ch, char *argument )
 	 }
 
 /* start from last to first to get it in the proper order */
-	 for ( d = last_descriptor; d; d = d->prev )
+	 for ( d = resolve_game_context(ch->game)->last_descriptor; d; d = d->prev )
 	 {
 	CHAR_DATA *wch;
 	std::string race;
@@ -3101,7 +3103,7 @@ void do_where( CHAR_DATA *ch, char *argument )
 	found = FALSE;
 	{
 	    std::vector<DESCRIPTOR_DATA *> targets;
-	    for ( d = first_descriptor; d; d = d->next )
+	    for ( d = resolve_game_context(ch->game)->first_descriptor; d; d = d->next )
 	    {
 		if ( comm_desc_alive( d ) && (d->connected == CON_PLAYING || d->connected == CON_EDITING ) )
 		    targets.push_back( d );
@@ -3130,7 +3132,7 @@ void do_where( CHAR_DATA *ch, char *argument )
     else
     {
 	found = FALSE;
-	for ( victim = first_char; victim; victim = victim->next )
+	for ( victim = resolve_game_context(ch->game)->first_char; victim; victim = victim->next )
 	    if ( victim->in_room
 	    &&   victim->in_room->area == ch->in_room->area
 	    &&   !IS_AFFECTED(victim, AFF_HIDE)
@@ -3215,17 +3217,18 @@ void do_practice( CHAR_DATA *ch, char *argument )
 	int	col;
 	sh_int	lasttype, cnt;
 
+	GameContext *ctx = resolve_game_context(ch->game);
 	col = cnt = 0;	lasttype = SKILL_SPELL;
 	set_pager_color( AT_MAGIC, ch );
-	for ( sn = 0; sn < top_sn; sn++ )
+	for ( sn = 0; sn < ctx->top_sn; sn++ )
 	{
-	    if ( !skill_table[sn]->name )
+	    if ( !ctx->skill_table[sn]->name )
 		break;
 
-            if ( skill_table[sn]->guild < 0 || skill_table[sn]->guild >= MAX_ABILITY )
+            if ( ctx->skill_table[sn]->guild < 0 || ctx->skill_table[sn]->guild >= MAX_ABILITY )
                 continue;
 
-	    if ( strcmp(skill_table[sn]->name, "reserved") == 0
+	    if ( strcmp(ctx->skill_table[sn]->name, "reserved") == 0
 	    && ( IS_IMMORTAL(ch) ) )
 	    {
 		if ( col % 3 != 0 )
@@ -3234,7 +3237,7 @@ void do_practice( CHAR_DATA *ch, char *argument )
 "&R--------------------------------[Spells]---------------------------------\n&r", ch);
 		col = 0;
 	    }
-	    if ( skill_table[sn]->type != lasttype )
+	    if ( ctx->skill_table[sn]->type != lasttype )
 	    {
 		if ( !cnt )
 		    send_to_pager( "&r                                (none)\n&w", ch );
@@ -3243,30 +3246,30 @@ void do_practice( CHAR_DATA *ch, char *argument )
 		    send_to_pager( "\n&r", ch );
 		pager_printf( ch,
 "&R--------------------------------%ss---------------------------------\n&r",
-			 get_flag_name(skill_tname, skill_table[sn]->type, SKILL_MAX));
+			 get_flag_name(skill_tname, ctx->skill_table[sn]->type, SKILL_MAX));
 		col = cnt = 0;
 	    }
-	    lasttype = skill_table[sn]->type;
+	    lasttype = ctx->skill_table[sn]->type;
 
-            if ( skill_table[sn]->guild < 0 || skill_table[sn]->guild >= MAX_ABILITY )
+            if ( ctx->skill_table[sn]->guild < 0 || ctx->skill_table[sn]->guild >= MAX_ABILITY )
                 continue;
 
-	    if (  ch->pcdata->learned[sn] <= 0  &&  ch->skill_level[skill_table[sn]->guild] < skill_table[sn]->min_level )
+	    if (  ch->pcdata->learned[sn] <= 0  &&  ch->skill_level[ctx->skill_table[sn]->guild] < ctx->skill_table[sn]->min_level )
  	        continue;
 
 	    if ( ch->pcdata->learned[sn] == 0
-	    &&   SPELL_FLAG(skill_table[sn], SF_SECRETSKILL) )
+	    &&   SPELL_FLAG(ctx->skill_table[sn], SF_SECRETSKILL) )
 		continue;
 
 	    ++cnt;
        if ( ch->pcdata->learned[sn] >= 100 )
        {
 	      pager_printf( ch, "&R%18s %3d%%  &r",
-		   skill_table[sn]->name, ch->pcdata->learned[sn] );
+		   ctx->skill_table[sn]->name, ch->pcdata->learned[sn] );
        }
        else
          pager_printf( ch, "&r%18s %3d%%  ",
-		   skill_table[sn]->name, ch->pcdata->learned[sn] );
+		   ctx->skill_table[sn]->name, ch->pcdata->learned[sn] );
 	    if ( ++col % 3 == 0 )
 		send_to_pager( "\n&r", ch );
 	}
@@ -3277,6 +3280,7 @@ void do_practice( CHAR_DATA *ch, char *argument )
     }
     else
     {
+	GameContext *ctx = resolve_game_context(ch->game);
 	CHAR_DATA *mob;
 	int adept;
 	bool can_prac = TRUE;
@@ -3307,7 +3311,7 @@ void do_practice( CHAR_DATA *ch, char *argument )
 	    return;
         }
 	
-	if ( skill_table[sn]->guild < 0  || skill_table[sn]->guild >= MAX_ABILITY )
+	if ( ctx->skill_table[sn]->guild < 0  || ctx->skill_table[sn]->guild >= MAX_ABILITY )
         {
 	    act( AT_TELL, "$n tells you 'I cannot teach you that...'",
 		mob, NULL, ch, TO_VICT );
@@ -3315,14 +3319,14 @@ void do_practice( CHAR_DATA *ch, char *argument )
 	}
 	
 	if ( can_prac &&  !IS_NPC(ch)
-	&&   ch->skill_level[skill_table[sn]->guild] < skill_table[sn]->min_level )
+	&&   ch->skill_level[ctx->skill_table[sn]->guild] < ctx->skill_table[sn]->min_level )
 	{
 	    act( AT_TELL, "$n tells you 'You're not ready to learn that yet...'",
 		mob, NULL, ch, TO_VICT );
 	    return;
 	}
 
-	if ( is_name( get_flag_name(skill_tname,skill_table[sn]->type,SKILL_MAX), CANT_PRAC ) )
+	if ( is_name( get_flag_name(skill_tname,ctx->skill_table[sn]->type,SKILL_MAX), CANT_PRAC ) )
 	{
 	    act( AT_TELL, "$n tells you 'I do not know how to teach that.'",  
 		  mob, NULL, ch, TO_VICT );
@@ -3332,10 +3336,10 @@ void do_practice( CHAR_DATA *ch, char *argument )
 	/*
 	 * Skill requires a special teacher
 	 */
-	if ( skill_table[sn]->teachers && skill_table[sn]->teachers[0] != '\0' )
+	if ( ctx->skill_table[sn]->teachers && ctx->skill_table[sn]->teachers[0] != '\0' )
 	{
 	    buf = std::to_string(mob->pIndexData->vnum);
-	    if ( !is_name( buf, skill_table[sn]->teachers ) )
+	    if ( !is_name( buf, ctx->skill_table[sn]->teachers ) )
 	    {
 		act( AT_TELL, "$n tells you, 'I know not know how to teach that.'",
 		    mob, NULL, ch, TO_VICT );
@@ -3351,9 +3355,9 @@ void do_practice( CHAR_DATA *ch, char *argument )
 	
 	adept = 20;
 
-        if ( ch->gold < skill_table[sn]->min_level*10 )
+        if ( ch->gold < ctx->skill_table[sn]->min_level*10 )
 	{
-	    buf = str_printf("$n tells you, 'I charge %d credits to teach that. You don't have enough.'", skill_table[sn]->min_level*10);
+	    buf = str_printf("$n tells you, 'I charge %d credits to teach that. You don't have enough.'", ctx->skill_table[sn]->min_level*10);
 	    act( AT_TELL, buf, mob, NULL, ch, TO_VICT );
 	    return;
 	}
@@ -3361,19 +3365,19 @@ void do_practice( CHAR_DATA *ch, char *argument )
 	if ( ch->pcdata->learned[sn] >= adept )
 	{
 	    buf = str_printf("$n tells you, 'I've taught you everything I can about %s.'",
-		skill_table[sn]->name );
+		ctx->skill_table[sn]->name );
 	    act( AT_TELL, buf, mob, NULL, ch, TO_VICT );
 	    act( AT_TELL, "$n tells you, 'You'll have to practice it on your own now...'",
 		mob, NULL, ch, TO_VICT );
 	}
 	else
 	{
-	    ch->gold -= skill_table[sn]->min_level*10;
+	    ch->gold -= ctx->skill_table[sn]->min_level*10;
 	    ch->pcdata->learned[sn] += int_app[get_curr_int(ch)].learn;
 	    act( AT_ACTION, "You practice $T.",
-		    ch, NULL, skill_table[sn]->name, TO_CHAR );
+		    ch, NULL, ctx->skill_table[sn]->name, TO_CHAR );
 	    act( AT_ACTION, "$n practices $T.",
-		    ch, NULL, skill_table[sn]->name, TO_ROOM );
+		    ch, NULL, ctx->skill_table[sn]->name, TO_ROOM );
 	    if ( ch->pcdata->learned[sn] >= adept )
 	    {
 		ch->pcdata->learned[sn] = adept;
@@ -3405,6 +3409,7 @@ void do_teach( CHAR_DATA *ch, char *argument )
     }
     else
     {
+	GameContext *ctx = resolve_game_context(ch->game);
 	CHAR_DATA *victim;
 	int adept;
 
@@ -3435,21 +3440,21 @@ void do_teach( CHAR_DATA *ch, char *argument )
 	    return;
         }
 	
-	if ( skill_table[sn]->guild < 0  || skill_table[sn]->guild >= MAX_ABILITY )
+	if ( ctx->skill_table[sn]->guild < 0  || ctx->skill_table[sn]->guild >= MAX_ABILITY )
         {
 	    act( AT_TELL, "Thats just not going to happen.",
 		victim, NULL, ch, TO_VICT );
 	    return;
 	}
 	
-	if ( victim->skill_level[skill_table[sn]->guild] < skill_table[sn]->min_level )
+	if ( victim->skill_level[ctx->skill_table[sn]->guild] < ctx->skill_table[sn]->min_level )
 	{
 	    act( AT_TELL, "$n isn't ready to learn that yet.",
 		victim, NULL, ch, TO_VICT );
 	    return;
 	}
 
-	if ( is_name( get_flag_name(skill_tname, skill_table[sn]->type,SKILL_MAX), CANT_PRAC ) )
+	if ( is_name( get_flag_name(skill_tname, ctx->skill_table[sn]->type,SKILL_MAX), CANT_PRAC ) )
 	{
 	    act( AT_TELL, "You are unable to teach that skill.",  
 		  victim, NULL, ch, TO_VICT );
@@ -3474,10 +3479,10 @@ void do_teach( CHAR_DATA *ch, char *argument )
 	        victim->pcdata->learned[sn] + int_app[get_curr_int(ch)].learn);
 	    buf = str_printf("You teach %s $T.", victim->name );
 	    act( AT_ACTION, buf,
-		    ch, NULL, skill_table[sn]->name, TO_CHAR );
+		    ch, NULL, ctx->skill_table[sn]->name, TO_CHAR );
 	    buf = str_printf("%s teaches you $T.", ch->name );
 	    act( AT_ACTION, buf,
-		    victim, NULL, skill_table[sn]->name, TO_CHAR );
+		    victim, NULL, ctx->skill_table[sn]->name, TO_CHAR );
 	}
     }
     return;
@@ -3625,9 +3630,10 @@ void do_socials( CHAR_DATA *ch, char *argument )
     int col = 0;
     SOCIALTYPE *social;
 
+    GameContext *ctx = resolve_game_context(ch->game);
     set_pager_color( AT_PLAIN, ch );
     for ( iHash = 0; iHash < 27; iHash++ )
-	for ( social = social_index[iHash]; social; social = social->next )
+	for ( social = ctx->social_index[iHash]; social; social = social->next )
 	{
 	    pager_printf( ch, "%-12s", social->name );
 	    if ( ++col % 6 == 0 )
@@ -3647,12 +3653,13 @@ void do_commands( CHAR_DATA *ch, char *argument )
     int hash;
     CMDTYPE *command;
 
+    GameContext *ctx = resolve_game_context(ch->game);
     col = 0;
     set_pager_color( AT_PLAIN, ch );
     if ( argument[0] == '\0' )
     {
 	for ( hash = 0; hash < 126; hash++ )
-	    for ( command = command_hash[hash]; command; command = command->next )
+	    for ( command = ctx->command_hash[hash]; command; command = command->next )
 		if ( command->level <  LEVEL_HERO
 		&&   command->level <= get_trust( ch )
 		&&  command->name && !(command->name[0] == 'm' && command->name[1] == 'p') )
@@ -3668,7 +3675,7 @@ void do_commands( CHAR_DATA *ch, char *argument )
     {
 	found = FALSE;
 	for ( hash = 0; hash < 126; hash++ )
-	    for ( command = command_hash[hash]; command; command = command->next )
+	    for ( command = ctx->command_hash[hash]; command; command = command->next )
 		if ( command->level <  LEVEL_HERO
 		&&   command->level <= get_trust( ch )
 		&&  command->name
@@ -4203,7 +4210,7 @@ void do_areas( CHAR_DATA *ch, char *argument )
     send_to_pager("\n   Author    |             Area                     | Recommended |  Enforced\n", ch);
     send_to_pager("-------------+--------------------------------------+-------------+-----------\n", ch);
 
-    for ( pArea = first_area; pArea; pArea = pArea->next )
+    for ( pArea = resolve_game_context(ch->game)->first_area; pArea; pArea = pArea->next )
 	pager_printf(ch, "%-12s | %-36s | %4d - %-4d | %3d - %-3d \n", 
 	 	pArea->author, pArea->name, pArea->low_soft_range, 
 		pArea->hi_soft_range, pArea->low_hard_range, 
@@ -4288,28 +4295,29 @@ void do_slist( CHAR_DATA *ch, char *argument )
       snprintf(skn, sizeof(skn), "\n\t\t\t** General Skills **\n" );
    set_pager_color( AT_CYAN, ch );
 
+   GameContext *ctx = resolve_game_context(ch->game);
    send_to_pager(skn,ch);
    for (i=lowlev; i <= hilev; i++)
    {
 //	lFound= 0;
-	for ( sn = 0; sn < top_sn; sn++ )
+	for ( sn = 0; sn < ctx->top_sn; sn++ )
 	{
-	    if ( !skill_table[sn]->name )
+	    if ( !ctx->skill_table[sn]->name )
 		break;
 
-            if ( skill_table[sn]->guild != ability)
+            if ( ctx->skill_table[sn]->guild != ability)
 		continue;
 
 	    if ( ch->pcdata->learned[sn] == 0
-	    &&   SPELL_FLAG(skill_table[sn], SF_SECRETSKILL) )
+	    &&   SPELL_FLAG(ctx->skill_table[sn], SF_SECRETSKILL) )
 		continue;
 
-	    if(i==skill_table[sn]->min_level  )
+	    if(i==ctx->skill_table[sn]->min_level  )
 	    {
            set_pager_color( AT_LBLUE, ch );
 
 	        pager_printf(ch, "(%3d) %-18.18s  ",
-                       i,  skill_table[sn]->name );
+                       i,  ctx->skill_table[sn]->name );
                 if ( ++col == 3 )
                 {
                   pager_printf(ch, "\n");
@@ -4789,9 +4797,10 @@ void do_nohelps(CHAR_DATA *ch, char *argument)
   {
     send_to_char("&C&YCommands for which there are no help files:\n\n", ch);
 
+    GameContext *ctx = resolve_game_context(ch->game);
     for ( hash = 0; hash < 126; hash++ )
      {
-       for ( command = command_hash[hash]; command; command = command->next )
+       for ( command = ctx->command_hash[hash]; command; command = command->next )
 	{
 	      	if(!get_help(ch, command->name) )
 	      	{
@@ -4810,15 +4819,16 @@ void do_nohelps(CHAR_DATA *ch, char *argument)
 
    if(!str_cmp(arg, "skills") || !str_cmp(arg, "spells") )
    {
+     GameContext *ctx = resolve_game_context(ch->game);
      send_to_char("&CSkills/Spells for which there are no help files:\n\n", ch);
    
-     for ( sn = 0; sn < top_sn && skill_table[sn] && skill_table[sn]->name; sn++ )
+     for ( sn = 0; sn < ctx->top_sn && ctx->skill_table[sn] && ctx->skill_table[sn]->name; sn++ )
      {
-   	if ( sn == 0 && !str_cmp(skill_table[sn]->name, "reserved") )
+   	if ( sn == 0 && !str_cmp(ctx->skill_table[sn]->name, "reserved") )
    	   continue;
-   	if(!get_help(ch, skill_table[sn]->name))
+   	if(!get_help(ch, ctx->skill_table[sn]->name))
    	{
-   	   ch_printf(ch, "&W%-22s ", skill_table[sn]->name);
+   	   ch_printf(ch, "&W%-22s ", ctx->skill_table[sn]->name);
    	   if ( ++col % 3 == 0 )
    	     {
    	     	send_to_char("\n", ch);
@@ -4834,7 +4844,7 @@ void do_nohelps(CHAR_DATA *ch, char *argument)
    {
         send_to_char("&GAreas for which there are no help files:\n\n", ch);
    
-        for (tArea = first_area; tArea;tArea = tArea->next)
+        for (tArea = resolve_game_context(ch->game)->first_area; tArea;tArea = tArea->next)
         {
     	  if(!get_help(ch, tArea->name) )
     	   {

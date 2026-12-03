@@ -288,7 +288,7 @@ static std::string gmcp_build_exits_json(ROOM_INDEX_DATA *room)
     {
         if (!pexit->to_room || pexit->vdir < 0 || pexit->vdir > DIR_SOMEWHERE || !dir_name[pexit->vdir])
             continue;
-        if (IS_SET(pexit->exit_info, EX_SECRET) && IS_SET(pexit->exit_info, EX_CLOSED))
+        if (BV_IS_SET(pexit->exit_info, EXFLAG_SECRET) && BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED))
             continue;
         if (!first)
             out += ",";
@@ -851,7 +851,7 @@ void gmcp_send_all(void (*func)(DESCRIPTOR_DATA *))
         return;
 
     std::vector<DESCRIPTOR_DATA *> targets;
-    for (DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+    for (DESCRIPTOR_DATA *d = GameContext::current()->first_descriptor; d; d = d->next)
     {
         if (!d->closing && !d->write_failed && d->descriptor >= 0 && d->connected == CON_PLAYING && d->gmcp_enabled)
             targets.push_back(d);

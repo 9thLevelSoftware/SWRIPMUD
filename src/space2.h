@@ -773,8 +773,9 @@ inline void space_learn_combat_from_success( CHAR_DATA *ch )
 inline void space_show_landing_choices( CHAR_DATA *ch, SHIP_DATA *ship )
 {
     SPACE_DATA *spaceobj;
+    GameContext *game = resolve_game_context(ch ? ch->game : (ship ? ship->game : nullptr));
     ch_printf(ch, "%s", "Choices:\n" );
-    for( spaceobj = first_spaceobject; spaceobj; spaceobj = spaceobj->next )
+    for( spaceobj = game->first_spaceobject; spaceobj; spaceobj = spaceobj->next )
     {
         if( space_in_range( ship, spaceobj ) )
         {

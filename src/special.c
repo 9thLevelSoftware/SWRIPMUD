@@ -305,7 +305,7 @@ bool spec_newbie_pilot( CHAR_DATA *ch )
 static SPELL_FUN *find_special_spell(const char *name, int &sn)
 {
     sn = skill_lookup(name);
-    return IS_VALID_SN(sn) ? skill_table[sn]->spell_fun : nullptr;
+    return IS_VALID_SN(sn) ? GameContext::current()->skill_table[sn]->spell_fun : nullptr;
 }
 
 bool spec_jedi( CHAR_DATA *ch )

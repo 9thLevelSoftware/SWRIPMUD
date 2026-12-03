@@ -36,10 +36,6 @@
 #include "mud.h"
 
 
-BOUNTY_DATA * first_disintigration;
-BOUNTY_DATA * last_disintigration;
-
-
 int xp_compute( CHAR_DATA *ch, CHAR_DATA *victim );
 
 static constexpr const char *bounty_path = SYSTEM_DIR DISINTIGRATION_LIST;
@@ -94,7 +90,7 @@ static bool publish_bounty_file(const char *path, const std::string &contents)
 static std::string bounty_list_contents(const BountyIntent *replacement, const BOUNTY_DATA *excluded)
 {
     std::ostringstream out;
-    for (const BOUNTY_DATA *bounty = first_disintigration; bounty; bounty = bounty->next)
+    for (const BOUNTY_DATA *bounty = resolve_game_context(bounty_game)->first_disintigration; bounty; bounty = bounty->next)
         if (bounty != excluded && (!replacement || str_cmp(bounty->target, replacement->target)))
             out << bounty->target << '\n' << bounty->amount << '\n' << bounty->poster << '\n';
     if (replacement && replacement->amount > 0)
@@ -176,12 +172,13 @@ static bool recover_bounty_transaction()
     }
     else
     {
+        GameContext *ctx = resolve_game_context(bounty_game);
         CREATE(bounty, BOUNTY_DATA, 1);
-        bounty->game = bounty_game;
+        bounty->game = ctx;
         bounty->target = STRALLOC(intent.target);
         bounty->amount = intent.amount;
         bounty->poster = STRALLOC(intent.poster);
-        LINK(bounty, first_disintigration, last_disintigration, next, prev);
+        LINK(bounty, ctx->first_disintigration, ctx->last_disintigration, next, prev);
     }
     return clear_bounty_intent();
 }
@@ -252,7 +249,8 @@ static bool is_bounty_hunter( const CHAR_DATA *ch )
 
 static void free_bounty( BOUNTY_DATA *bounty )
 {
-    UNLINK(bounty, first_disintigration, last_disintigration, next, prev);
+    GameContext *ctx = resolve_game_context(bounty->game ? bounty->game : bounty_game);
+    UNLINK(bounty, ctx->first_disintigration, ctx->last_disintigration, next, prev);
     STRFREE(bounty->target);
     STRFREE(bounty->poster);
     DISPOSE(bounty);
@@ -262,7 +260,7 @@ bool is_disintigration( CHAR_DATA *victim )
 {
     BOUNTY_DATA *bounty;
 
-    for ( bounty = first_disintigration; bounty; bounty = bounty->next )
+    for ( bounty = resolve_game_context(victim ? victim->game : bounty_game)->first_disintigration; bounty; bounty = bounty->next )
     if ( !str_cmp( victim->name , bounty->target ) )
              return TRUE;
     return FALSE;                           
@@ -272,7 +270,7 @@ BOUNTY_DATA *get_disintigration( char *target )
 {
     BOUNTY_DATA *bounty;
     
-    for ( bounty = first_disintigration; bounty; bounty = bounty->next )
+    for ( bounty = resolve_game_context(bounty_game)->first_disintigration; bounty; bounty = bounty->next )
        if ( !str_cmp( target, bounty->target ) )
          return bounty;
     return NULL;
@@ -280,8 +278,9 @@ BOUNTY_DATA *get_disintigration( char *target )
 
 void load_bounties( GameContext *game )
 {
-    bounty_game = game;
-    first_disintigration = last_disintigration = nullptr;
+    GameContext *ctx = resolve_game_context(game);
+    bounty_game = ctx;
+    ctx->first_disintigration = ctx->last_disintigration = nullptr;
     log_string("Loading disintigrations...");
 
     const char *path = SYSTEM_DIR DISINTIGRATION_LIST;
@@ -311,11 +310,11 @@ void load_bounties( GameContext *game )
 
         BOUNTY_DATA *bounty;
         CREATE(bounty, BOUNTY_DATA, 1);
-        bounty->game = game;
+        bounty->game = ctx;
         bounty->target = STRALLOC(target);
         bounty->amount = std::min<long>(amount, INT_MAX);
         bounty->poster = STRALLOC(poster);
-        LINK(bounty, first_disintigration, last_disintigration, next, prev);
+        LINK(bounty, ctx->first_disintigration, ctx->last_disintigration, next, prev);
     }
     if (!recover_bounty_transaction())
     {
@@ -341,7 +340,7 @@ void do_bounties( CHAR_DATA *ch, char *argument )
     }
     set_char_color( AT_WHITE, ch );
     send_to_char( "\nBounty                      Amount          Poster\n", ch );
-    for ( bounty = first_disintigration; bounty; bounty = bounty->next )
+    for ( bounty = resolve_game_context(ch->game)->first_disintigration; bounty; bounty = bounty->next )
     {
         set_char_color( AT_RED, ch );
         ch_printf( ch, "%-26s %-14ld %-20s\n", bounty->target, bounty->amount, bounty->poster );
@@ -381,7 +380,7 @@ static void post_bounty( CHAR_DATA *ch, CHAR_DATA *victim, int amount )
     const std::string message = str_printf("&R%s has added %d credits to the bounty on %s.\n",
         ch->name, amount, victim->name);
     send_to_char(message, ch);
-    for (CHAR_DATA *recipient = first_char; recipient; recipient = recipient->next)
+    for (CHAR_DATA *recipient = resolve_game_context(ch->game)->first_char; recipient; recipient = recipient->next)
     {
         if (recipient != ch && !IS_NPC(recipient)
             && (is_bounty_hunter(recipient) || get_trust(recipient) >= LEVEL_IMMORTAL))

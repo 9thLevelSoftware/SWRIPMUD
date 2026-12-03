@@ -114,8 +114,6 @@ static char *safe_get_extra_descr( const std::string& name, EXTRA_DESCR_DATA *ed
 char reboot_time[50];
 time_t new_boot_time_t;
 extern struct tm new_boot_struct;
-extern OBJ_INDEX_DATA *obj_index_hash[MAX_KEY_HASH];
-extern MOB_INDEX_DATA *mob_index_hash[MAX_KEY_HASH];
 
 bool check_for_immroom( CHAR_DATA *ch, ROOM_INDEX_DATA *location)
 {
@@ -141,8 +139,9 @@ void do_wizhelp( CHAR_DATA *ch, char *argument )
 
     col = 0;
     set_pager_color( AT_PLAIN, ch );
+    GameContext *game = resolve_game_context(ch->game);
     for ( hash = 0; hash < 126; hash++ )
-	for ( cmd = command_hash[hash]; cmd; cmd = cmd->next )
+	for ( cmd = game->command_hash[hash]; cmd; cmd = cmd->next )
 	    if ( cmd->level >= LEVEL_HERO
 	    &&   cmd->level <= get_trust( ch ) 
             && (!cmd->commandgroup.any() || (cmd->commandgroup.intersects(ch->pcdata->commandgroup))))
@@ -185,7 +184,7 @@ void do_restrict( CHAR_DATA *ch, char *argument )
     level = UMAX( UMIN( get_trust( ch ), level ), 0 );
 
     hash = command_hash_bucket(arg.front());
-    for ( cmd = command_hash[hash]; cmd; cmd = cmd->next )
+    for ( cmd = resolve_game_context(ch->game)->command_hash[hash]; cmd; cmd = cmd->next )
     {
 	if ( !str_prefix( arg, cmd->name )
 	&&    cmd->level <= get_trust( ch ) )
@@ -226,7 +225,7 @@ CHAR_DATA *get_waiting_desc( CHAR_DATA *ch, const std::string& name )
   static unsigned int number_of_hits; 
   
   number_of_hits = 0; 
-  for ( d = first_descriptor; d; d = d->next ) 
+  for ( d = resolve_game_context(ch->game)->first_descriptor; d; d = d->next ) 
     { 
     if ( d->closing || d->write_failed )
       continue;
@@ -270,7 +269,7 @@ void do_authorize( CHAR_DATA *ch, char *argument )
      send_to_char( " Chosen Character Name\n", ch );
      send_to_char( "---------------------------------------------\n", ch );
      std::vector<DESCRIPTOR_DATA *> targets;
-     for ( d = first_descriptor; d; d = d->next )
+     for ( d = resolve_game_context(ch->game)->first_descriptor; d; d = d->next )
      {
          if ( comm_desc_alive( d ) )
              targets.push_back( d );
@@ -520,7 +519,7 @@ void do_disconnect( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    for ( d = first_descriptor; d; d = d->next )
+    for ( d = resolve_game_context(ch->game)->first_descriptor; d; d = d->next )
     {
 	if ( d == victim->desc )
 	{
@@ -585,7 +584,7 @@ void do_forceclose( CHAR_DATA *ch, char *argument )
     }
     desc = strtoi( arg );
 
-    for ( d = first_descriptor; d; d = d->next )
+    for ( d = resolve_game_context(ch->game)->first_descriptor; d; d = d->next )
     {
 	if ( d->descriptor == desc )
 	{
@@ -615,7 +614,7 @@ void echo_to_all( sh_int AT_COLOR, const std::string& argument, sh_int tar )
     if ( argument.empty() )
 	return;
     std::vector<DESCRIPTOR_DATA *> targets;
-    for ( d = first_descriptor; d; d = d->next )
+    for ( d = GameContext::current()->first_descriptor; d; d = d->next )
     {
         if ( comm_desc_alive( d ) && ( d->connected == CON_PLAYING || d->connected == CON_EDITING ) )
             targets.push_back( d );
@@ -873,7 +872,7 @@ void do_transfer( CHAR_DATA *ch, const std::string& argument )
     if ( !str_cmp( arg1, "all" ) && get_trust( ch ) >= LEVEL_GREATER )
     {
         std::vector<DESCRIPTOR_DATA *> targets;
-        for( d = first_descriptor; d; d = d->next )
+        for( d = resolve_game_context(ch->game)->first_descriptor; d; d = d->next )
         {
             if( comm_desc_alive( d ) && d->connected == CON_PLAYING && d->character && d->character != ch && d->character->in_room )
                 targets.push_back( d );
@@ -1092,7 +1091,7 @@ void do_at( CHAR_DATA *ch, char *argument )
      * See if 'ch' still exists before continuing!
      * Handles 'at XXXX quit' case.
      */
-    for ( wch = first_char; wch; wch = wch->next )
+    for ( wch = resolve_game_context(ch->game)->first_char; wch; wch = wch->next )
     {
 	if ( wch == ch )
 	{
@@ -1207,7 +1206,7 @@ void do_rstat( CHAR_DATA *ch, char *argument )
 		(pexit->vdir >= 0 && pexit->vdir < 10) ? dir_text[pexit->vdir] : "?",
 		pexit->to_room ? pexit->to_room->vnum : 0,
 		pexit->key,
-		pexit->exit_info,
+		bitset_to_int(pexit->exit_info),
 		pexit->keyword ? pexit->keyword : "",
 		(pexit->description && pexit->description[0] != '\0')
 		    ? pexit->description : "(none).\n",
@@ -1297,7 +1296,7 @@ void do_rstat( CHAR_DATA *ch, char *argument )
 		(pexit->vdir >= 0 && pexit->vdir < 10) ? dir_text[pexit->vdir] : "?",
 		pexit->to_room ? pexit->to_room->vnum : 0,
 		pexit->key,
-		pexit->exit_info,
+		bitset_to_int(pexit->exit_info),
 		(pexit->keyword && pexit->keyword[0] != '\0') ? pexit->keyword : "(none)" );
     return;
 }
@@ -1617,7 +1616,7 @@ ch_printf( ch,
 		lookup_spec( victim->spec_fun ),
 		victim->spec_2 ? lookup_spec( victim->spec_2 ) : "" );
     ch_printf( ch, "Body Parts : %s\n",
-	flag_string(victim->xflags, part_flags) );
+	flag_string(victim->xflags, part_flags, PART_MAX) );
     ch_printf( ch, "Resistant  : %s\n",
 	bitset_to_string(victim->resistant, ris_flags).c_str() );
     ch_printf( ch, "Immune     : %s\n",
@@ -1625,9 +1624,9 @@ ch_printf( ch,
     ch_printf( ch, "Susceptible: %s\n",
 	bitset_to_string(victim->susceptible, ris_flags).c_str() );
     ch_printf( ch, "Attacks    : %s\n",
-	flag_string(victim->attacks, attack_flags) );
+	flag_string(victim->attacks, attack_flags, ATTACK_MAX) );
     ch_printf( ch, "Defenses   : %s\n",
-	flag_string(victim->defenses, defense_flags) );
+	flag_string(victim->defenses, defense_flags, DEFENSE_MAX) );
     for ( paf = victim->first_affect; paf; paf = paf->next )
     {
         skill = get_skilltype(paf->type);
@@ -1701,8 +1700,9 @@ void do_mfind( CHAR_DATA *ch, char *argument )
      * your mud... likely under 3000 times.
      * -Thoric
      */
+    GameContext *game = resolve_game_context(ch->game);
     for ( hash = 0; hash < MAX_KEY_HASH; hash++ )
-	for ( pMobIndex = mob_index_hash[hash];
+	for ( pMobIndex = game->mob_index_hash[hash];
 	      pMobIndex;
 	      pMobIndex = pMobIndex->next )
 	    if ( fAll || nifty_is_name( arg, pMobIndex->player_name ) )
@@ -1776,8 +1776,9 @@ void do_ofind( CHAR_DATA *ch, char *argument )
      * your mud... likely under 3000 times.
      * -Thoric
      */
+    GameContext *game = resolve_game_context(ch->game);
     for ( hash = 0; hash < MAX_KEY_HASH; hash++ )
-	for ( pObjIndex = obj_index_hash[hash];
+	for ( pObjIndex = game->obj_index_hash[hash];
 	      pObjIndex;
 	      pObjIndex = pObjIndex->next )
 	    if ( fAll || nifty_is_name( arg, pObjIndex->name ) )
@@ -1812,7 +1813,7 @@ void do_mwhere( CHAR_DATA *ch, char *argument )
 
     set_pager_color( AT_PLAIN, ch );
     found = FALSE;
-    for ( victim = first_char; victim; victim = victim->next )
+    for ( victim = resolve_game_context(ch->game)->first_char; victim; victim = victim->next )
     {
 	if ( IS_NPC(victim)
 	&&   victim->in_room
@@ -1854,7 +1855,7 @@ void do_bodybag( CHAR_DATA *ch, char *argument )
     /* check to see if vict is playing? */
     buf2 = "the corpse of " + arg;
     found = FALSE;
-    for ( obj = first_object; obj; obj = obj->next )
+    for ( obj = resolve_game_context(ch->game)->first_object; obj; obj = obj->next )
     {
         if( obj->in_room && obj->pIndexData->vnum == OBJ_VNUM_CORPSE_PC && !str_cmp( buf2, obj->short_descr ) )
         {
@@ -1902,7 +1903,7 @@ void do_owhere( CHAR_DATA *ch, char *argument )
     if ( is_number(arg) )
        vnum=strtoi(arg);
 
-    for ( obj = first_object; obj; obj = obj->next )
+    for ( obj = resolve_game_context(ch->game)->first_object; obj; obj = obj->next )
     {
         if ( vnum )
         {  
@@ -2329,7 +2330,8 @@ void do_reboot( CHAR_DATA *ch, char *argument )
         return;
     }
 
-    if ( auction->item )
+    GameContext *game = resolve_game_context(ch->game);
+    if ( game->auction->item )
 	do_auction( ch, command_argument);
 
     SPRINTF( buf, "Reboot by %s.", ch->name );
@@ -2343,11 +2345,11 @@ void do_reboot( CHAR_DATA *ch, char *argument )
 
     /* Save all characters before booting. */
     if ( str_cmp(argument, "nosave") )
-	for ( vch = first_char; vch; vch = vch->next )
+	for ( vch = game->first_char; vch; vch = vch->next )
 	    if ( !IS_NPC( vch ) )
 		save_char_obj( vch );
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = game->first_ship; ship; ship = ship->next )
       save_ship( ship );
 
     mud_down = TRUE;
@@ -2378,7 +2380,8 @@ void do_shutdown( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if ( auction->item )
+    GameContext *game = resolve_game_context(ch->game);
+    if ( game->auction->item )
 	do_auction( ch, command_argument);
 
     SPRINTF( buf, "Shutdown by %s.", ch->name );
@@ -2389,10 +2392,10 @@ void do_shutdown( CHAR_DATA *ch, char *argument )
     /* Save all characters before booting. */
     if ( str_cmp(argument, "nosave") )
     {
-	for ( vch = first_char; vch; vch = vch->next )
+	for ( vch = game->first_char; vch; vch = vch->next )
 	    if ( !IS_NPC( vch ) )
 		save_char_obj( vch );
-        for ( ship = first_ship; ship; ship = ship->next )
+        for ( ship = game->first_ship; ship; ship = ship->next )
             save_ship( ship );
     }
 		
@@ -2430,7 +2433,7 @@ void do_snoop( CHAR_DATA *ch, char *argument )
     if ( victim == ch )
     {
 	send_to_char( "Cancelling all snoops.\n", ch );
-	for ( d = first_descriptor; d; d = d->next )
+	for ( d = resolve_game_context(ch->game)->first_descriptor; d; d = d->next )
 	    if ( d->snoop_by == ch->desc )
 		d->snoop_by = NULL;
 	return;
@@ -2590,8 +2593,9 @@ void do_minvoke( CHAR_DATA *ch, char *argument )
 	int  count = number_argument( arg, arg2 );
 
 	vnum = -1;
+	GameContext *game = resolve_game_context(ch->game);
 	for ( hash = cnt = 0; hash < MAX_KEY_HASH; hash++ )
-	    for ( pMobIndex = mob_index_hash[hash];
+	    for ( pMobIndex = game->mob_index_hash[hash];
 		  pMobIndex;
 		  pMobIndex = pMobIndex->next )
 	    if ( nifty_is_name( arg2, pMobIndex->player_name )
@@ -2696,8 +2700,9 @@ void do_oinvoke( CHAR_DATA *ch, char *argument )
 	int  count = number_argument( arg1, arg );
 
 	vnum = -1;
+	GameContext *game = resolve_game_context(ch->game);
 	for ( hash = cnt = 0; hash < MAX_KEY_HASH; hash++ )
-	    for ( pObjIndex = obj_index_hash[hash];
+	    for ( pObjIndex = game->obj_index_hash[hash];
 		  pObjIndex;
 		  pObjIndex = pObjIndex->next )
 	    if ( nifty_is_name( arg, pObjIndex->name )
@@ -2960,7 +2965,7 @@ void do_balzhur( CHAR_DATA *ch, char *argument )
 	victim->max_hit  = 500;
 	victim->max_mana = 0;
 	victim->max_move = 1000;
-	for ( sn = 0; sn < top_sn; sn++ )
+	for ( sn = 0; sn < resolve_game_context(victim->game)->top_sn; sn++ )
 	    victim->pcdata->learned[sn] = 0;
 	victim->hit      = victim->max_hit;
 	victim->mana     = victim->max_mana;
@@ -3309,7 +3314,7 @@ void do_restore( CHAR_DATA *ch, char *argument )
         ch->pcdata->restore_time = current_time;
         save_char_obj( ch );
         send_to_char( "Ok.\n", ch);
-	for ( vch = first_char; vch; vch = vch_next )
+	for ( vch = resolve_game_context(ch->game)->first_char; vch; vch = vch_next )
 	{
 	    vch_next = vch->next;
 
@@ -3824,8 +3829,6 @@ void do_peace( CHAR_DATA *ch, char *argument )
 
 
 
-BAN_DATA *		first_ban;
-BAN_DATA *		last_ban;
 
 void save_banlist( void )
 {
@@ -3840,7 +3843,7 @@ void save_banlist( void )
     fpReserve = fopen( NULL_FILE, "r" );
     return;
   }
-  for ( pban = first_ban; pban; pban = pban->next )
+  for ( pban = GameContext::current()->first_ban; pban; pban = pban->next )
     fprintf( fp, "%d %s~~%s~\n", pban->level, pban->name, pban->ban_time );
   fprintf( fp, "-1\n" );
   FCLOSE( fp );
@@ -3866,12 +3869,13 @@ void do_ban( CHAR_DATA *ch, char *argument )
     argstr = one_argument( argstr, arg );
 
     set_pager_color( AT_PLAIN, ch );
+    GameContext *game = resolve_game_context(ch->game);
     if ( arg.empty() )
     {
 	send_to_pager( "Banned sites:\n", ch );
 	send_to_pager( "[ #] (Lv) Time                     Site\n", ch );
 	send_to_pager( "---- ---- ------------------------ ---------------\n", ch );
-	for ( pban = first_ban, bnum = 1; pban; pban = pban->next, bnum++ )
+	for ( pban = game->first_ban, bnum = 1; pban; pban = pban->next, bnum++ )
 	    pager_printf(ch, "[%2d] (%2d) %-24s %s\n", bnum,
 	            pban->level, pban->ban_time, pban->name);
 	return;
@@ -3881,7 +3885,7 @@ void do_ban( CHAR_DATA *ch, char *argument )
        number in the site ip.                               -- Altrag */
     if ( is_number(arg) )
     {
-      for ( pban = first_ban, bnum = 1; pban; pban = pban->next, bnum++ )
+      for ( pban = game->first_ban, bnum = 1; pban; pban = pban->next, bnum++ )
         if ( bnum == strtoi(arg) )
           break;
       if ( !pban )
@@ -3943,7 +3947,7 @@ void do_ban( CHAR_DATA *ch, char *argument )
       return;
     }
 
-    for ( pban = first_ban; pban; pban = pban->next )
+    for ( pban = game->first_ban; pban; pban = pban->next )
     {
 	if ( !str_cmp( arg, pban->name ) )
 	{
@@ -3953,8 +3957,8 @@ void do_ban( CHAR_DATA *ch, char *argument )
     }
 
     CREATE( pban, BAN_DATA, 1 );
-    pban->game = ch->game;
-    LINK( pban, first_ban, last_ban, next, prev );
+    pban->game = game;
+    LINK( pban, game->first_ban, game->last_ban, next, prev );
     pban->name	= str_dup( arg );
     pban->level = LEVEL_AVATAR;
     buf = str_printf("%24.24s", ctime(&current_time));
@@ -3978,11 +3982,12 @@ void do_allow( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    for ( pban = first_ban; pban; pban = pban->next )
+    GameContext *game = resolve_game_context(ch->game);
+    for ( pban = game->first_ban; pban; pban = pban->next )
     {
 	if ( !str_cmp( arg, pban->name ) )
 	{
-	    UNLINK( pban, first_ban, last_ban, next, prev );
+	    UNLINK( pban, game->first_ban, game->last_ban, next, prev );
 	    if ( pban->ban_time )
 	      STR_DISPOSE(pban->ban_time);
 	    STR_DISPOSE( pban->name );
@@ -4050,7 +4055,7 @@ void do_users( CHAR_DATA *ch, char *argument )
    send_to_pager(buf, ch);
 
     std::vector<DESCRIPTOR_DATA *> targets;
-    for ( d = first_descriptor; d; d = d->next )
+    for ( d = resolve_game_context(ch->game)->first_descriptor; d; d = d->next )
     {
       if ( comm_desc_alive( d ) )
         targets.push_back( d );
@@ -4160,7 +4165,7 @@ void do_force( CHAR_DATA *ch, char *argument )
 	  return;
         } 
 
-	for ( vch = first_char; vch; vch = vch_next )
+	for ( vch = resolve_game_context(ch->game)->first_char; vch; vch = vch_next )
 	{
 	    vch_next = vch->next;
 
@@ -4388,11 +4393,12 @@ bool check_area_conflicts( int lo, int hi )
 {
    AREA_DATA *area;
 
-   for( area = first_area; area; area = area->next )
+   GameContext *game = GameContext::current();
+   for( area = game->first_area; area; area = area->next )
       if( check_area_conflict( area, lo, hi ) )
          return TRUE;
 
-   for( area = first_build; area; area = area->next )
+   for( area = game->first_build; area; area = area->next )
       if( check_area_conflict( area, lo, hi ) )
          return TRUE;
 
@@ -4565,8 +4571,9 @@ void do_cmdtable( CHAR_DATA *ch, char *argument )
     set_pager_color( AT_PLAIN, ch );
     send_to_pager("Commands and Number of Uses This Run\n", ch);
  
+    GameContext *game = resolve_game_context(ch->game);
     for ( cnt = hash = 0; hash < 126; hash++ )
-	for ( cmd = command_hash[hash]; cmd; cmd = cmd->next )
+	for ( cmd = game->command_hash[hash]; cmd; cmd = cmd->next )
 	{
 	    if ((++cnt)%4)
 		pager_printf(ch,"%-6.6s %4d\t",cmd->name,cmd->userec.num_uses);
@@ -5270,9 +5277,6 @@ void do_destro( CHAR_DATA *ch, char *argument )
 void close_area( AREA_DATA *pArea )
 {
     char command_argument[] = "";
-  extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
-  extern OBJ_INDEX_DATA   *obj_index_hash[MAX_KEY_HASH];
-  extern MOB_INDEX_DATA   *mob_index_hash[MAX_KEY_HASH];
   extern int top_area;
   extern int top_room;
   extern int top_ed;
@@ -5309,7 +5313,8 @@ void close_area( AREA_DATA *pArea )
   if ( !pArea )
     return;
 
-  for ( ech = first_char; ech; ech = ech->next )
+  GameContext *game = resolve_game_context(pArea->game);
+  for ( ech = game->first_char; ech; ech = ech->next )
   {
     if ( !IS_NPC(ech) && ech->pcdata )
     {
@@ -5319,7 +5324,7 @@ void close_area( AREA_DATA *pArea )
         ech->plr_home = NULL;
     }
   }
-  for ( d = first_descriptor; d; d = d->next )
+  for ( d = game->first_descriptor; d; d = d->next )
   {
     CHAR_DATA *dch = d->original ? d->original : d->character;
     if ( dch && !IS_NPC(dch) && dch->pcdata )
@@ -5333,7 +5338,7 @@ void close_area( AREA_DATA *pArea )
 
   for ( icnt = 0; icnt < MAX_KEY_HASH; icnt++ )
   {
-    for ( rid = room_index_hash[icnt]; rid; rid = rid->next )
+    for ( rid = game->room_index_hash[icnt]; rid; rid = rid->next )
     {
       if ( rid->area != pArea )
         continue;
@@ -5344,7 +5349,7 @@ void close_area( AREA_DATA *pArea )
   }
   olc_invalidate_target( pArea, "Your OLC target area was closed; OLC session aborted.\n" );
 
-  for ( ech = first_char; ech; ech = ech_next )
+  for ( ech = game->first_char; ech; ech = ech_next )
   {
     ech_next = ech->next;
     
@@ -5384,7 +5389,7 @@ void close_area( AREA_DATA *pArea )
   for ( bool found = true; found; )
   {
     found = false;
-    for ( eobj = first_object; eobj; eobj = eobj->next )
+    for ( eobj = game->first_object; eobj; eobj = eobj->next )
     {
       /* if obj is in area, or part of area. */
       if ( URANGE(pArea->low_o_vnum, eobj->pIndexData->vnum,
@@ -5400,7 +5405,7 @@ void close_area( AREA_DATA *pArea )
   /* Pass 1: Remove affected exits across all rooms while all ROOM_INDEX_DATA remain valid */
   for ( icnt = 0; icnt < MAX_KEY_HASH; icnt++ )
   {
-    for ( rid = room_index_hash[icnt]; rid; rid = rid->next )
+    for ( rid = game->room_index_hash[icnt]; rid; rid = rid->next )
     {
       for ( exit = rid->first_exit; exit; exit = exit_next )
       {
@@ -5427,14 +5432,14 @@ void close_area( AREA_DATA *pArea )
   /* Pass 2: Remove rooms, mobs, and objects belonging to pArea */
   for ( icnt = 0; icnt < MAX_KEY_HASH; icnt++ )
   {
-    for ( rid = room_index_hash[icnt]; rid; rid = rid_next )
+    for ( rid = game->room_index_hash[icnt]; rid; rid = rid_next )
     {
       rid_next = rid->next;
       
       if ( rid->area != pArea )
         continue;
       olc_invalidate_target( rid, "Your OLC target room was closed; OLC session aborted.\n" );
-      for ( CHAR_DATA *vch = first_char; vch; vch = vch->next )
+      for ( CHAR_DATA *vch = game->first_char; vch; vch = vch->next )
       {
         if ( vch->dest_buf == rid )
         {
@@ -5507,7 +5512,7 @@ void close_area( AREA_DATA *pArea )
       {
         eed_next = eed->next;
         olc_invalidate_target( eed, "Your extra description was closed; editing aborted.\n" );
-        for ( CHAR_DATA *vch = first_char; vch; vch = vch->next )
+        for ( CHAR_DATA *vch = game->first_char; vch; vch = vch->next )
         {
           if ( vch->dest_buf == eed &&
                ( vch->substate == SUB_ROOM_EXTRA ||
@@ -5541,7 +5546,7 @@ void close_area( AREA_DATA *pArea )
       rid->mpactnum = 0;
 
       struct act_prog_data *ract_prev = NULL;
-      for ( struct act_prog_data *ract = room_act_list, *ract_next; ract; ract = ract_next )
+      for ( struct act_prog_data *ract = game->room_act_list, *ract_next; ract; ract = ract_next )
       {
         ract_next = ract->next;
         if ( ract->vo == rid )
@@ -5549,7 +5554,7 @@ void close_area( AREA_DATA *pArea )
           if ( ract_prev )
             ract_prev->next = ract_next;
           else
-            room_act_list = ract_next;
+            game->room_act_list = ract_next;
           DISPOSE( ract );
         }
         else
@@ -5558,12 +5563,12 @@ void close_area( AREA_DATA *pArea )
         }
       }
 
-      for ( TELEPORT_DATA *tele = first_teleport, *tele_next; tele; tele = tele_next )
+      for ( TELEPORT_DATA *tele = game->first_teleport, *tele_next; tele; tele = tele_next )
       {
         tele_next = tele->next;
         if ( tele->room == rid )
         {
-          UNLINK( tele, first_teleport, last_teleport, next, prev );
+          UNLINK( tele, game->first_teleport, game->last_teleport, next, prev );
           DISPOSE( tele );
         }
       }
@@ -5577,7 +5582,7 @@ void close_area( AREA_DATA *pArea )
           UNLINK( s, rid->first_ship, rid->last_ship, next_in_room, prev_in_room );
       }
 
-      for ( SHIP_DATA *ship = first_ship; ship; ship = ship->next )
+      for ( SHIP_DATA *ship = game->first_ship; ship; ship = ship->next )
       {
         if ( ship->cockpitroom == rid )
           ship->cockpitroom = NULL;
@@ -5613,7 +5618,7 @@ void close_area( AREA_DATA *pArea )
       if ( cur_room == rid )
         cur_room = NULL;
 
-      for ( CHAR_DATA *wch = first_char; wch; wch = wch->next )
+      for ( CHAR_DATA *wch = game->first_char; wch; wch = wch->next )
       {
         if ( wch->was_in_room == rid )
           wch->was_in_room = NULL;
@@ -5639,13 +5644,13 @@ void close_area( AREA_DATA *pArea )
           STRFREE( mprog->comlist );
         DISPOSE( mprog );
       }
-      if ( rid == room_index_hash[icnt] )
-        room_index_hash[icnt] = rid->next;
+      if ( rid == game->room_index_hash[icnt] )
+        game->room_index_hash[icnt] = rid->next;
       else
       {
         ROOM_INDEX_DATA *trid;
         
-        for ( trid = room_index_hash[icnt]; trid; trid = trid->next )
+        for ( trid = game->room_index_hash[icnt]; trid; trid = trid->next )
           if ( trid->next == rid )
             break;
         if ( !trid )
@@ -5659,7 +5664,7 @@ void close_area( AREA_DATA *pArea )
       --top_room;
     }
     
-    for ( mid = mob_index_hash[icnt]; mid; mid = mid_next )
+    for ( mid = game->mob_index_hash[icnt]; mid; mid = mid_next )
     {
       mid_next = mid->next;
       
@@ -5667,7 +5672,7 @@ void close_area( AREA_DATA *pArea )
         continue;
       
       olc_invalidate_target( mid, "Your OLC target mobile prototype was closed; OLC session aborted.\n" );
-      for ( CHAR_DATA *vch = first_char; vch; vch = vch->next )
+      for ( CHAR_DATA *vch = game->first_char; vch; vch = vch->next )
       {
         if ( vch->dest_buf == mid &&
              ( vch->substate == SUB_MOB_LONG || vch->substate == SUB_MOB_DESC ||
@@ -5694,7 +5699,7 @@ void close_area( AREA_DATA *pArea )
       if ( mid->pShop )
       {
         olc_invalidate_target( mid->pShop, "Your OLC target shop was closed; OLC session aborted.\n" );
-        UNLINK( mid->pShop, first_shop, last_shop, next, prev );
+        UNLINK( mid->pShop, game->first_shop, game->last_shop, next, prev );
         DISPOSE( mid->pShop );
       }
       for ( mprog = mid->mudprogs; mprog; mprog = mprog_next )
@@ -5707,13 +5712,13 @@ void close_area( AREA_DATA *pArea )
           STRFREE(mprog->comlist);
         DISPOSE(mprog);
       }
-      if ( mid == mob_index_hash[icnt] )
-        mob_index_hash[icnt] = mid->next;
+      if ( mid == game->mob_index_hash[icnt] )
+        game->mob_index_hash[icnt] = mid->next;
       else
       {
         MOB_INDEX_DATA *tmid;
         
-        for ( tmid = mob_index_hash[icnt]; tmid; tmid = tmid->next )
+        for ( tmid = game->mob_index_hash[icnt]; tmid; tmid = tmid->next )
           if ( tmid->next == mid )
             break;
         if ( !tmid )
@@ -5725,7 +5730,7 @@ void close_area( AREA_DATA *pArea )
       --top_mob_index;
     }
     
-    for ( oid = obj_index_hash[icnt]; oid; oid = oid_next )
+    for ( oid = game->obj_index_hash[icnt]; oid; oid = oid_next )
     {
       oid_next = oid->next;
       
@@ -5733,7 +5738,7 @@ void close_area( AREA_DATA *pArea )
         continue;
       
       olc_invalidate_target( oid, "Your OLC target object prototype was closed; OLC session aborted.\n" );
-      for ( CHAR_DATA *vch = first_char; vch; vch = vch->next )
+      for ( CHAR_DATA *vch = game->first_char; vch; vch = vch->next )
       {
         if ( vch->dest_buf == oid &&
              ( vch->substate == SUB_OBJ_SHORT || vch->substate == SUB_OBJ_LONG ||
@@ -5762,7 +5767,7 @@ void close_area( AREA_DATA *pArea )
       {
         eed_next = eed->next;
         olc_invalidate_target( eed, "Your extra description was closed; editing aborted.\n" );
-        for ( CHAR_DATA *vch = first_char; vch; vch = vch->next )
+        for ( CHAR_DATA *vch = game->first_char; vch; vch = vch->next )
         {
           if ( vch->dest_buf == eed &&
                ( vch->substate == SUB_OBJ_EXTRA ||
@@ -5801,13 +5806,13 @@ void close_area( AREA_DATA *pArea )
           STRFREE(mprog->comlist);
         DISPOSE(mprog);
       }
-      if ( oid == obj_index_hash[icnt] )
-        obj_index_hash[icnt] = oid->next;
+      if ( oid == game->obj_index_hash[icnt] )
+        game->obj_index_hash[icnt] = oid->next;
       else
       {
         OBJ_INDEX_DATA *toid;
         
-        for ( toid = obj_index_hash[icnt]; toid; toid = toid->next )
+        for ( toid = game->obj_index_hash[icnt]; toid; toid = toid->next )
           if ( toid->next == oid )
             break;
         if ( !toid )
@@ -5838,41 +5843,41 @@ void close_area( AREA_DATA *pArea )
     UNLINK( pArea, pArea->planet->first_area, pArea->planet->last_area, next_on_planet, prev_on_planet );
     pArea->planet = NULL;
   }
-  for ( AREA_DATA *ta = first_build; ta; ta = ta->next )
+  for ( AREA_DATA *ta = game->first_build; ta; ta = ta->next )
   {
     if ( ta == pArea )
     {
-      UNLINK( pArea, first_build, last_build, next, prev );
+      UNLINK( pArea, game->first_build, game->last_build, next, prev );
       break;
     }
   }
-  for ( AREA_DATA *ta = first_area; ta; ta = ta->next )
+  for ( AREA_DATA *ta = game->first_area; ta; ta = ta->next )
   {
     if ( ta == pArea )
     {
-      UNLINK( pArea, first_area, last_area, next, prev );
+      UNLINK( pArea, game->first_area, game->last_area, next, prev );
       --top_area;
       break;
     }
   }
-  for ( AREA_DATA *ta = first_asort; ta; ta = ta->next_sort )
+  for ( AREA_DATA *ta = game->first_asort; ta; ta = ta->next_sort )
   {
     if ( ta == pArea )
     {
-      UNLINK( pArea, first_asort, last_asort, next_sort, prev_sort );
+      UNLINK( pArea, game->first_asort, game->last_asort, next_sort, prev_sort );
       break;
     }
   }
-  for ( AREA_DATA *ta = first_bsort; ta; ta = ta->next_sort )
+  for ( AREA_DATA *ta = game->first_bsort; ta; ta = ta->next_sort )
   {
     if ( ta == pArea )
     {
-      UNLINK( pArea, first_bsort, last_bsort, next_sort, prev_sort );
+      UNLINK( pArea, game->first_bsort, game->last_bsort, next_sort, prev_sort );
       break;
     }
   }
   olc_invalidate_target( pArea, "Your OLC target area was closed; OLC session aborted.\n" );
-  for ( CHAR_DATA *vch = first_char; vch; vch = vch->next )
+  for ( CHAR_DATA *vch = game->first_char; vch; vch = vch->next )
   {
     if ( vch->dest_buf == pArea )
     {
@@ -5920,7 +5925,8 @@ void do_destroy( CHAR_DATA *ch, char *argument )
       return;
   }
 
-  for ( victim = first_char; victim; victim = victim->next )
+  GameContext *game = resolve_game_context(ch->game);
+  for ( victim = game->first_char; victim; victim = victim->next )
     if ( !IS_NPC(victim) && victim->name && !str_cmp(victim->name, arg) )
       break;
   if ( !victim )
@@ -5928,7 +5934,7 @@ void do_destroy( CHAR_DATA *ch, char *argument )
     DESCRIPTOR_DATA *d;
     
     /* Make sure they aren't halfway logged in. */
-    for ( d = first_descriptor; d; d = d->next )
+    for ( d = game->first_descriptor; d; d = d->next )
       if ( (victim = d->character) && !IS_NPC(victim) &&
           victim->name && !str_cmp(victim->name, arg) )
         break;
@@ -5937,9 +5943,9 @@ void do_destroy( CHAR_DATA *ch, char *argument )
   }
   else        
   {
-    quitting_char = victim;
+    game->quitting_char = victim;
     save_char_obj( victim );
-    saving_char = NULL;
+    game->saving_char = NULL;
     extract_char( victim, TRUE );
   }
   
@@ -5965,7 +5971,7 @@ void do_destroy( CHAR_DATA *ch, char *argument )
     }
 
     buf2 = str_printf("%s.are", capitalize(arg).c_str() );
-    for ( pArea = first_build; pArea; pArea = pArea_next )
+    for ( pArea = game->first_build; pArea; pArea = pArea_next )
     {
       pArea_next = pArea->next;
       if ( pArea->filename && !strcmp( pArea->filename, buf2.c_str() ) )
@@ -6004,7 +6010,6 @@ void do_destroy( CHAR_DATA *ch, char *argument )
   }
   return;
 }
-extern ROOM_INDEX_DATA *       room_index_hash         [MAX_KEY_HASH]; /* db.c */
 
 
 /* Super-AT command:
@@ -6081,7 +6086,7 @@ static bool wiz_is_live_char( const CHAR_DATA *target )
 {
 	if ( !target )
 		return false;
-	for ( CHAR_DATA *wch = first_char; wch; wch = wch->next )
+	for ( CHAR_DATA *wch = resolve_game_context(target->game)->first_char; wch; wch = wch->next )
 		if ( wch == target )
 			return !char_died( wch );
 	return false;
@@ -6091,8 +6096,9 @@ static bool wiz_is_live_room( const ROOM_INDEX_DATA *target )
 {
 	if ( !target )
 		return false;
+	GameContext *game = resolve_game_context(target->area ? target->area->game : nullptr);
 	for ( int i = 0; i < MAX_KEY_HASH; i++ )
-		for ( ROOM_INDEX_DATA *r = room_index_hash[i]; r; r = r->next )
+		for ( ROOM_INDEX_DATA *r = game->room_index_hash[i]; r; r = r->next )
 			if ( r == target )
 				return true;
 	return false;
@@ -6167,7 +6173,7 @@ void do_for (CHAR_DATA *ch, char *argument)
 	if (argstr.find('#') != std::string::npos) /* replace # ? */
 	{ 
 		std::vector<CHAR_DATA *> targets;
-		for (p = last_char; p ; p = p->prev )
+		for (p = resolve_game_context(ch->game)->last_char; p ; p = p->prev )
 			targets.push_back(p);
 
 		for (CHAR_DATA *cand : targets)
@@ -6245,8 +6251,9 @@ void do_for (CHAR_DATA *ch, char *argument)
 	else /* just for every room with the appropriate people in it */
 	{
 		std::vector<ROOM_INDEX_DATA *> rooms;
+		GameContext *game = resolve_game_context(ch->game);
 		for (i = 0; i < MAX_KEY_HASH; i++) /* run through all the buckets */
-			for (room = room_index_hash[i] ; room ; room = room->next)
+			for (room = game->room_index_hash[i] ; room ; room = room->next)
 				rooms.push_back(room);
 
 		for (ROOM_INDEX_DATA *cand_room : rooms)
@@ -6723,7 +6730,7 @@ void do_vsearch( CHAR_DATA *ch, char *argument )
 	send_to_char( "Vnum out of range.\n", ch);
 	return;
     }
-    for ( obj = first_object; obj != NULL; obj = obj->next )
+    for ( obj = resolve_game_context(ch->game)->first_object; obj != NULL; obj = obj->next )
     {
 	if ( !can_see_obj( ch, obj ) || !( argi == obj->pIndexData->vnum ))
 	  continue;
@@ -6828,9 +6835,10 @@ void unlink_social( SOCIALTYPE *social )
     else
 	hash = (social->name[0] - 'a') + 1;
 
-    if ( social == (tmp=social_index[hash]) )
+    SOCIALTYPE **social_tbl = GameContext::current()->social_index;
+    if ( social == (tmp=social_tbl[hash]) )
     {
-	social_index[hash] = tmp->next;
+	social_tbl[hash] = tmp->next;
 	return;
     }
     for ( ; tmp; tmp = tmp_next )
@@ -6880,10 +6888,11 @@ void add_social( SOCIALTYPE *social )
     else
 	hash = (social->name[0] - 'a') + 1;
 
-    if ( (prev = tmp = social_index[hash]) == NULL )
+    SOCIALTYPE **social_tbl = GameContext::current()->social_index;
+    if ( (prev = tmp = social_tbl[hash]) == NULL )
     {
-	social->next = social_index[hash];
-	social_index[hash] = social;
+	social->next = social_tbl[hash];
+	social_tbl[hash] = social;
 	return;
     }
 
@@ -6898,10 +6907,10 @@ void add_social( SOCIALTYPE *social )
 	else
 	if ( x < 0 )
 	{
-	    if ( tmp == social_index[hash] )
+	    if ( tmp == social_tbl[hash] )
 	    {
-		social->next = social_index[hash];
-		social_index[hash] = social;
+		social->next = social_tbl[hash];
+		social_tbl[hash] = social;
 		return;
 	    }
 	    prev->next = social;
@@ -7138,9 +7147,10 @@ void unlink_command( CMDTYPE *command )
 
     hash = command_hash_bucket(command->name[0]);
 
-    if ( command == (tmp=command_hash[hash]) )
+    CMDTYPE **cmd_tbl = GameContext::current()->command_hash;
+    if ( command == (tmp=cmd_tbl[hash]) )
     {
-	command_hash[hash] = tmp->next;
+	cmd_tbl[hash] = tmp->next;
 	return;
     }
     for ( ; tmp; tmp = tmp_next )
@@ -7186,10 +7196,11 @@ void add_command( CMDTYPE *command )
 
     hash = command_hash_bucket(command->name[0]);
 
-    if ( (prev = tmp = command_hash[hash]) == NULL )
+    CMDTYPE **cmd_tbl = GameContext::current()->command_hash;
+    if ( (prev = tmp = cmd_tbl[hash]) == NULL )
     {
-	command->next = command_hash[hash];
-	command_hash[hash] = command;
+	command->next = cmd_tbl[hash];
+	cmd_tbl[hash] = command;
 	return;
     }
 
@@ -7510,14 +7521,15 @@ void do_viewskills( CHAR_DATA *ch, char *argument )
    if ( !IS_NPC( victim ) )
    {
      set_char_color( AT_MAGIC, ch );
-     for ( sn = 0; sn < top_sn && skill_table[sn] && skill_table[sn]->name; sn++ )
+     GameContext *game = resolve_game_context(ch->game);
+     for ( sn = 0; sn < game->top_sn && game->skill_table[sn] && game->skill_table[sn]->name; sn++ )
      {
-	if ( skill_table[sn]->name == NULL )
+	if ( game->skill_table[sn]->name == NULL )
 	    break;
 	if ( victim->pcdata->learned[sn] == 0 )
 	    continue;
 
-    buf = str_printf( "%20s %3d%% ", skill_table[sn]->name,
+    buf = str_printf( "%20s %3d%% ", game->skill_table[sn]->name,
     victim->pcdata->learned[sn]);
 	send_to_char( buf, ch );
 
@@ -7696,24 +7708,25 @@ static bool show_teacher_skills_by_vnum( CHAR_DATA *ch, int vnum, const char *la
         ( label && label[0] != '\0' ) ? label : "(unknown)",
         vnum );
 
-    for ( sn = 0; sn < top_sn; sn++ )
+    GameContext *game = resolve_game_context(ch->game);
+    for ( sn = 0; sn < game->top_sn; sn++ )
     {
-        if ( !skill_table[sn] || !skill_table[sn]->name )
+        if ( !game->skill_table[sn] || !game->skill_table[sn]->name )
             continue;
 
-        if ( skill_table[sn]->guild < 0 || skill_table[sn]->guild >= MAX_ABILITY )
+        if ( game->skill_table[sn]->guild < 0 || game->skill_table[sn]->guild >= MAX_ABILITY )
             continue;
 
-//        if ( is_name( get_flag_name(skill_tname, skill_table[sn]->type, SKILL_MAX), CANT_PRAC ) )
+//        if ( is_name( get_flag_name(skill_tname, game->skill_table[sn]->type, SKILL_MAX), CANT_PRAC ) )
 //            continue;
 
-        if ( !skill_table[sn]->teachers || skill_table[sn]->teachers[0] == '\0' )
+        if ( !game->skill_table[sn]->teachers || game->skill_table[sn]->teachers[0] == '\0' )
             continue;
 
-        if ( !is_name( vnumstr, skill_table[sn]->teachers ) )
+        if ( !is_name( vnumstr, game->skill_table[sn]->teachers ) )
             continue;
 
-        if ( !found_any || skill_table[sn]->type != lasttype )
+        if ( !found_any || game->skill_table[sn]->type != lasttype )
         {
             if ( found_any )
             {
@@ -7725,16 +7738,16 @@ static bool show_teacher_skills_by_vnum( CHAR_DATA *ch, int vnum, const char *la
 
             pager_printf( ch,
 "&R--------------------------------%ss---------------------------------\n&r",
-                get_flag_name(skill_tname, skill_table[sn]->type, SKILL_MAX) );
+                get_flag_name(skill_tname, game->skill_table[sn]->type, SKILL_MAX) );
 
             col = 0;
             cnt = 0;
-            lasttype = skill_table[sn]->type;
+            lasttype = game->skill_table[sn]->type;
             found_any = true;
         }
 
         ++cnt;
-        pager_printf( ch, "&r%18s  ", skill_table[sn]->name );
+        pager_printf( ch, "&r%18s  ", game->skill_table[sn]->name );
 
         if ( ++col % 3 == 0 )
             send_to_pager( "\n&r", ch );
@@ -7894,10 +7907,11 @@ void do_teaches( CHAR_DATA *ch, char *argument )
     {
         int hash;
         MOB_INDEX_DATA *pMobIndex;
+        GameContext *game = resolve_game_context(ch->game);
 
         for ( hash = 0; hash < MAX_KEY_HASH; hash++ )
         {
-            for ( pMobIndex = mob_index_hash[hash]; pMobIndex; pMobIndex = pMobIndex->next )
+            for ( pMobIndex = game->mob_index_hash[hash]; pMobIndex; pMobIndex = pMobIndex->next )
             {
                 if ( !BV_IS_SET(pMobIndex->act, ACT_PRACTICE)
                 &&   !BV_IS_SET(pMobIndex->act, ACT_SCHOLAR) )

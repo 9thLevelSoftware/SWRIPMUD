@@ -120,7 +120,7 @@ void do_buyhome( CHAR_DATA *ch, char *argument )
 
 	  room = ch->in_room;
 
-	  for ( pArea = first_bsort; pArea; pArea = pArea->next_sort )
+	  for ( pArea = resolve_game_context(ch->game)->first_bsort; pArea; pArea = pArea->next_sort )
 	  {
 			if ( room->area == pArea )
 			{
@@ -1229,7 +1229,7 @@ void do_fill( CHAR_DATA *ch, char *argument )
                   bool fGroup;
 
                   fGroup = FALSE;
-                  for ( gch = first_char; gch; gch = gch->next )
+                  for ( gch = resolve_game_context(ch->game)->first_char; gch; gch = gch->next )
                   {
                       if ( !IS_NPC(gch)
                       &&   is_same_group( ch, gch )
@@ -2164,45 +2164,45 @@ void pullorpush( CHAR_DATA *ch, OBJ_DATA *obj, bool pull )
             pexit->keyword	= STRALLOC( "" );
             pexit->description	= STRALLOC( "" );
             pexit->key		= -1;
-            pexit->exit_info	= 0;
+            pexit->exit_info.reset();
             top_exit++;
             act( AT_PLAIN, "A passage opens!", ch, NULL, NULL, TO_CHAR );
             act( AT_PLAIN, "A passage opens!", ch, NULL, NULL, TO_ROOM );
             return;
         }
         if ( BV_IS_SET( obj->trig_flags, TRIG_UNLOCK )
-        &&   IS_SET( pexit->exit_info, EX_LOCKED) )
+        &&   BV_IS_SET( pexit->exit_info, EXFLAG_LOCKED) )
         {
-            REMOVE_BIT(pexit->exit_info, EX_LOCKED);
+            BV_REMOVE_BIT(pexit->exit_info, EXFLAG_LOCKED);
             act( AT_PLAIN, "You hear a faint click $T.", ch, NULL, txt, TO_CHAR );
             act( AT_PLAIN, "You hear a faint click $T.", ch, NULL, txt, TO_ROOM );
             if ( ( pexit_rev = pexit->rexit ) != NULL
             &&   pexit_rev->to_room == room )
-          REMOVE_BIT( pexit_rev->exit_info, EX_LOCKED );
+          BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_LOCKED );
             return;
         }
         if ( BV_IS_SET( obj->trig_flags, TRIG_LOCK   )
-        &&  !IS_SET( pexit->exit_info, EX_LOCKED) )
+        &&  !BV_IS_SET( pexit->exit_info, EXFLAG_LOCKED) )
         {
-            SET_BIT(pexit->exit_info, EX_LOCKED);
+            BV_SET_BIT(pexit->exit_info, EXFLAG_LOCKED);
             act( AT_PLAIN, "You hear a faint click $T.", ch, NULL, txt, TO_CHAR );
             act( AT_PLAIN, "You hear a faint click $T.", ch, NULL, txt, TO_ROOM );
             if ( ( pexit_rev = pexit->rexit ) != NULL
             &&   pexit_rev->to_room == room )
-          SET_BIT( pexit_rev->exit_info, EX_LOCKED );
+          BV_SET_BIT( pexit_rev->exit_info, EXFLAG_LOCKED );
             return;
         }
         if ( BV_IS_SET( obj->trig_flags, TRIG_OPEN   )
-        &&   IS_SET( pexit->exit_info, EX_CLOSED) )
+        &&   BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED) )
         {
-            REMOVE_BIT(pexit->exit_info, EX_CLOSED);
+            BV_REMOVE_BIT(pexit->exit_info, EXFLAG_CLOSED);
             for ( rch = room->first_person; rch; rch = rch->next_in_room )
           act( AT_ACTION, "The $d opens.", rch, NULL, pexit->keyword, TO_CHAR );
             if ( ( pexit_rev = pexit->rexit ) != NULL
             &&   pexit_rev->to_room == room )
             {
               ROOM_INDEX_DATA *rev_room = pexit->to_room ? pexit->to_room : to_room;
-              REMOVE_BIT( pexit_rev->exit_info, EX_CLOSED );
+              BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_CLOSED );
               if ( rev_room )
                 for ( rch = rev_room->first_person; rch; rch = rch->next_in_room )
                     act( AT_ACTION, "The $d opens.", rch, NULL, pexit_rev->keyword, TO_CHAR );
@@ -2211,16 +2211,16 @@ void pullorpush( CHAR_DATA *ch, OBJ_DATA *obj, bool pull )
             return;
         }
         if ( BV_IS_SET( obj->trig_flags, TRIG_CLOSE   )
-        &&  !IS_SET( pexit->exit_info, EX_CLOSED) )
+        &&  !BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED) )
         {
-            SET_BIT(pexit->exit_info, EX_CLOSED);
+            BV_SET_BIT(pexit->exit_info, EXFLAG_CLOSED);
             for ( rch = room->first_person; rch; rch = rch->next_in_room )
           act( AT_ACTION, "The $d closes.", rch, NULL, pexit->keyword, TO_CHAR );
             if ( ( pexit_rev = pexit->rexit ) != NULL
             &&   pexit_rev->to_room == room )
             {
               ROOM_INDEX_DATA *rev_room = pexit->to_room ? pexit->to_room : to_room;
-              SET_BIT( pexit_rev->exit_info, EX_CLOSED );
+              BV_SET_BIT( pexit_rev->exit_info, EXFLAG_CLOSED );
               if ( rev_room )
                 for ( rch = rev_room->first_person; rch; rch = rch->next_in_room )
                     act( AT_ACTION, "The $d closes.", rch, NULL, pexit_rev->keyword, TO_CHAR );
@@ -3513,7 +3513,7 @@ void do_sellhome (CHAR_DATA *ch, char *argument)
   ch->pcdata->home_generation = 0;
   if ( !save_char_obj(ch) )
     send_to_char("Unable to save your character.\n", ch);
-  for ( CHAR_DATA *resident = first_char; resident; resident = resident->next )
+  for ( CHAR_DATA *resident = resolve_game_context(ch->game)->first_char; resident; resident = resident->next )
   {
     if ( resident->buzzed_home == room )
     {
@@ -4037,7 +4037,7 @@ void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman)
     std::vector<CHAR_DATA *> strict_candidates;
     std::vector<CHAR_DATA *> wide_candidates;
 
-    for (CHAR_DATA *wch = first_char; wch != NULL; wch = wch->next)
+    for (CHAR_DATA *wch = resolve_game_context(ch->game)->first_char; wch != NULL; wch = wch->next)
     {
         if (!IS_NPC(wch) || char_died(wch) || wch == questman || !wch->pIndexData)
             continue;
@@ -4061,7 +4061,7 @@ void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman)
             || BV_IS_SET(wch->in_room->room_flags, ROOM_SPACECRAFT)
             || BV_IS_SET(wch->in_room->room_flags, ROOM_PLR_HOME))
             continue;
-        if (IS_SET(wch->in_room->area->flags, AFLAG_NOQUEST))
+        if (BV_IS_SET(wch->in_room->area->flags, AFLAG_NOQUEST))
             continue;
         if (!wch->short_descr || wch->short_descr[0] == '\0'
             || !wch->in_room->name || wch->in_room->name[0] == '\0'
@@ -4170,11 +4170,12 @@ void generate_quest(CHAR_DATA *ch, CHAR_DATA *questman)
 void quest_update(GameContext *game)
 {
     CHAR_DATA *ch, *ch_next;
+    GameContext *ctx = resolve_game_context(game);
 
-    for ( ch = first_char; ch != NULL; ch = ch_next )
+    for ( ch = ctx->first_char; ch != NULL; ch = ch_next )
     {
         if (!ch->game)
-          ch->game = game;
+          ch->game = ctx;
         
         ch_next = ch->next;
 

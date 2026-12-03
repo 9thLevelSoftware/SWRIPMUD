@@ -32,15 +32,6 @@
 
 #define MAX_NEST	100
 
-CLAN_DATA * first_clan;
-CLAN_DATA * last_clan;
-
-MEMBER_LIST * first_member_list;
-MEMBER_LIST * last_member_list;
-
-PLANET_DATA * first_planet;
-PLANET_DATA * last_planet;
-
 /* local routines */
 void	fread_clan	args( ( CLAN_DATA *clan, FILE *fp ) );
 bool	load_clan_file	args( ( GameContext *game, const std::string& clanfile ) );
@@ -63,7 +54,7 @@ CLAN_DATA *get_clan( const std::string& name )
     if ( name.empty() )
         return NULL;
 
-    for ( clan = first_clan; clan; clan = clan->next )
+    for ( clan = GameContext::current()->first_clan; clan; clan = clan->next )
        if ( clan->name && !str_cmp( name, clan->name ) )
          return clan;
     return NULL;
@@ -76,7 +67,7 @@ PLANET_DATA *get_planet( const std::string&name )
     if ( name.empty() )
         return NULL;
 
-    for ( planet = first_planet; planet; planet = planet->next )
+    for ( planet = GameContext::current()->first_planet; planet; planet = planet->next )
        if ( planet->name && !str_cmp( name, planet->name ) )
          return planet;
     return NULL;
@@ -175,7 +166,7 @@ static bool realm_filename_available( CHAR_DATA *ch, const char *dir, const std:
 
 static bool clan_filename_available( CHAR_DATA *ch, const std::string &name )
 {
-    if ( !realm_filename_available( ch, CLAN_DIR, name, first_clan ) )
+    if ( !realm_filename_available( ch, CLAN_DIR, name, resolve_game_context(ch ? ch->game : nullptr)->first_clan ) )
         return false;
 
     struct stat info;
@@ -499,7 +490,7 @@ void fread_planet( PLANET_DATA *planet, FILE *fp )
 	     	tmp = fread_string(fp);
             aName = tmp;
             STRFREE( tmp );
-		for( pArea = first_area ; pArea ; pArea = pArea->next )
+		for( pArea = resolve_game_context(planet->game)->first_area ; pArea ; pArea = pArea->next )
 	          if (pArea->filename && !str_cmp(pArea->filename , aName ) )
 	          {
 	             pArea->planet = planet; 
@@ -648,7 +639,8 @@ bool load_clan_file( GameContext *game, const std::string& clanfile )
     {
 	ROOM_INDEX_DATA *storeroom;
 
-	LINK( clan, first_clan, last_clan, next, prev );
+	GameContext *ctx = resolve_game_context(game);
+	LINK( clan, ctx->first_clan, ctx->last_clan, next, prev );
 
          if ( clan->filename && realm_filename_valid( clan->filename ) )
          {
@@ -808,7 +800,10 @@ bool load_planet_file( GameContext *game, const std::string& planetfile )
     if ( !found )
       DISPOSE( planet );
     else
-      LINK( planet, first_planet, last_planet, next, prev );
+    {
+      GameContext *ctx = resolve_game_context(game);
+      LINK( planet, ctx->first_planet, ctx->last_planet, next, prev );
+    }
 
     return found;
 }
@@ -825,8 +820,9 @@ void load_clans( GameContext *game )
     CLAN_DATA *clan;
     CLAN_DATA *bosclan;
     
-    first_clan	= NULL;
-    last_clan	= NULL;
+    GameContext *ctx = resolve_game_context(game);
+    ctx->first_clan	= NULL;
+    ctx->last_clan	= NULL;
 
     log_string( "Loading clans..." );
 
@@ -845,7 +841,7 @@ void load_clans( GameContext *game )
 	if ( filename[0] == '$' )
 	  break;
 
-	if ( !load_clan_file( game, std::string( filename ) ) )
+	if ( !load_clan_file( ctx, std::string( filename ) ) )
 	{
 	  bug( "Cannot load clan file: %s", filename.c_str() );
 	}
@@ -854,7 +850,7 @@ void load_clans( GameContext *game )
     log_string(" Done clans\nSorting clans...." );
     fpReserve = fopen( NULL_FILE, "r" );
     
-    for ( clan=first_clan ; clan ; clan = clan->next )
+    for ( clan=ctx->first_clan ; clan ; clan = clan->next )
     {
        if ( !clan->tmpstr || clan->tmpstr[0] == '\0' )
          continue;
@@ -877,8 +873,9 @@ void load_planets( GameContext *game )
     std::string filename;
     std::string planetlist;
     
-    first_planet	= NULL;
-    last_planet	= NULL;
+    GameContext *ctx = resolve_game_context(game);
+    ctx->first_planet	= NULL;
+    ctx->last_planet	= NULL;
 
     log_string( "Loading planets..." );
 
@@ -1377,7 +1374,8 @@ void do_setclan( CHAR_DATA *ch, char *argument )
       if ( !clan_filename_available( ch, argstr ) )
          return;
 
-      MEMBER_LIST *members = first_member_list;
+      GameContext *ctx = resolve_game_context(ch->game);
+      MEMBER_LIST *members = ctx->first_member_list;
       while ( members && (!members->name || str_cmp( members->name, clan->name )) )
          members = members->next;
       if ( !members )
@@ -1392,7 +1390,7 @@ void do_setclan( CHAR_DATA *ch, char *argument )
       clan->filename = str_dup( argstr );
       const bool saved = save_clan_file( clan ) && save_member_list_file( clan, members )
           && (old_path.empty() || copy_clan_vault( old_path + ".vault", new_path + ".vault" ))
-          && write_realm_list( CLAN_DIR CLAN_LIST, first_clan );
+          && write_realm_list( CLAN_DIR CLAN_LIST, ctx->first_clan );
       if ( !saved )
       {
          unlink( new_path.c_str() );
@@ -1538,12 +1536,13 @@ void do_setplanet( CHAR_DATA *ch, char *argument )
             send_to_char( "Done.\n", ch );
             return;
         }
-        if ( !realm_filename_available( ch, PLANET_DIR, argstr, first_planet ) )
+        GameContext *ctx = resolve_game_context(ch->game);
+        if ( !realm_filename_available( ch, PLANET_DIR, argstr, ctx->first_planet ) )
             return;
 
         char *old_filename = planet->filename;
         planet->filename = str_dup( argstr );
-        if ( !save_planet_file( planet ) || !write_realm_list( PLANET_DIR PLANET_LIST, first_planet ) )
+        if ( !save_planet_file( planet ) || !write_realm_list( PLANET_DIR PLANET_LIST, ctx->first_planet ) )
         {
             unlink( (std::string( PLANET_DIR ) + argstr).c_str() );
             STR_DISPOSE( planet->filename );
@@ -1740,8 +1739,9 @@ void do_makeclan( CHAR_DATA *ch, char *argument )
     members->game = ch->game;
     members->name = QUICKLINK( clan->name );
 
+    GameContext *ctx = resolve_game_context(ch->game);
     if ( !save_clan_file( clan ) || !save_member_list_file( clan, members )
-    ||   !write_realm_list( CLAN_DIR CLAN_LIST, first_clan, clan ) )
+    ||   !write_realm_list( CLAN_DIR CLAN_LIST, ctx->first_clan, clan ) )
     {
         const std::string path = std::string( CLAN_DIR ) + filename;
         unlink( path.c_str() );
@@ -1759,8 +1759,8 @@ void do_makeclan( CHAR_DATA *ch, char *argument )
         send_to_char( "Could not save the new clan.\n", ch );
         return;
     }
-    LINK( clan, first_clan, last_clan, next, prev );
-    LINK( members, first_member_list, last_member_list, next, prev );
+    LINK( clan, ctx->first_clan, ctx->last_clan, next, prev );
+    LINK( members, ctx->first_member_list, ctx->last_member_list, next, prev );
     send_to_char( "Clan created.\n", ch );
 }
 
@@ -1778,17 +1778,18 @@ void do_makeplanet( CHAR_DATA *ch, char *argument )
         return;
     }
 
+    GameContext *ctx = resolve_game_context(ch->game);
     const std::string filename = realm_filename_for_name( name, ".planet" );
-    if ( !realm_filename_available( ch, PLANET_DIR, filename, first_planet ) )
+    if ( !realm_filename_available( ch, PLANET_DIR, filename, ctx->first_planet ) )
         return;
 
     PLANET_DATA *planet;
     CREATE( planet, PLANET_DATA, 1 );
-    planet->game = ch->game;
+    planet->game = ctx;
     planet->filename = str_dup( filename );
     planet->name = STRALLOC( name );
 
-    if ( !save_planet_file( planet ) || !write_realm_list( PLANET_DIR PLANET_LIST, first_planet, planet ) )
+    if ( !save_planet_file( planet ) || !write_realm_list( PLANET_DIR PLANET_LIST, ctx->first_planet, planet ) )
     {
         unlink( (std::string( PLANET_DIR ) + filename).c_str() );
         STRFREE( planet->name );
@@ -1797,7 +1798,7 @@ void do_makeplanet( CHAR_DATA *ch, char *argument )
         send_to_char( "Could not save the new planet.\n", ch );
         return;
     }
-    LINK( planet, first_planet, last_planet, next, prev );
+    LINK( planet, ctx->first_planet, ctx->last_planet, next, prev );
     send_to_char( "Planet created.\n", ch );
 }
 
@@ -1810,7 +1811,8 @@ void do_clans( CHAR_DATA *ch, char *argument )
     float support;
     float revenue;
         
-    for ( clan = first_clan; clan; clan = clan->next )
+    GameContext *ctx = resolve_game_context(ch->game);
+    for ( clan = ctx->first_clan; clan; clan = clan->next )
     {
         if ( clan->clan_type == CLAN_CRIME || clan->clan_type == CLAN_GUILD || clan->clan_type == CLAN_SUBCLAN )
           continue;
@@ -1819,7 +1821,7 @@ void do_clans( CHAR_DATA *ch, char *argument )
         support = 0;
         revenue = 0;
         
-        for ( planet = first_planet ; planet ; planet = planet->next )
+        for ( planet = ctx->first_planet ; planet ; planet = planet->next )
           if ( clan == planet->governed_by )
           {
             support += planet->pop_support;
@@ -1867,7 +1869,7 @@ void do_clans( CHAR_DATA *ch, char *argument )
     }
     ch_printf( ch, "--------------------------------------------------------------------------------\n");
     ch_printf( ch, "&z&WAutonomous Groups        Leader\n");
-    for ( clan = first_clan; clan; clan = clan->next )
+    for ( clan = ctx->first_clan; clan; clan = clan->next )
     {
         if ( clan->clan_type != CLAN_CRIME && clan->clan_type != CLAN_GUILD )
           continue;
@@ -1894,7 +1896,7 @@ void do_planets( CHAR_DATA *ch, char *argument )
     AREA_DATA   *area;
 
     set_pager_color( AT_WHITE, ch );
-    for ( planet = first_planet; planet; planet = planet->next )
+    for ( planet = resolve_game_context(ch->game)->first_planet; planet; planet = planet->next )
     {
         pager_printf( ch, "&wPlanet: &G%-15s   &wGoverned By: &G%s %s\n", 
                    planet->name ? planet->name : "(none)",
@@ -2156,9 +2158,9 @@ void do_shove( CHAR_DATA *ch, char *argument )
       nogo = TRUE;
     }
     else
-    if ( IS_SET(pexit->exit_info, EX_CLOSED)
+    if ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
     && (!IS_AFFECTED(victim, AFF_PASS_DOOR)
-    ||   IS_SET(pexit->exit_info, EX_NOPASSDOOR)) )
+    ||   BV_IS_SET(pexit->exit_info, EXFLAG_NOPASSDOOR)) )
       nogo = TRUE;
     if ( nogo )
     {
@@ -2442,9 +2444,9 @@ void do_drag( CHAR_DATA *ch, char *argument )
       nogo = TRUE;
     }
     else
-    if ( IS_SET(pexit->exit_info, EX_CLOSED)
+    if ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
        && ( !( IS_AFFECTED( ch, AFF_PASS_DOOR ) && IS_AFFECTED( victim, AFF_PASS_DOOR ) )
-       || IS_SET( pexit->exit_info, EX_NOPASSDOOR ) ) )
+       || BV_IS_SET( pexit->exit_info, EXFLAG_NOPASSDOOR ) ) )
       nogo = TRUE;
     if ( nogo )
     {
@@ -2523,7 +2525,7 @@ void do_enlist( CHAR_DATA *ch, char *argument )
 		return;
 	}
 	
-	for ( clan = first_clan; clan; clan = clan->next )
+	for ( clan = resolve_game_context(ch->game)->first_clan; clan; clan = clan->next )
 	{
 		if ( ( ch->in_room->vnum == clan->enlistroom1 ||
 		       ch->in_room->vnum == clan->enlistroom2 ) )
@@ -2930,7 +2932,8 @@ void do_capture ( CHAR_DATA *ch , char *argument )
        SHIP_DATA *ship;
        CLAN_DATA *sClan;
               
-       for ( ship = first_ship ; ship ; ship = ship->next )
+       GameContext *ctx = resolve_game_context(ch->game);
+       for ( ship = ctx->first_ship ; ship ; ship = ship->next )
        {
 	  if( !ship->spaceobject )
 	    continue;
@@ -2965,7 +2968,7 @@ void do_capture ( CHAR_DATA *ch , char *argument )
        return;
    }
    
-   for ( cPlanet = first_planet ; cPlanet ; cPlanet = cPlanet->next )
+   for ( cPlanet = resolve_game_context(ch->game)->first_planet ; cPlanet ; cPlanet = cPlanet->next )
         if ( clan == cPlanet->governed_by )
         {
 //          pCount++;
@@ -3262,7 +3265,7 @@ void show_members( CHAR_DATA *ch, const std::string& argument, const std::string
      if ( !ch )
          return;
 
-     for( members_list = first_member_list; members_list; members_list = members_list->next )
+     for( members_list = resolve_game_context(ch->game)->first_member_list; members_list; members_list = members_list->next )
      {
          if( members_list->name && !str_cmp( members_list->name, argument ) )
              break;
@@ -3433,7 +3436,7 @@ void remove_member( CHAR_DATA *ch )
     if( !ch || !ch->pcdata || !ch->pcdata->clan_name )
         return;
 
-    for( members_list = first_member_list; members_list; members_list = members_list->next )
+    for( members_list = resolve_game_context(ch->game)->first_member_list; members_list; members_list = members_list->next )
     {
       if( members_list->name && !str_cmp( members_list->name, ch->pcdata->clan_name ) )
         for( member = members_list->first_member; member; member = member->next )
@@ -3492,7 +3495,7 @@ void do_members( CHAR_DATA *ch, char *argument )
          if( !str_cmp( argstr, "all" ) )
          {
              MEMBER_LIST *members_list;
-             for( members_list = first_member_list; members_list; members_list = members_list->next )
+             for( members_list = resolve_game_context(ch->game)->first_member_list; members_list; members_list = members_list->next )
                  show_members( ch, members_list->name ? members_list->name : "", "" );
              return;
          }
@@ -3518,7 +3521,8 @@ void do_members( CHAR_DATA *ch, char *argument )
          MEMBER_LIST *members_list;
          MEMBER_DATA *member;
 
-         for( members_list = first_member_list; members_list; members_list = members_list->next )
+         GameContext *ctx = resolve_game_context(ch->game);
+         for( members_list = ctx->first_member_list; members_list; members_list = members_list->next )
              if( members_list->name && !str_cmp( argstr, members_list->name ) )
              {
                  CLAN_DATA *clan = get_clan( members_list->name );
@@ -3545,7 +3549,7 @@ void do_members( CHAR_DATA *ch, char *argument )
 
                  if ( members_list->name )
                    STRFREE( members_list->name );
-                 UNLINK( members_list, first_member_list, last_member_list, next, prev );
+                 UNLINK( members_list, ctx->first_member_list, ctx->last_member_list, next, prev );
                  DISPOSE( members_list );
                  ch_printf( ch, "Member list \"%s\" destroyed.\n", argstr.c_str() );
                  return;
@@ -3601,13 +3605,14 @@ static bool save_member_list_file( const CLAN_DATA *clan, const MEMBER_LIST *mem
 
 static bool create_member_list_if_missing( const CLAN_DATA *clan )
 {
-    for ( const MEMBER_LIST *members = first_member_list; members; members = members->next )
+    GameContext *ctx = resolve_game_context(clan->game);
+    for ( const MEMBER_LIST *members = ctx->first_member_list; members; members = members->next )
         if ( members->name && !str_cmp( members->name, clan->name ) )
             return false;
 
     MEMBER_LIST *members;
     CREATE( members, MEMBER_LIST, 1 );
-    members->game = clan->game;
+    members->game = ctx;
     members->name = STRALLOC( clan->name ? clan->name : "" );
     if ( !save_member_list_file( clan, members, true ) )
     {
@@ -3616,7 +3621,7 @@ static bool create_member_list_if_missing( const CLAN_DATA *clan )
         return false;
     }
 
-    LINK( members, first_member_list, last_member_list, next, prev );
+    LINK( members, ctx->first_member_list, ctx->last_member_list, next, prev );
     return true;
 }
 
@@ -3712,9 +3717,10 @@ bool load_member_list( GameContext *game, const std::string& filename )
          else
          if( !str_cmp( word, "End" ) )
          {
+             GameContext *ctx = resolve_game_context(game);
              if ( !members_list->name )
                  members_list->name = STRALLOC( filename );
-             LINK( members_list, first_member_list, last_member_list, next, prev );
+             LINK( members_list, ctx->first_member_list, ctx->last_member_list, next, prev );
              FCLOSE( fp );
              return TRUE;
          }
@@ -3740,7 +3746,7 @@ void update_member( CHAR_DATA *ch )
      if( !ch || IS_NPC( ch ) || IS_IMMORTAL(ch) || !ch->pcdata || !ch->pcdata->clan )
          return;
 
-     for( members_list = first_member_list; members_list; members_list = members_list->next )
+     for( members_list = resolve_game_context(ch->game)->first_member_list; members_list; members_list = members_list->next )
          if( members_list->name && ch->pcdata->clan_name && !str_cmp( members_list->name, ch->pcdata->clan_name ) )
          {
              for( member = members_list->first_member; member; member = member->next )

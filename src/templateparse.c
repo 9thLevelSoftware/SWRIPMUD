@@ -222,7 +222,7 @@ int create_exit( int location, int evnum, int edir )
 	    xit->keyword		= STRALLOC( "" );
 	    xit->description		= STRALLOC( "" );
 	    xit->key			= -1;
-	    xit->exit_info		= 0;
+	    xit->exit_info.reset();
 	}
 	if ( xit->to_room != tmp )
 	{

@@ -728,7 +728,7 @@ std::vector<std::string> olc_format_pending_exit_side_effects(
     {
         std::string from_dir = exit_dir_label(p.from_dir);
         std::string rev_dir = exit_dir_label(get_rev_dir(p.from_dir));
-        std::string flags = flag_string(p.final_exit_info, (char * const *)ex_flags);
+        std::string flags = flag_string(p.final_exit_info, ex_flags, EXFLAG_MAX);
         if (flags.empty())
             flags = "-";
 
@@ -806,7 +806,7 @@ std::vector<std::string> olc_format_exit_list_lines(
         std::string key = std::to_string(ex->key);
 
         std::string kw = (ex->keyword && ex->keyword[0]) ? ex->keyword : "-";
-        std::string flags = flag_string(ex->exit_info, (char * const *)ex_flags);
+        std::string flags = flag_string(ex->exit_info, ex_flags, EXFLAG_MAX);
         if (flags.empty())
             flags = "-";
 
@@ -1474,7 +1474,7 @@ CMDTYPE* olc_find_command_exact_for_char(CHAR_DATA* ch, const char* command)
     if (!ch || !command || command[0] == '\0')
         return nullptr;
 
-    for (cmd = command_hash[command_hash_bucket(command[0])]; cmd; cmd = cmd->next)
+    for (cmd = resolve_game_context(ch->game)->command_hash[command_hash_bucket(command[0])]; cmd; cmd = cmd->next)
     {
         if (str_cmp(command, cmd->name))
             continue;
@@ -2353,7 +2353,7 @@ CHAR_DATA* olc_find_concurrent_editor(OlcEditMode mode, const void* target, CHAR
     if (!target)
         return nullptr;
 
-    for (DESCRIPTOR_DATA* d = first_descriptor; d; d = d->next)
+    for (DESCRIPTOR_DATA* d = GameContext::current()->first_descriptor; d; d = d->next)
     {
         if (!d->character || d->closing || !d->olc)
             continue;

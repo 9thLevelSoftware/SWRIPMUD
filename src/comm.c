@@ -117,8 +117,6 @@ void    show_condition( CHAR_DATA *ch, CHAR_DATA *victim );
 /*
  * Global variables.
  */
-DESCRIPTOR_DATA *   first_descriptor;	/* First descriptor		*/
-DESCRIPTOR_DATA *   last_descriptor;	/* Last descriptor		*/
 DESCRIPTOR_DATA *   d_next;		/* Next descriptor in loop	*/
 static DESCRIPTOR_DATA *s_loop_desc = nullptr;
 
@@ -127,7 +125,7 @@ static bool comm_desc_in_list(const DESCRIPTOR_DATA *d)
     if (!d)
         return false;
 
-    for (const DESCRIPTOR_DATA *cur = first_descriptor; cur; cur = cur->next)
+    for (const DESCRIPTOR_DATA *cur = resolve_game_context(d->game)->first_descriptor; cur; cur = cur->next)
     {
         if (cur == d)
             return true;
@@ -146,7 +144,7 @@ static void comm_close_failed_descriptors_internal(bool save_chars)
     do
     {
         swept = false;
-        for ( DESCRIPTOR_DATA *df = first_descriptor; df; df = df->next )
+        for ( DESCRIPTOR_DATA *df = GameContext::current()->first_descriptor; df; df = df->next )
         {
             if ( df->write_failed && !df->closing )
             {
@@ -167,7 +165,6 @@ void comm_close_failed_descriptors( void )
 {
     comm_close_failed_descriptors_internal( false );
 }
-int		    num_descriptors;
 FILE *		    fpReserve;		/* Reserved file handle		*/
 bool		    mud_down;		/* Shutdown			*/
 bool		    wizlock;		/* Game is wizlocked		*/
@@ -260,9 +257,7 @@ int main( int argc, char **argv )
 
     // Init the game!
     GameContext *game = new GameContext();
-    num_descriptors		= 0;
-    first_descriptor		= NULL;
-    last_descriptor		= NULL;
+    GameContext::set_current(game);
 
     /*
      * Init time.
@@ -357,8 +352,8 @@ int main( int argc, char **argv )
     log_printf( "Rise in Power ready on port %d.", port );
     bootup = FALSE;
     game_loop(game);
-    while (first_descriptor)
-        close_socket(first_descriptor, FALSE);
+    while (game->first_descriptor)
+        close_socket(game->first_descriptor, FALSE);
     close( control  );
     close( control2 );
     close( conclient);
@@ -518,6 +513,7 @@ void accept_new( GameContext *game, int ctrl )
 {
     static struct timeval null_time;
     DESCRIPTOR_DATA *d;
+    game = resolve_game_context(game);
 
     FD_ZERO( &in_set  );
     FD_ZERO( &out_set );
@@ -526,7 +522,7 @@ void accept_new( GameContext *game, int ctrl )
     maxdesc = ctrl;
     newdesc = 0;
 
-    for ( d = first_descriptor; d; d = d_next )
+    for ( d = game->first_descriptor; d; d = d_next )
     {
         d_next = d->next;
         if ( d->descriptor < 0 )
@@ -545,7 +541,7 @@ void accept_new( GameContext *game, int ctrl )
                 FD_SET( d->auth_fd, &out_set );
         }
 
-        if ( d == last_descriptor )
+        if ( d == game->last_descriptor )
             break;
     }
 
@@ -581,6 +577,7 @@ void accept_new( GameContext *game, int ctrl )
 
 void game_loop(GameContext *game)
 {
+    game = resolve_game_context(game);
     struct timeval	  last_time;
     std::string cmdline;
     DESCRIPTOR_DATA *d;
@@ -620,7 +617,7 @@ void game_loop(GameContext *game)
 	 * Kick out descriptors with raised exceptions
 	 * or have been idle, then check for input.
 	 */
-	for ( d = first_descriptor; d; d = d_next )
+	for ( d = game->first_descriptor; d; d = d_next )
 	{
 	    if ( d == d->next )
 	    {
@@ -832,7 +829,7 @@ void game_loop(GameContext *game)
 	/*
 	 * Output.
 	 */
-	for ( d = first_descriptor; d; d = d_next )
+	for ( d = game->first_descriptor; d; d = d_next )
 	{
 	    d_next = d->next;   
 	    s_loop_desc = d;
@@ -957,6 +954,7 @@ void game_loop(GameContext *game)
 
 void new_descriptor( GameContext *game, int new_desc )
 {
+    game = resolve_game_context(game);
     std::string buf;
     DESCRIPTOR_DATA *dnew;
     BAN_DATA *pban;
@@ -1100,7 +1098,7 @@ void new_descriptor( GameContext *game, int new_desc )
         return;
     }
 
-    for ( pban = first_ban; pban; pban = pban->next )
+    for ( pban = game->first_ban; pban; pban = pban->next )
     {
 	if ( 
 	  ( 
@@ -1137,17 +1135,17 @@ void new_descriptor( GameContext *game, int new_desc )
      * Init descriptor data.
      */
 
-    if ( !last_descriptor && first_descriptor )
+    if ( !game->last_descriptor && game->first_descriptor )
     {
       DESCRIPTOR_DATA *d;
 
       bug( "New_descriptor: last_desc is NULL, but first_desc is not! ...fixing" );
-      for ( d = first_descriptor; d; d = d->next )
+      for ( d = game->first_descriptor; d; d = d->next )
 	    if ( !d->next )
-		    last_descriptor = d;
+		    game->last_descriptor = d;
     }
     g_pending_accept_fd = -1;
-    LINK( dnew, first_descriptor, last_descriptor, next, prev );
+    LINK( dnew, game->first_descriptor, game->last_descriptor, next, prev );
 
 // Start Telnet Initiation
 
@@ -1203,8 +1201,8 @@ void new_descriptor( GameContext *game, int new_desc )
     start_auth( dnew ); /* Start username authorization */
 
     dnew->counted = true;
-    if ( ++num_descriptors > game->get_sysdata()->maxplayers )
-    	game->get_sysdata()->maxplayers = num_descriptors;
+    if ( ++game->num_descriptors > game->get_sysdata()->maxplayers )
+    	game->get_sysdata()->maxplayers = game->num_descriptors;
     if ( game->get_sysdata()->maxplayers > game->get_sysdata()->alltimemax )
     {
       buf = str_printf("%24.24s", ctime(&current_time));
@@ -1267,7 +1265,7 @@ void free_desc( DESCRIPTOR_DATA *d )
 
     if ( d->counted )
     {
-        --num_descriptors;
+        --resolve_game_context(d->game)->num_descriptors;
         d->counted = false;
     }
 
@@ -1285,7 +1283,7 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
         return;
     dclose->closing = true;
 
-    GameContext *game = dclose->game;
+    GameContext *game = resolve_game_context(dclose->game);
 
     /* flush outbuf */
     if ( !force && ( dclose->outtop > 0 || has_wire_output(dclose) ) )
@@ -1299,7 +1297,7 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
     /* stop snooping everyone else */
     {
         DESCRIPTOR_DATA *d_snoop_next;
-        for ( d = first_descriptor; d; d = d_snoop_next )
+        for ( d = game->first_descriptor; d; d = d_snoop_next )
         {
             d_snoop_next = d->next;
             if ( d->snoop_by == dclose )
@@ -1324,14 +1322,14 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
     ch = dclose->character;
 
     /* sanity check :( */
-    if ( !dclose->prev && dclose != first_descriptor )
+    if ( !dclose->prev && dclose != game->first_descriptor )
     {
 	DESCRIPTOR_DATA *dp, *dn;
 	const char *dhost = dclose->host ? dclose->host : "(unknown)";
 	bug( "Close_socket: %s desc:%p != first_desc:%p and desc->prev = NULL!",
-		ch ? ch->name : dhost, dclose, first_descriptor );
+		ch ? ch->name : dhost, dclose, game->first_descriptor );
 	dp = NULL;
-	for ( d = first_descriptor; d; d = dn )
+	for ( d = game->first_descriptor; d; d = dn )
 	{
 	   dn = d->next;
 	   if ( d == dclose )
@@ -1350,14 +1348,14 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
 	    DoNotUnlink = TRUE;
 	}
     }
-    if ( !dclose->next && dclose != last_descriptor )
+    if ( !dclose->next && dclose != game->last_descriptor )
     {
 	DESCRIPTOR_DATA *dp, *dn;
 	const char *dhost = dclose->host ? dclose->host : "(unknown)";
 	bug( "Close_socket: %s desc:%p != last_desc:%p and desc->next = NULL!",
-		ch ? ch->name : dhost, dclose, last_descriptor );
+		ch ? ch->name : dhost, dclose, game->last_descriptor );
 	dn = NULL;
-	for ( d = last_descriptor; d; d = dp )
+	for ( d = game->last_descriptor; d; d = dp )
 	{
 	   dp = d->prev;
 	   if ( d == dclose )
@@ -1382,7 +1380,7 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
     if ( dclose->character )
     {
 	log_printf_plus( LOG_COMM,
-	    UMAX( game ? game->get_sysdata()->log_level : LEVEL_IMMORTAL, ch->top_level ),
+	    UMAX( game->get_sysdata()->log_level, ch->top_level ),
 	    "Closing link to %s.", ch->name ? ch->name : "(null)" );
 	if ( dclose->connected == CON_PLAYING
 	||   dclose->connected == CON_EDITING )
@@ -1407,7 +1405,7 @@ void close_socket( DESCRIPTOR_DATA *dclose, bool force )
 	/* make sure loop doesn't get messed up */
 	if ( d_next == dclose )
 	  d_next = d_next->next;
-	UNLINK( dclose, first_descriptor, last_descriptor, next, prev );
+	UNLINK( dclose, game->first_descriptor, game->last_descriptor, next, prev );
     }
 
 #ifdef MCCP
@@ -3391,7 +3389,7 @@ static void nanny_get_name( DESCRIPTOR_DATA *d, const std::string& argumentin )
 
     ch = d->character;
 
-    for ( pban = first_ban; pban; pban = pban->next )
+    for ( pban = resolve_game_context(d->game)->first_ban; pban; pban = pban->next )
     {
         if ( ( !str_prefix( pban->name, d->host ) || !str_suffix( pban->name, d->host ) )
         && pban->level >= ch->top_level )
@@ -4185,7 +4183,7 @@ static bool nanny_try_place_in_ship_room( CHAR_DATA *ch )
     if ( !ch->in_room )
         return FALSE;
 
-    for ( ship = first_ship; ship; ship = ship->next )
+    for ( ship = resolve_game_context(ch->game)->first_ship; ship; ship = ship->next )
     {
         if ( ch->in_room->vnum >= ship->get_firstroom()
         &&   ch->in_room->vnum <= ship->get_lastroom() )
@@ -4426,7 +4424,7 @@ short check_reconnect( DESCRIPTOR_DATA *d, const std::string& name, bool fConn )
 {
     CHAR_DATA *ch;
 
-    for ( ch = first_char; ch; ch = ch->next )
+    for ( ch = resolve_game_context(d->game)->first_char; ch; ch = ch->next )
     {
 	if ( !IS_NPC(ch)
 	&& ( !fConn || !ch->desc )
@@ -4486,7 +4484,7 @@ bool check_multi( DESCRIPTOR_DATA *d , const std::string& name )
 {
         DESCRIPTOR_DATA *dold, *dold_next;
         
-    for ( dold = first_descriptor; dold; dold = dold_next )
+    for ( dold = resolve_game_context(d->game)->first_descriptor; dold; dold = dold_next )
     {
 	dold_next = dold->next;
 	if ( dold != d
@@ -4544,7 +4542,7 @@ short check_playing( DESCRIPTOR_DATA *d, const std::string& name, bool kick )
     DESCRIPTOR_DATA *dold, *dold_next;
     int	cstate;
 
-    for ( dold = first_descriptor; dold; dold = dold_next )
+    for ( dold = resolve_game_context(d->game)->first_descriptor; dold; dold = dold_next )
     {
 	dold_next = dold->next;
 	if ( dold != d
@@ -5397,7 +5395,7 @@ void do_name( CHAR_DATA *ch, char *argument )
     return;
   }
 
-  for ( tmp = first_char; tmp; tmp = tmp->next )
+  for ( tmp = resolve_game_context(ch->game)->first_char; tmp; tmp = tmp->next )
   {
     if (!str_cmp(name, tmp->name))
     break;
@@ -5720,7 +5718,7 @@ static std::string get_prompt_token_value( DESCRIPTOR_DATA *d, CHAR_DATA *ch, CH
             }
 
         case 'u':
-            return str_printf( "%d", num_descriptors );
+            return str_printf( "%d", resolve_game_context(d ? d->game : ch->game)->num_descriptors );
 
         case 'U':
             return ( d && d->game ) ? str_printf( "%d", d->game->get_sysdata()->maxplayers ) : "0";
@@ -6779,8 +6777,9 @@ void send_mssp(DESCRIPTOR_DATA *d)
     char levels[16], classes[16], races[16], skills[16];
     char helps[16];
 
+    GameContext *game = resolve_game_context(d->game);
     int online_players = 0;
-    for ( DESCRIPTOR_DATA *td = first_descriptor; td; td = td->next )
+    for ( DESCRIPTOR_DATA *td = game->first_descriptor; td; td = td->next )
     {
         if ( comm_desc_alive( td )
         &&   td->character
@@ -6801,7 +6800,7 @@ void send_mssp(DESCRIPTOR_DATA *d)
     snprintf(levels, sizeof(levels), "%d", MAX_LEVEL);
     snprintf(classes, sizeof(classes), "%d", MAX_RL_ABILITY);
     snprintf(races, sizeof(races), "%d", MAX_RACE);
-    snprintf(skills, sizeof(skills), "%d", top_sn);
+    snprintf(skills, sizeof(skills), "%d", game->top_sn);
 
 
     ADD("NAME", "SWRIP2");

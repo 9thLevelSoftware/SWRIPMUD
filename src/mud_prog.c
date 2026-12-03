@@ -67,9 +67,7 @@ int mprog_do_command( const std::string& cmnd, CHAR_DATA *mob, CHAR_DATA *actor,
  *  Mudprogram additions
  */
 CHAR_DATA *supermob;
-struct act_prog_data *room_act_list;
 struct act_prog_data *obj_act_list;
-struct act_prog_data *mob_act_list;
 
 /*
  * Local function prototypes
@@ -110,7 +108,7 @@ static bool mp_is_valid_char( const void *ptr )
 {
    if ( !ptr )
       return false;
-   for ( CHAR_DATA *wch = first_char; wch; wch = wch->next )
+   for ( CHAR_DATA *wch = GameContext::current()->first_char; wch; wch = wch->next )
       if ( wch == ptr )
          return !char_died( wch );
    return false;
@@ -120,7 +118,7 @@ static OBJ_DATA *mp_find_obj( const void *ptr )
 {
    if ( !ptr )
       return NULL;
-   for ( OBJ_DATA *wobj = first_object; wobj; wobj = wobj->next )
+   for ( OBJ_DATA *wobj = GameContext::current()->first_object; wobj; wobj = wobj->next )
       if ( wobj == ptr )
          return wobj;
    return NULL;
@@ -134,11 +132,11 @@ static bool mp_is_valid_obj( const void *ptr )
 
 static bool mp_is_valid_room( const ROOM_INDEX_DATA *room )
 {
-   extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
    if ( !room )
       return false;
+   GameContext *game = resolve_game_context( room->game );
    for ( int iHash = 0; iHash < MAX_KEY_HASH; ++iHash )
-      for ( ROOM_INDEX_DATA *r = room_index_hash[iHash]; r; r = r->next )
+      for ( ROOM_INDEX_DATA *r = game->room_index_hash[iHash]; r; r = r->next )
          if ( r == room )
             return true;
    return false;
@@ -1951,14 +1949,15 @@ void mprog_time_check( CHAR_DATA *mob, CHAR_DATA *actor, OBJ_DATA *obj,
 void mob_act_add( CHAR_DATA *mob )
 {
     struct act_prog_data *runner;
+    GameContext *game = resolve_game_context( mob ? mob->game : nullptr );
   
-    for ( runner = mob_act_list; runner; runner = runner->next )
+    for ( runner = game->mob_act_list; runner; runner = runner->next )
 	if ( runner->vo == mob )
 	   return;
     CREATE(runner, struct act_prog_data, 1);
     runner->vo = mob;
-    runner->next = mob_act_list;
-    mob_act_list = runner;
+    runner->next = game->mob_act_list;
+    game->mob_act_list = runner;
 }
 
 
@@ -3187,27 +3186,29 @@ void progbugf( CHAR_DATA *mob, const char *fmt, ... )
 void room_act_add( ROOM_INDEX_DATA *room )
 {
     struct act_prog_data *runner;
+    GameContext *game = resolve_game_context( room ? room->game : nullptr );
   
-    for ( runner = room_act_list; runner; runner = runner->next )
+    for ( runner = game->room_act_list; runner; runner = runner->next )
 	if ( runner->vo == room )
 	   return;
     CREATE(runner, struct act_prog_data, 1);
     runner->vo = room;
-    runner->next = room_act_list;
-    room_act_list = runner;
+    runner->next = game->room_act_list;
+    game->room_act_list = runner;
 }
 
 
 void room_act_update( GameContext *game )
 {
+  GameContext *ctx = resolve_game_context( game );
   struct act_prog_data *runner;
   MPROG_ACT_LIST *mpact;
   int max_iters = 1024;
   
-  while ( max_iters > 0 && (runner = room_act_list) != NULL )
+  while ( max_iters > 0 && (runner = ctx->room_act_list) != NULL )
   {
     ROOM_INDEX_DATA *room = (ROOM_INDEX_DATA *) runner->vo;
-    room_act_list = runner->next;
+    ctx->room_act_list = runner->next;
     DISPOSE(runner);
 
     if ( !mp_is_valid_room( room ) )

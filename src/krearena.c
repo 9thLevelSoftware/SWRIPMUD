@@ -756,7 +756,8 @@ void find_bet_winners(CHAR_DATA *winner)
   std::string buf1;
       
   std::vector<DESCRIPTOR_DATA *> targets;
-  for (d = first_descriptor; d; d = d->next)
+  GameContext *ctx = resolve_game_context(winner ? winner->game : nullptr);
+  for (d = ctx->first_descriptor; d; d = d->next)
   {
     if (comm_desc_alive(d) && !d->connected)
       targets.push_back(d);
@@ -1029,9 +1030,9 @@ void do_decline(CHAR_DATA *ch, char *argument)
 void reset_bets(GameContext *game)
 {
   CHAR_DATA *ch;
-  (void)game;
+  GameContext *ctx = resolve_game_context(game);
 
-  for (ch = first_char; ch; ch = ch->next )
+  for (ch = ctx->first_char; ch; ch = ch->next )
     {
       if (ch == NULL)
         continue;
@@ -1109,7 +1110,7 @@ void arena_cleanup_char(CHAR_DATA *ch)
     }
   }
 
-  for (wch = first_char; wch; wch = wch->next)
+  for (wch = resolve_game_context(ch->game)->first_char; wch; wch = wch->next)
   {
     if (wch->challenged == ch)
       wch->challenged = NULL;

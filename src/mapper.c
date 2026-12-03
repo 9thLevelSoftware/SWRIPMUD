@@ -46,7 +46,7 @@ static void render_room_map( CHAR_DATA *ch, bool scanner )
             if ( dx[dir] == 0 && dy[dir] == 0 ) // Vertical exits have no map cell.
                 continue;
             EXIT_DATA *exit = get_exit( current.room, dir );
-            if ( !exit || !exit->to_room || (!scanner && IS_SET( exit->exit_info, EX_SECRET | EX_HIDDEN )) )
+            if ( !exit || !exit->to_room || (!scanner && (BV_IS_SET( exit->exit_info, EXFLAG_SECRET ) || BV_IS_SET( exit->exit_info, EXFLAG_HIDDEN ))) )
                 continue;
 
             const int exit_x = current.x + dx[dir];
@@ -64,7 +64,7 @@ static void render_room_map( CHAR_DATA *ch, bool scanner )
             if ( map[exit_y][exit_x] == ' ' )
                 map[exit_y][exit_x] = connectors[dir];
 
-            if ( occupied || (!scanner && IS_SET( exit->exit_info, EX_CLOSED )) )
+            if ( occupied || (!scanner && BV_IS_SET( exit->exit_info, EXFLAG_CLOSED )) )
                 continue;
 
             occupied = destination;

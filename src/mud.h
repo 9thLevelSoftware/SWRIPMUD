@@ -291,46 +291,9 @@ inline const char* get_flag_name_sparse(const flag_name* table, int index, int c
     return "none";
 }
 /*
- * FLAG SYSTEM STATUS
- *
- * BitSet:
-    PCData Flags
-    Object flags (wear, weapon, extra, magic)
-    Language flags
-    VIP flags
-    Wanted flags
-    Command group
-    Channel flags
-    Room flags
-    Player Act flags
-    Mobile Act flags
-    Affect flags
-    System/Autosave flags
-    Resistance flags    
-    Trigger Flags/Tele flags
-
-    { Flags to continue to convert: }
-    *The remaining important flags
-    Attack Flags
-    Defense flags
-    Part Flags
-
-    [Low Priority]
-    *Very simple, therefore little demand
-    Area loaded flags
-    Area flags
-    Wrap flags
-    RIS_000 flags - Apparently these were never used
-    
-    [These touch all sorts of things and it's a large project]
-    Mprog flags - This might not be so bad - seems to be progtype variables in the three major objects, need to research if anything else is a bitmask rather than an enum
-    Trap Flags - stored in object value currently for ITEM_TRAP.  Also Resets store it.  So this is prohibitive to change.
-    Exit flags - This... doesn't actually look so bad.  The most difficult part will be the OLC system, since it's hacking all sorts of things to get exits editable.
-
-
- * RULE:
+ * BitSet RULE:
  *   BitSet fields use INDEX/enum (not 1 << index)
- *   Bitmask fields use (1 << index)
+ *   Bitmask fields use (1U << index)
  */
 
 // bitset implementation
@@ -941,14 +904,125 @@ struct system_data
     bool empty_guild_advisor() { return guild_advisor.empty(); };
 };
 
-// The server runs one world per process. World registries are process-wide.
+#ifndef STR_HASH_SIZE
+#define STR_HASH_SIZE 1024
+#endif
+
+struct hashstr_data
+{
+    struct hashstr_data *next;		/* next hash element */
+    size_t               length;	/* length of string */
+    unsigned short int   links;		/* number of links to this string */
+};
+
+inline constexpr size_t COMMAND_HASH_BUCKETS = 126;
+struct act_prog_data;
+
+// The server runs one world per process. World registries are encapsulated in GameContext.
 class GameContext
 {
     system_data sysdata;
-    public:
-    system_data* get_sysdata() { return &sysdata; };
+    static inline GameContext *active_context = nullptr;
 
+    public:
+    GameContext()
+    {
+        if (!active_context)
+            active_context = this;
+    }
+
+    static GameContext *current()
+    {
+        if (!active_context)
+        {
+            static GameContext fallback_context;
+            active_context = &fallback_context;
+        }
+        return active_context;
+    }
+
+    static void set_current(GameContext *ctx)
+    {
+        active_context = ctx;
+    }
+
+    system_data* get_sysdata() { return &sysdata; }
+
+    /* World entity lists */
+    CHAR_DATA *first_char = nullptr;
+    CHAR_DATA *last_char = nullptr;
+    OBJ_DATA *first_object = nullptr;
+    OBJ_DATA *last_object = nullptr;
+    DESCRIPTOR_DATA *first_descriptor = nullptr;
+    DESCRIPTOR_DATA *last_descriptor = nullptr;
+    int num_descriptors = 0;
+
+    AREA_DATA *first_area = nullptr;
+    AREA_DATA *last_area = nullptr;
+    AREA_DATA *first_build = nullptr;
+    AREA_DATA *last_build = nullptr;
+    AREA_DATA *first_asort = nullptr;
+    AREA_DATA *last_asort = nullptr;
+    AREA_DATA *first_bsort = nullptr;
+    AREA_DATA *last_bsort = nullptr;
+
+    HELP_DATA *first_help = nullptr;
+    HELP_DATA *last_help = nullptr;
+    SHOP_DATA *first_shop = nullptr;
+    SHOP_DATA *last_shop = nullptr;
+    BAN_DATA *first_ban = nullptr;
+    BAN_DATA *last_ban = nullptr;
+    WIZENT *first_wiz = nullptr;
+    WIZENT *last_wiz = nullptr;
+    TELEPORT_DATA *first_teleport = nullptr;
+    TELEPORT_DATA *last_teleport = nullptr;
+    BOARD_DATA *first_board = nullptr;
+    BOARD_DATA *last_board = nullptr;
+
+    CLAN_DATA *first_clan = nullptr;
+    CLAN_DATA *last_clan = nullptr;
+    MEMBER_LIST *first_member_list = nullptr;
+    MEMBER_LIST *last_member_list = nullptr;
+    PLANET_DATA *first_planet = nullptr;
+    PLANET_DATA *last_planet = nullptr;
+
+    SHIP_DATA *first_ship = nullptr;
+    SHIP_DATA *last_ship = nullptr;
+    SPACE_DATA *first_spaceobject = nullptr;
+    SPACE_DATA *last_spaceobject = nullptr;
+    BOUNTY_DATA *first_disintigration = nullptr;
+    BOUNTY_DATA *last_disintigration = nullptr;
+
+    OBJ_DATA *extracted_obj_queue = nullptr;
+    EXTRACT_CHAR_DATA *extracted_char_queue = nullptr;
+    struct act_prog_data *mob_act_list = nullptr;
+    struct act_prog_data *room_act_list = nullptr;
+    AUCTION_DATA *auction = nullptr;
+
+    /* Player save/load I/O tracking pointers */
+    CHAR_DATA *quitting_char = nullptr;
+    CHAR_DATA *loading_char = nullptr;
+    CHAR_DATA *saving_char = nullptr;
+
+    /* Index & registry hash buckets */
+    MOB_INDEX_DATA *mob_index_hash[MAX_KEY_HASH] = {};
+    OBJ_INDEX_DATA *obj_index_hash[MAX_KEY_HASH] = {};
+    ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH] = {};
+    CMDTYPE *command_hash[COMMAND_HASH_BUCKETS] = {};
+    SOCIALTYPE *social_index[27] = {};
+
+    /* Skill table registry */
+    SKILLTYPE *skill_table[MAX_SKILL] = {};
+    int top_sn = 0;
+
+    /* String hash pool */
+    struct hashstr_data *string_hash[STR_HASH_SIZE] = {};
 };
+
+inline GameContext *resolve_game_context(GameContext *game)
+{
+    return game ? game : GameContext::current();
+}
 
 /*
  * do_who output structure -- Narn
@@ -2285,6 +2359,15 @@ enum ris_types
 #define ATCK_BACKSTAB		  BV10
 /* 32 USED! DO NOT ADD MORE! SB */
 
+enum AttackFlagBits
+{
+    ATTACK_PUNCH    = 4,
+    ATTACK_KICK     = 5,
+    ATTACK_TRIP     = 6,
+    ATTACK_BACKSTAB = 10,
+    ATTACK_MAX      = 32
+};
+
 /*
  * Defense types (retired bits 2-18, 20 preserved; do not reuse)
  */
@@ -2294,41 +2377,53 @@ enum ris_types
 #define DFND_GRIP		  BV21
 /* 21 def's */
 
-/*
- * Body parts
- */
-#define PART_HEAD		  BV00
-#define PART_ARMS		  BV01
-#define PART_LEGS		  BV02
-#define PART_HEART		  BV03
-#define PART_BRAINS		  BV04
-#define PART_GUTS		  BV05
-#define PART_HANDS		  BV06
-#define PART_FEET		  BV07
-#define PART_FINGERS		  BV08
-#define PART_EAR		  BV09
-#define PART_EYE		  BV10
-#define PART_LONG_TONGUE	  BV11
-#define PART_EYESTALKS		  BV12
-#define PART_TENTACLES		  BV13
-#define PART_FINS		  BV14
-#define PART_WINGS		  BV15
-#define PART_TAIL		  BV16
-#define PART_SCALES		  BV17
-/* for combat */
-#define PART_CLAWS		  BV18
-#define PART_FANGS		  BV19
-#define PART_HORNS		  BV20
-#define PART_TUSKS		  BV21
-#define PART_TAILATTACK		  BV22
-#define PART_SHARPSCALES	  BV23
-#define PART_BEAK		  BV24
+enum DefenseFlagBits
+{
+    DEFENSE_PARRY  = 0,
+    DEFENSE_DODGE  = 1,
+    DEFENSE_DISARM = 19,
+    DEFENSE_GRIP   = 21,
+    DEFENSE_MAX    = 32
+};
 
-#define PART_HAUNCH		  BV25
-#define PART_HOOVES		  BV26
-#define PART_PAWS		  BV27
-#define PART_FORELEGS		  BV28
-#define PART_FEATHERS		  BV29
+/*
+ * Body parts (BitSet indices)
+ */
+enum BodyPartFlags
+{
+    PART_HEAD        = 0,
+    PART_ARMS        = 1,
+    PART_LEGS        = 2,
+    PART_HEART       = 3,
+    PART_BRAINS      = 4,
+    PART_GUTS        = 5,
+    PART_HANDS       = 6,
+    PART_FEET        = 7,
+    PART_FINGERS     = 8,
+    PART_EAR         = 9,
+    PART_EYE         = 10,
+    PART_LONG_TONGUE = 11,
+    PART_EYESTALKS   = 12,
+    PART_TENTACLES   = 13,
+    PART_FINS        = 14,
+    PART_WINGS       = 15,
+    PART_TAIL        = 16,
+    PART_SCALES      = 17,
+    /* for combat */
+    PART_CLAWS       = 18,
+    PART_FANGS       = 19,
+    PART_HORNS       = 20,
+    PART_TUSKS       = 21,
+    PART_TAILATTACK  = 22,
+    PART_SHARPSCALES = 23,
+    PART_BEAK        = 24,
+    PART_HAUNCH      = 25,
+    PART_HOOVES      = 26,
+    PART_PAWS        = 27,
+    PART_FORELEGS    = 28,
+    PART_FEATHERS    = 29,
+    PART_MAX         = 30
+};
 
 /*
  * Autosave flags
@@ -2897,6 +2992,35 @@ typedef enum
 #define EX_WILDERNESS          BV27  /* Reserved exit flag bit; keep stable in persisted area data. */
 #define MAX_EXFLAG		  27
 
+enum ExitFlagBits
+{
+    EXFLAG_ISDOOR      = 0,
+    EXFLAG_CLOSED      = 1,
+    EXFLAG_LOCKED      = 2,
+    EXFLAG_SECRET      = 3,
+    EXFLAG_SWIM        = 4,
+    EXFLAG_PICKPROOF   = 5,
+    EXFLAG_FLY         = 6,
+    EXFLAG_CLIMB       = 7,
+    EXFLAG_DIG         = 8,
+    EXFLAG_NOPASSDOOR  = 10,
+    EXFLAG_HIDDEN      = 11,
+    EXFLAG_PASSAGE     = 12,
+    EXFLAG_PORTAL      = 13,
+    EXFLAG_xCLIMB      = 16,
+    EXFLAG_xENTER      = 17,
+    EXFLAG_xLEAVE      = 18,
+    EXFLAG_xAUTO       = 19,
+    EXFLAG_xSEARCHABLE = 21,
+    EXFLAG_BASHED      = 22,
+    EXFLAG_BASHPROOF   = 23,
+    EXFLAG_NOMOB       = 24,
+    EXFLAG_WINDOW      = 25,
+    EXFLAG_xLOOK       = 26,
+    EXFLAG_WILDERNESS  = 27,
+    EXFLAG_MAX         = 28
+};
+
 /*
  * Sector types.
  * Used in #ROOMS.
@@ -3100,10 +3224,14 @@ typedef enum
 #define AREA_DELETED		   BV00
 #define AREA_LOADED                BV01
 
-/* Area flags - Narn Mar/96 */
-#define AFLAG_NOPKILL               BV00
-#define AFLAG_NOQUEST		    BV01
-#define AFLAG_CHANGED		    BV02
+/* Area flags - Narn Mar/96 (BitSet indices) */
+enum AreaFlags
+{
+    AFLAG_NOPKILL = 0,
+    AFLAG_NOQUEST = 1,
+    AFLAG_CHANGED = 2,
+    AFLAG_MAX     = 3
+};
 
 
 /*
@@ -3113,6 +3241,7 @@ typedef enum
 struct	mob_index_data
 {
     GameContext *   game = NULL;
+    AREA_DATA *     area = nullptr;
     MOB_INDEX_DATA *	next;
     MOB_INDEX_DATA *	next_sort;
     SPEC_FUN *		spec_fun;
@@ -3142,12 +3271,12 @@ struct	mob_index_data
     sh_int		numattacks;
     int			gold;
     int			exp;
-    int			xflags;
+    FLAG_SET		xflags;
     FLAG_SET	resistant;
     FLAG_SET	immune;
     FLAG_SET	susceptible;
-    int			attacks;
-    int			defenses;
+    FLAG_SET		attacks;
+    FLAG_SET		defenses;
     FLAG_SET	speaks;
     int	        speaking;
     sh_int		position;
@@ -3284,12 +3413,12 @@ struct	char_data
     FLAG_SET	affected_by;
     int			carry_weight;
     int			carry_number;
-    int			xflags;
+    FLAG_SET		xflags;
     FLAG_SET	resistant;
     FLAG_SET	immune;
     FLAG_SET	susceptible;
-    int			attacks;
-    int			defenses;
+    FLAG_SET		attacks;
+    FLAG_SET		defenses;
     FLAG_SET	speaks;
     int			speaking;
     sh_int		saving_poison_death;
@@ -3476,6 +3605,7 @@ struct	extra_descr_data
 struct	obj_index_data
 {
     GameContext *   game = NULL;
+    AREA_DATA *     area = nullptr;
     OBJ_INDEX_DATA *	next;
     OBJ_INDEX_DATA *	next_sort;
     EXTRA_DESCR_DATA *	first_extradesc; 
@@ -3564,7 +3694,7 @@ struct	exit_data
     char *		description;	/* Description of exit		*/
     int			vnum;		/* Vnum of room exit leads to	*/
     int			rvnum;		/* Vnum of room in opposite dir	*/
-    int			exit_info;	/* door states & other flags	*/
+    FLAG_SET		exit_info;	/* door states & other flags	*/
     int			key;		/* Key vnum			*/
     sh_int		vdir;		/* Physical "direction"		*/
     sh_int		distance;	/* how far to the next room	*/
@@ -3634,7 +3764,7 @@ struct	area_data
     AREA_DATA *    	prev_on_planet;
     char *		name;
     char *		filename;
-    int                 flags;
+    FLAG_SET            flags;
     sh_int              status;  /* h, 8/11 */
     sh_int		age;
     sh_int		nplayer;
@@ -4741,7 +4871,7 @@ do								                                \
 #define IS_GOD(ch)		(get_trust((ch)) >= LEVEL_GOD)
 #define IS_HERO(ch)		(get_trust((ch)) >= LEVEL_HERO)
 #define IS_AFFECTED(ch, sn)	(BV_IS_SET((ch)->affected_by, (sn)))
-#define HAS_BODYPART(ch, part)	((ch)->xflags == 0 || IS_SET((ch)->xflags, (part)))
+#define HAS_BODYPART(ch, part)	(!(ch)->xflags.any() || BV_IS_SET((ch)->xflags, (part)))
 
 #define IS_GOOD(ch)		((ch)->alignment >= 350)
 #define IS_EVIL(ch)		((ch)->alignment <= -350)
@@ -4778,11 +4908,11 @@ do								                                \
 
 #define CAN_GO(ch, door)	(EXIT((ch),(door))			 \
 				&& (EXIT((ch),(door))->to_room != NULL)  \
-                          	&& !IS_SET(EXIT((ch), (door))->exit_info, EX_CLOSED))
+                          	&& !BV_IS_SET(EXIT((ch), (door))->exit_info, EXFLAG_CLOSED))
 
 #define IS_VALID_SN(sn)		( (sn) >=0 && (sn) < MAX_SKILL		     \
-				&& skill_table[(sn)]			     \
-				&& skill_table[(sn)]->name )
+				&& GameContext::current()->skill_table[(sn)] \
+				&& GameContext::current()->skill_table[(sn)]->name )
 
 #define SPELL_FLAG(skill, flag)	( IS_SET((skill)->flags, (flag)) )
 #define SPELL_DAMAGE(skill)	( ((skill)->flags     ) & 7 )
@@ -4798,21 +4928,21 @@ do								                                \
    Will need to add some || stuff for spells that need a special GSN. */
 
 #define IS_FIRE(dt)		( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_FIRE )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_FIRE )
 #define IS_COLD(dt)		( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_COLD )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_COLD )
 #define IS_ACID(dt)		( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_ACID )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_ACID )
 #define IS_ELECTRICITY(dt)	( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_ELECTRICITY )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_ELECTRICITY )
 #define IS_ENERGY(dt)		( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_ENERGY )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_ENERGY )
 
 #define IS_DRAIN(dt)		( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_DRAIN )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_DRAIN )
 
 #define IS_POISON(dt)		( IS_VALID_SN(dt) &&			     \
-				SPELL_DAMAGE(skill_table[(dt)]) == SD_POISON )
+				SPELL_DAMAGE(GameContext::current()->skill_table[(dt)]) == SD_POISON )
 
 
 
@@ -4940,9 +5070,7 @@ extern bool bootup;
 extern	int	numobjsloaded;
 extern	int	nummobsloaded;
 extern	int	physicalobjects;
-extern	int	num_descriptors;
 //extern	struct	system_data		sysdata;
-extern	int	top_sn;
 extern	int	top_shop;
 extern	int	top_vroom;
 extern  long long high_galaxy_cash;
@@ -4957,7 +5085,6 @@ extern		bool			cur_obj_extracted;
 extern		obj_ret			global_objcode;
 extern		time_t			current_time;
 extern		bool			fLogAll;
-extern          AUCTION_DATA      *     auction;
 
 extern		TIME_INFO_DATA		time_info;
 extern		WEATHER_DATA		weather_info;
@@ -4965,65 +5092,12 @@ extern		WEATHER_DATA		weather_info;
 using EquipmentSlots = std::array<std::array<OBJ_DATA *, MAX_LAYERS>, MAX_WEAR>;
 using ObjectNest = std::array<OBJ_DATA *, MAX_NEST>;
 
-inline constexpr size_t COMMAND_HASH_BUCKETS = 126;
-extern CMDTYPE *command_hash[COMMAND_HASH_BUCKETS];
-
 inline constexpr size_t command_hash_bucket(unsigned char initial)
 {
     return LOWER(initial) % COMMAND_HASH_BUCKETS;
 }
 
 static_assert(command_hash_bucket('A') == command_hash_bucket('a'));
-extern		SOCIALTYPE	  *	social_index	[27];
-
-extern		SKILLTYPE	  *	skill_table	[MAX_SKILL];
-
-// Linked lists
-extern		HELP_DATA	  *	first_help;
-extern		HELP_DATA	  *	last_help;
-extern		SHOP_DATA	  *	first_shop;
-extern		SHOP_DATA	  *	last_shop;
-extern		BAN_DATA	  *	first_ban;
-extern		BAN_DATA	  *	last_ban;
-extern		CHAR_DATA	  *	first_char;
-extern		CHAR_DATA	  *	last_char;
-extern		DESCRIPTOR_DATA   *	first_descriptor;
-extern		DESCRIPTOR_DATA   *	last_descriptor;
-extern		BOARD_DATA	  *	first_board;
-extern		BOARD_DATA	  *	last_board;
-extern		OBJ_DATA	  *	first_object;
-extern		OBJ_DATA	  *	last_object;
-extern		CLAN_DATA	  *	first_clan;
-extern		CLAN_DATA	  *	last_clan;
-extern		MEMBER_LIST	  *	first_member_list;
-extern		MEMBER_LIST	  *	last_member_list;
-extern          SHIP_DATA         *     first_ship;
-extern          SHIP_DATA         *     last_ship;
-extern          SPACE_DATA        *     first_spaceobject;
-extern          SPACE_DATA        *     last_spaceobject;
-extern          PLANET_DATA       *     first_planet;
-extern          PLANET_DATA       *     last_planet;
-extern          BOUNTY_DATA       *     first_disintigration;
-extern          BOUNTY_DATA       *     last_disintigration;
-extern		AREA_DATA	  *	first_area;
-extern		AREA_DATA	  *	last_area;
-extern		AREA_DATA	  *	first_build;
-extern		AREA_DATA	  *	last_build;
-extern		AREA_DATA	  *	first_asort;
-extern		AREA_DATA	  *	last_asort;
-extern		AREA_DATA	  *	first_bsort;
-extern		AREA_DATA	  *	last_bsort;
-extern		TELEPORT_DATA	  *	first_teleport;
-extern		TELEPORT_DATA	  *	last_teleport;
-extern		OBJ_DATA	  *	extracted_obj_queue;
-extern		EXTRACT_CHAR_DATA *	extracted_char_queue;
-extern		CHAR_DATA	  *	quitting_char;
-extern		CHAR_DATA	  *	loading_char;
-extern		CHAR_DATA	  *	saving_char;
-extern		OBJ_DATA	  *	all_obj;
-
-extern		struct act_prog_data *	mob_act_list;
-extern		struct act_prog_data *	room_act_list;
 
 // Log globals
 extern		char			bug_buf		[];
@@ -5844,7 +5918,11 @@ void	free_note	args( ( NOTE_DATA *pnote ) );
 
 /* build.c */
 const char *flag_bit_name(size_t bit, const flag_name *table);
+int	get_exflag	args( ( const std::string& flag ) );
+int	get_areaflag	args( ( const std::string& flag ) );
+int	get_partflag	args( ( const std::string& flag ) );
 size_t get_attackflag( const std::string& flag );
+int	get_defenseflag	args( ( const std::string& flag ) );
 char *flag_string(const FLAG_SET &bv, const char * const flagarray[], size_t max_flags);
 char *	flag_string	args( ( int bitvector, const char * const flagarray[] ) );
 int	get_mpflag	args( ( const std::string& flag ) );

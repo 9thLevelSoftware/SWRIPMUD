@@ -38,27 +38,7 @@
 #include <string.h>
 #include <sys/types.h>
 #include <string>
-
-const bool TRUE = true;
-const bool FALSE = false;
-//const short BERR = 255;
-
-#define STR_HASH_SIZE	1024
-
-struct hashstr_data
-{
-    struct hashstr_data	*next;		/* next hash element */
-    size_t		 length;	/* length of string */
-    unsigned short int	 links;		/* number of links to this string */
-};
-
-char *		str_alloc( const char *str );
-char *		quick_link( char *str );
-int		str_free( char *str );
-void		show_hash( int count );
-char *		hash_stats( );
-
-struct hashstr_data *string_hash[STR_HASH_SIZE];
+#include "mud.h"
 
 /* Helper: hash a password with SHA-256 into hex string */
 void sha256_hash(const char *password, char out[65])
@@ -92,6 +72,7 @@ char *str_alloc( const char *str )
 {
    size_t len, hash, psize;
    struct hashstr_data *ptr;
+   struct hashstr_data **table = GameContext::current()->string_hash;
 
    if (!str)
        return NULL;
@@ -99,7 +80,7 @@ char *str_alloc( const char *str )
    len = strlen(str);
    psize = sizeof(struct hashstr_data);
    hash = len % STR_HASH_SIZE;
-   for (ptr = string_hash[hash]; ptr; ptr = ptr->next )
+   for (ptr = table[hash]; ptr; ptr = ptr->next )
         if ( len == ptr->length && !strcmp(str, (const char *)ptr + psize) )
         {
             if ( ptr->links < 65535 )
@@ -117,8 +98,8 @@ char *str_alloc( const char *str )
    ptr->links		= 1;
    ptr->length		= len;
    memcpy( (char *) ptr + psize, str, len + 1 );
-   ptr->next		= string_hash[hash];
-   string_hash[hash]	= ptr;
+   ptr->next		= table[hash];
+   table[hash]		= ptr;
    return (char *) ptr + psize;
 }
 
@@ -136,6 +117,7 @@ char *quick_link( char *str )
 {
     size_t len, hash, psize;
     struct hashstr_data *ptr;
+    struct hashstr_data **table = GameContext::current()->string_hash;
 
     if (!str)
     {
@@ -146,7 +128,7 @@ char *quick_link( char *str )
     len = strlen(str);
     psize = sizeof(struct hashstr_data);
     hash = len % STR_HASH_SIZE;
-    for (ptr = string_hash[hash]; ptr; ptr = ptr->next)
+    for (ptr = table[hash]; ptr; ptr = ptr->next)
     {
         if (len == ptr->length && str == (const char *)ptr + psize)
             break;
@@ -171,6 +153,7 @@ int str_free( char *str )
 {
     size_t len, hash, psize;
     struct hashstr_data *ptr, *prev;
+    struct hashstr_data **table = GameContext::current()->string_hash;
 
     if (!str)
     {
@@ -181,7 +164,7 @@ int str_free( char *str )
     len = strlen(str);
     psize = sizeof(struct hashstr_data);
     hash = len % STR_HASH_SIZE;
-    for (prev = NULL, ptr = string_hash[hash]; ptr; prev = ptr, ptr = ptr->next)
+    for (prev = NULL, ptr = table[hash]; ptr; prev = ptr, ptr = ptr->next)
     {
         if (len == ptr->length && str == (const char *)ptr + psize)
             break;
@@ -203,7 +186,7 @@ int str_free( char *str )
         if (prev)
             prev->next = ptr->next;
         else
-            string_hash[hash] = ptr->next;
+            table[hash] = ptr->next;
         free(ptr);
         return 0;
     }
@@ -213,6 +196,7 @@ int str_free( char *str )
 void show_hash( int count )
 {
     struct hashstr_data *ptr;
+    struct hashstr_data **table = GameContext::current()->string_hash;
     int x, c;
 
     if (count < 0)
@@ -222,7 +206,7 @@ void show_hash( int count )
 
     for ( x = 0; x < count; x++ )
     {
-        for ( c = 0, ptr = string_hash[x]; ptr; ptr = ptr->next )
+        for ( c = 0, ptr = table[x]; ptr; ptr = ptr->next )
             c++;
         fprintf( stderr, " %d", c );
     }
@@ -232,6 +216,7 @@ void show_hash( int count )
 void hash_dump( int hash )
 {
     struct hashstr_data *ptr;
+    struct hashstr_data **table = GameContext::current()->string_hash;
     char *str;
     int c;
 
@@ -240,7 +225,7 @@ void hash_dump( int hash )
         fprintf( stderr, "hash_dump: invalid hash size\n" );
         return;
     }
-    for ( c = 0, ptr = string_hash[hash]; ptr; ptr = ptr->next, c++ )
+    for ( c = 0, ptr = table[hash]; ptr; ptr = ptr->next, c++ )
     {
         str = (char *)(ptr + 1);
         fprintf( stderr, "Len:%4zu Lnks:%5d Str: %s\n",
@@ -255,6 +240,7 @@ char *check_hash( const char *str )
    size_t len, hash, psize;
    int p = 0, c;
    struct hashstr_data *ptr, *fnd;
+   struct hashstr_data **table = GameContext::current()->string_hash;
 
    buf[0] = '\0';
    if (!str)
@@ -265,7 +251,7 @@ char *check_hash( const char *str )
    len = strlen(str);
    psize = sizeof(struct hashstr_data);
    hash = len % STR_HASH_SIZE;
-   for (fnd = NULL, ptr = string_hash[hash], c = 0; ptr; ptr = ptr->next, c++ )
+   for (fnd = NULL, ptr = table[hash], c = 0; ptr; ptr = ptr->next, c++ )
      if ( len == ptr->length && !strcmp(str, (const char *)ptr + psize) )
      {
         fnd = ptr;
@@ -283,13 +269,14 @@ char *hash_stats( )
 {
     static char buf[1024];
     struct hashstr_data *ptr;
+    struct hashstr_data **table = GameContext::current()->string_hash;
     int x;
     size_t total, totlinks, unique, bytesused, wouldhave, hilink, saved;
 
     totlinks = unique = total = bytesused = wouldhave = hilink = 0;
     for ( x = 0; x < STR_HASH_SIZE; x++ )
     {
-        for ( ptr = string_hash[x]; ptr; ptr = ptr->next )
+        for ( ptr = table[x]; ptr; ptr = ptr->next )
         {
            total++;
            if ( ptr->links == 1 )
@@ -311,9 +298,10 @@ char *hash_stats( )
 void hash_unique( int count)
 {
     int nolinks = 0;
+    struct hashstr_data **table = GameContext::current()->string_hash;
     for (int hash = 0; hash < STR_HASH_SIZE && nolinks < count; ++hash)
     {
-        for (hashstr_data *ptr = string_hash[hash]; ptr && nolinks < count; ptr = ptr->next)
+        for (hashstr_data *ptr = table[hash]; ptr && nolinks < count; ptr = ptr->next)
         {
             const char *s = (const char *)ptr + sizeof(struct hashstr_data);
 
@@ -331,11 +319,12 @@ void hash_unique( int count)
 void show_high_hash( int top )
 {
     struct hashstr_data *ptr;
+    struct hashstr_data **table = GameContext::current()->string_hash;
     int x;
     char *str;
 
     for ( x = 0; x < STR_HASH_SIZE; x++ )
-        for ( ptr = string_hash[x]; ptr; ptr = ptr->next )
+        for ( ptr = table[x]; ptr; ptr = ptr->next )
           if ( top <= 0 || (unsigned int)ptr->links >= (unsigned int)top )
           {
              str = (char *)(ptr + 1);
@@ -347,13 +336,14 @@ bool in_hash_table( const char *str )
 {
    size_t len, hash, psize;
    struct hashstr_data *ptr;
+   struct hashstr_data **table = GameContext::current()->string_hash;
 
    if (!str)
        return FALSE;
    len = strlen( str );
    psize = sizeof( struct hashstr_data );
    hash = len % STR_HASH_SIZE;
-   for( ptr = string_hash[hash]; ptr; ptr = ptr->next )
+   for( ptr = table[hash]; ptr; ptr = ptr->next )
       if( len == ptr->length && str == ( (const char *)ptr + psize ) )
          return TRUE;
    return FALSE;

@@ -828,7 +828,7 @@ void talk_channel( CHAR_DATA *ch, const std::string &argument_in, int channel, c
     }
 
     std::vector<DESCRIPTOR_DATA *> targets;
-    for ( d = first_descriptor; d; d = d->next )
+    for ( d = resolve_game_context(ch->game)->first_descriptor; d; d = d->next )
     {
         if ( comm_desc_alive( d ) && d->connected == CON_PLAYING )
             targets.push_back( d );
@@ -876,14 +876,15 @@ void talk_channel( CHAR_DATA *ch, const std::string &argument_in, int channel, c
 void to_channel( const std::string &argument, int channel, const std::string &verb, sh_int level )
 {
     DESCRIPTOR_DATA *d;
+    GameContext *ctx = GameContext::current();
 
-    if ( !first_descriptor || argument.empty() )
+    if ( !ctx->first_descriptor || argument.empty() )
         return;
 
     std::string buf = str_printf( "%s: %s\n", verb.c_str(), argument.c_str() );
 
     std::vector<DESCRIPTOR_DATA *> targets;
-    for ( d = first_descriptor; d; d = d->next )
+    for ( d = ctx->first_descriptor; d; d = d->next )
     {
         if ( comm_desc_alive( d ) && d->connected == CON_PLAYING )
             targets.push_back( d );
@@ -1908,7 +1909,8 @@ void do_quit( CHAR_DATA *ch, char *argument )
 	return;
     }
 
-    if ( !linkdead_quit && auction->item != NULL && ((ch == auction->buyer) || (ch == auction->seller) ) )
+    GameContext *ctx = resolve_game_context(ch->game);
+    if ( !linkdead_quit && ctx->auction->item != NULL && ((ch == ctx->auction->buyer) || (ch == ctx->auction->seller) ) )
     {
 	send_to_char("Wait until you have bought/sold the item on auction.\n", ch);
 	return;
@@ -1973,7 +1975,7 @@ void do_quit( CHAR_DATA *ch, char *argument )
       log_printf_plus( LOG_COMM, ch->top_level, "%s has quit. (Room %d)",ch->name, ch->in_room->vnum);
     else
       log_printf_plus( LOG_COMM, ch->top_level, "%s has quit.", ch->name );
-    quitting_char = ch;
+    ctx->quitting_char = ch;
     save_char_obj( ch );
     save_home(ch);
 
@@ -1985,7 +1987,7 @@ void do_quit( CHAR_DATA *ch, char *argument )
        extract_char( ch->pcdata->pet, TRUE );
     }
 
-    saving_char = NULL;
+    ctx->saving_char = NULL;
 
 //  level = get_trust(ch);
     /*
@@ -2309,7 +2311,7 @@ void die_follower( CHAR_DATA *ch )
 
     ch->leader = NULL;
 
-    for ( fch = first_char; fch; fch = fch->next )
+    for ( fch = resolve_game_context(ch->game)->first_char; fch; fch = fch->next )
     {
 	if ( fch->master == ch )
 	    stop_follower( fch );
@@ -2445,7 +2447,7 @@ void do_group( CHAR_DATA *ch, char *argument )
 	ch_printf( ch, "%s's group:\n", PERS(ch, ch) );
 
 /* Changed so that no info revealed on possess */
-	for ( gch = first_char; gch; gch = gch->next )
+	for ( gch = resolve_game_context(ch->game)->first_char; gch; gch = gch->next )
 	{
 	    if ( is_same_group( gch, ch ) )
 	    {
@@ -2490,7 +2492,7 @@ void do_group( CHAR_DATA *ch, char *argument )
 	    return;
 	}
 	
-	for ( gch = first_char; gch; gch = gch->next )
+	for ( gch = resolve_game_context(ch->game)->first_char; gch; gch = gch->next )
 	{
 	    if ( is_same_group( ch, gch )
 	    && ( ch != gch ) )
@@ -2695,7 +2697,7 @@ void do_gtell( CHAR_DATA *ch, char *argument )
     /*
      * Note use of send_to_char, so gtell works on sleepers.
      */
-    for ( gch = first_char; gch; gch = gch->next )
+    for ( gch = resolve_game_context(ch->game)->first_char; gch; gch = gch->next )
     {
 	if ( is_same_group( gch, ch ) )
 	{
@@ -2741,7 +2743,7 @@ void talk_auction (const std::string& argument)
     std::string buf = argument;
 
     std::vector<DESCRIPTOR_DATA *> targets;
-    for (d = first_descriptor; d; d = d->next)
+    for (d = GameContext::current()->first_descriptor; d; d = d->next)
     {
         if (comm_desc_alive(d) && d->connected == CON_PLAYING)
             targets.push_back(d);

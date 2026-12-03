@@ -790,21 +790,21 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
      * Exit is only a "window", there is no way to travel in that direction
      * unless it's a door with a window in it		-Thoric
      */
-    if ( IS_SET( pexit->exit_info, EX_WINDOW )
-    &&  !IS_SET( pexit->exit_info, EX_ISDOOR ) )
+    if ( BV_IS_SET( pexit->exit_info, EXFLAG_WINDOW )
+    &&  !BV_IS_SET( pexit->exit_info, EXFLAG_ISDOOR ) )
     {
 	send_to_char( "Alas, you cannot go that way.\n", ch );
 	return rNONE;
     }
 
-    if (  IS_SET(pexit->exit_info, EX_PORTAL) 
+    if (  BV_IS_SET(pexit->exit_info, EXFLAG_PORTAL) 
        && IS_NPC(ch) )
     {
         act( AT_PLAIN, "Mobs can't use portals.", ch, NULL, NULL, TO_CHAR );
 	return rNONE;
     }
 
-    if ( IS_SET(pexit->exit_info, EX_NOMOB)
+    if ( BV_IS_SET(pexit->exit_info, EXFLAG_NOMOB)
 	&& IS_NPC(ch) && !BV_IS_SET(ch->act, ACT_SCAVENGER) )
     {
 		act( AT_PLAIN, "Mobs can't enter there.", ch, NULL, NULL, TO_CHAR );
@@ -816,12 +816,12 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
       return rNONE;
     }	
 
-    if ( IS_SET(pexit->exit_info, EX_CLOSED)
+    if ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED)
     && (!IS_AFFECTED(ch, AFF_PASS_DOOR)
-    ||   IS_SET(pexit->exit_info, EX_NOPASSDOOR)) )
+    ||   BV_IS_SET(pexit->exit_info, EXFLAG_NOPASSDOOR)) )
     {
-	if ( !IS_SET( pexit->exit_info, EX_SECRET )
-	&&   !IS_SET( pexit->exit_info, EX_DIG ) )
+	if ( !BV_IS_SET( pexit->exit_info, EXFLAG_SECRET )
+	&&   !BV_IS_SET( pexit->exit_info, EXFLAG_DIG ) )
 	{
 	  if ( drunk )
 	  {
@@ -918,7 +918,7 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 
 	if ( in_room->sector_type == SECT_AIR
 	||   to_room->sector_type == SECT_AIR
-	||   IS_SET( pexit->exit_info, EX_FLY ) )
+	||   BV_IS_SET( pexit->exit_info, EXFLAG_FLY ) )
 	{
 	    if ( ch->mount && !IS_AFFECTED( ch->mount, AFF_FLYING ) )
 	    {
@@ -976,7 +976,7 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 	    }
 	}
 
-	if ( IS_SET( pexit->exit_info, EX_CLIMB ) )
+	if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLIMB ) )
 	{
 	    bool found;
 
@@ -1021,7 +1021,7 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 		}
 		found = TRUE;
 		learn_from_success( ch, gsn_climb );
-		WAIT_STATE( ch, skill_table[gsn_climb]->beats );
+		WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_climb]->beats );
 		txt = "climbs";
 	    }
 
@@ -1502,7 +1502,7 @@ EXIT_DATA *find_door( CHAR_DATA *ch, const std::string& arg, bool quiet )
     {
 	for ( pexit = ch->in_room->first_exit; pexit; pexit = pexit->next )
 	{
-	    if ( (quiet || IS_SET(pexit->exit_info, EX_ISDOOR))
+	    if ( (quiet || BV_IS_SET(pexit->exit_info, EXFLAG_ISDOOR))
 	    &&    pexit->keyword
 	    &&    nifty_is_name( arg, pexit->keyword ) )
 		return pexit;
@@ -1522,13 +1522,13 @@ EXIT_DATA *find_door( CHAR_DATA *ch, const std::string& arg, bool quiet )
     if ( quiet )
 	return pexit;
 
-    if ( IS_SET(pexit->exit_info, EX_SECRET) )
+    if ( BV_IS_SET(pexit->exit_info, EXFLAG_SECRET) )
     {
 	act( AT_PLAIN, "You see no $T here.", ch, NULL, arg, TO_CHAR );
 	return NULL;
     }
 
-    if ( !IS_SET(pexit->exit_info, EX_ISDOOR) )
+    if ( !BV_IS_SET(pexit->exit_info, EXFLAG_ISDOOR) )
     {
 	send_to_char( "You can't do that.\n", ch );
 	return NULL;
@@ -1542,30 +1542,30 @@ void toggle_bexit_flag( EXIT_DATA *pexit, int flag )
 {
     EXIT_DATA *pexit_rev;
 
-    TOGGLE_BIT(pexit->exit_info, flag);
+    BV_TOGGLE_BIT(pexit->exit_info, flag);
     if ( (pexit_rev = pexit->rexit) != NULL
     &&   pexit_rev != pexit )
-	TOGGLE_BIT( pexit_rev->exit_info, flag );
+	BV_TOGGLE_BIT( pexit_rev->exit_info, flag );
 }
 
 void set_bexit_flag( EXIT_DATA *pexit, int flag )
 {
     EXIT_DATA *pexit_rev;
 
-    SET_BIT(pexit->exit_info, flag);
+    BV_SET_BIT(pexit->exit_info, flag);
     if ( (pexit_rev = pexit->rexit) != NULL
     &&   pexit_rev != pexit )
-	SET_BIT( pexit_rev->exit_info, flag );
+	BV_SET_BIT( pexit_rev->exit_info, flag );
 }
 
 void remove_bexit_flag( EXIT_DATA *pexit, int flag )
 {
     EXIT_DATA *pexit_rev;
 
-    REMOVE_BIT(pexit->exit_info, flag);
+    BV_REMOVE_BIT(pexit->exit_info, flag);
     if ( (pexit_rev = pexit->rexit) != NULL
     &&   pexit_rev != pexit )
-	REMOVE_BIT( pexit_rev->exit_info, flag );
+	BV_REMOVE_BIT( pexit_rev->exit_info, flag );
 }
 
 void do_open( CHAR_DATA *ch, char *argument )
@@ -1589,14 +1589,14 @@ void do_open( CHAR_DATA *ch, char *argument )
 	/* 'open door' */
 	EXIT_DATA *pexit_rev;
 
-	if ( !IS_SET(pexit->exit_info, EX_ISDOOR) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_ISDOOR) )
 	    { send_to_char( "You can't do that.\n",      ch ); return; }
-	if ( !IS_SET(pexit->exit_info, EX_CLOSED) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
 	    { send_to_char( "It's already open.\n",      ch ); return; }
-	if (  IS_SET(pexit->exit_info, EX_LOCKED) )
+	if (  BV_IS_SET(pexit->exit_info, EXFLAG_LOCKED) )
 	    { send_to_char( "It's locked.\n",            ch ); return; }
 
-	if ( !IS_SET(pexit->exit_info, EX_SECRET)
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_SECRET)
 	||   (pexit->keyword && nifty_is_name( arg, pexit->keyword )) )
 	{
 	    act( AT_ACTION, "$n opens the $d.", ch, NULL, pexit->keyword, TO_ROOM );
@@ -1610,7 +1610,7 @@ void do_open( CHAR_DATA *ch, char *argument )
 		    act( AT_ACTION, "The $d opens.", rch, NULL, pexit_rev->keyword, TO_CHAR );
 	        sound_to_room( pexit->to_room , "!!SOUND(door)" );
 	    }
-	    remove_bexit_flag( pexit, EX_CLOSED );
+	    remove_bexit_flag( pexit, EXFLAG_CLOSED );
 	    if ( (door=pexit->vdir) >= 0 && door < 10 )
 		check_room_for_traps( ch, trap_door[door]);
             
@@ -1693,9 +1693,9 @@ void do_close( CHAR_DATA *ch, char *argument )
 	/* 'close door' */
 	EXIT_DATA *pexit_rev;
 
-	if ( !IS_SET(pexit->exit_info, EX_ISDOOR) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_ISDOOR) )
 	    { send_to_char( "You can't do that.\n",      ch ); return; }
-	if ( IS_SET(pexit->exit_info, EX_CLOSED) )
+	if ( BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
 	    { send_to_char( "It's already closed.\n",    ch ); return; }
 
 	act( AT_ACTION, "$n closes the $d.", ch, NULL, pexit->keyword, TO_ROOM );
@@ -1707,11 +1707,11 @@ void do_close( CHAR_DATA *ch, char *argument )
 	{
 	    CHAR_DATA *rch;
 
-	    SET_BIT( pexit_rev->exit_info, EX_CLOSED );
+	    BV_SET_BIT( pexit_rev->exit_info, EXFLAG_CLOSED );
 	    for ( rch = pexit->to_room->first_person; rch; rch = rch->next_in_room )
 		act( AT_ACTION, "The $d closes.", rch, NULL, pexit_rev->keyword, TO_CHAR );
 	}
-	set_bexit_flag( pexit, EX_CLOSED );
+	set_bexit_flag( pexit, EXFLAG_CLOSED );
 	if ( (door=pexit->vdir) >= 0 && door < 10 )
 	  check_room_for_traps( ch, trap_door[door]);
         return;
@@ -1793,23 +1793,23 @@ void do_lock( CHAR_DATA *ch, char *argument )
     {
 	/* 'lock door' */
 
-	if ( !IS_SET(pexit->exit_info, EX_ISDOOR) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_ISDOOR) )
 	    { send_to_char( "You can't do that.\n",      ch ); return; }
-	if ( !IS_SET(pexit->exit_info, EX_CLOSED) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
 	    { send_to_char( "It's not closed.\n",        ch ); return; }
 	if ( pexit->key < 0 )
 	    { send_to_char( "It can't be locked.\n",     ch ); return; }
 	if ( !has_key( ch, pexit->key) )
 	    { send_to_char( "You lack the key.\n",       ch ); return; }
-	if ( IS_SET(pexit->exit_info, EX_LOCKED) )
+	if ( BV_IS_SET(pexit->exit_info, EXFLAG_LOCKED) )
 	    { send_to_char( "It's already locked.\n",    ch ); return; }
 
-	if ( !IS_SET(pexit->exit_info, EX_SECRET)
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_SECRET)
 	||   (pexit->keyword && nifty_is_name( arg, pexit->keyword )) )
 	{
 	    send_to_char( "*Click*\n", ch );
 	    act( AT_ACTION, "$n locks the $d.", ch, NULL, pexit->keyword, TO_ROOM );
-	    set_bexit_flag( pexit, EX_LOCKED );
+	    set_bexit_flag( pexit, EXFLAG_LOCKED );
             return;
         }
     }
@@ -1858,23 +1858,23 @@ void do_unlock( CHAR_DATA *ch, char *argument )
     {
 	/* 'unlock door' */
 
-	if ( !IS_SET(pexit->exit_info, EX_ISDOOR) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_ISDOOR) )
 	    { send_to_char( "You can't do that.\n",      ch ); return; }
-	if ( !IS_SET(pexit->exit_info, EX_CLOSED) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_CLOSED) )
 	    { send_to_char( "It's not closed.\n",        ch ); return; }
 	if ( pexit->key < 0 )
 	    { send_to_char( "It can't be unlocked.\n",   ch ); return; }
 	if ( !has_key( ch, pexit->key) )
 	    { send_to_char( "You lack the key.\n",       ch ); return; }
-	if ( !IS_SET(pexit->exit_info, EX_LOCKED) )
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_LOCKED) )
 	    { send_to_char( "It's already unlocked.\n",  ch ); return; }
 
-	if ( !IS_SET(pexit->exit_info, EX_SECRET)
+	if ( !BV_IS_SET(pexit->exit_info, EXFLAG_SECRET)
 	||   (pexit->keyword && nifty_is_name( arg, pexit->keyword )) )
 	{
 	    send_to_char( "*Click*\n", ch );
 	    act( AT_ACTION, "$n unlocks the $d.", ch, NULL, pexit->keyword, TO_ROOM );
-	    remove_bexit_flag( pexit, EX_LOCKED );
+	    remove_bexit_flag( pexit, EXFLAG_LOCKED );
             return;   
 	}
     }
@@ -1937,15 +1937,15 @@ void do_bashdoor( CHAR_DATA *ch, char *argument )
 	    int              chance;
 	    char	    *keyword;
 
-	    if ( !IS_SET( pexit->exit_info, EX_CLOSED ) )
+	    if ( !BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
 	    {
 		send_to_char( "Calm down.  It is already open.\n", ch );
 		return;
 	    }
 
-	    WAIT_STATE( ch, skill_table[gsn_bashdoor]->beats );
+	    WAIT_STATE( ch, resolve_game_context(ch->game)->skill_table[gsn_bashdoor]->beats );
 
-	    if ( IS_SET( pexit->exit_info, EX_SECRET ) )
+	    if ( BV_IS_SET( pexit->exit_info, EXFLAG_SECRET ) )
 		keyword = "wall";
 	    else
 		keyword = pexit->keyword;
@@ -1954,14 +1954,14 @@ void do_bashdoor( CHAR_DATA *ch, char *argument )
 	    else
 		chance = 90;
 
-	    if ( !IS_SET( pexit->exit_info, EX_BASHPROOF )
+	    if ( !BV_IS_SET( pexit->exit_info, EXFLAG_BASHPROOF )
 	    &&   ch->move >= 15
 	    &&   number_percent( ) < ( chance + 4 * ( get_curr_str( ch ) - 19 ) ) )
 	    {
-		REMOVE_BIT( pexit->exit_info, EX_CLOSED );
-		if ( IS_SET( pexit->exit_info, EX_LOCKED ) )
-		REMOVE_BIT( pexit->exit_info, EX_LOCKED );
-		SET_BIT( pexit->exit_info, EX_BASHED );
+		BV_REMOVE_BIT( pexit->exit_info, EXFLAG_CLOSED );
+		if ( BV_IS_SET( pexit->exit_info, EXFLAG_LOCKED ) )
+		BV_REMOVE_BIT( pexit->exit_info, EXFLAG_LOCKED );
+		BV_SET_BIT( pexit->exit_info, EXFLAG_BASHED );
 
 		act(AT_SKILL, "Crash!  You bashed open the $d!", ch, NULL, keyword, TO_CHAR );
 		act(AT_SKILL, "$n bashes open the $d!",          ch, NULL, keyword, TO_ROOM );
@@ -1973,10 +1973,10 @@ void do_bashdoor( CHAR_DATA *ch, char *argument )
 		{
 			CHAR_DATA *rch;
 
-			REMOVE_BIT( pexit_rev->exit_info, EX_CLOSED );
-			if ( IS_SET( pexit_rev->exit_info, EX_LOCKED ) )
-			  REMOVE_BIT( pexit_rev->exit_info, EX_LOCKED );
-			SET_BIT( pexit_rev->exit_info, EX_BASHED );
+			BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_CLOSED );
+			if ( BV_IS_SET( pexit_rev->exit_info, EXFLAG_LOCKED ) )
+			  BV_REMOVE_BIT( pexit_rev->exit_info, EXFLAG_LOCKED );
+			BV_SET_BIT( pexit_rev->exit_info, EXFLAG_BASHED );
 
 			for ( rch = to_room->first_person; rch; rch = rch->next_in_room )
 			{
@@ -2491,7 +2491,7 @@ void do_climb( CHAR_DATA *ch, char *argument )
     if ( argument[0] == '\0' )
     {
 	for ( pexit = ch->in_room->first_exit; pexit; pexit = pexit->next )
-         if( IS_SET( pexit->exit_info, EX_xCLIMB ) || IS_SET( pexit->exit_info, EX_CLIMB ) )
+         if( BV_IS_SET( pexit->exit_info, EXFLAG_xCLIMB ) || BV_IS_SET( pexit->exit_info, EXFLAG_CLIMB ) )
 	    {
 		move_char( ch, pexit, 0, true );
 		return;
@@ -2501,7 +2501,7 @@ void do_climb( CHAR_DATA *ch, char *argument )
     }
 
    	if( ( pexit = find_door( ch, argument, TRUE ) ) != NULL
-    	&& ( IS_SET( pexit->exit_info, EX_xCLIMB ) || IS_SET( pexit->exit_info, EX_CLIMB ) ) )
+    	&& ( BV_IS_SET( pexit->exit_info, EXFLAG_xCLIMB ) || BV_IS_SET( pexit->exit_info, EXFLAG_CLIMB ) ) )
     {
 	move_char( ch, pexit, 0, true );
 	return;
@@ -2522,7 +2522,7 @@ void do_enter( CHAR_DATA *ch, char *argument )
     if ( argument[0] == '\0' )
     {
 	for ( pexit = ch->in_room->first_exit; pexit; pexit = pexit->next )
-	    if ( IS_SET( pexit->exit_info, EX_xENTER ) )
+	    if ( BV_IS_SET( pexit->exit_info, EXFLAG_xENTER ) )
 	    {
 		move_char( ch, pexit, 0, true );
 		return;
@@ -2532,7 +2532,7 @@ void do_enter( CHAR_DATA *ch, char *argument )
     }
 
     if ( (pexit = find_door( ch, argument, TRUE )) != NULL
-    &&   IS_SET( pexit->exit_info, EX_xENTER ))
+    &&   BV_IS_SET( pexit->exit_info, EXFLAG_xENTER ))
     {
 	move_char( ch, pexit, 0, true );
 	return;
@@ -2553,7 +2553,7 @@ void do_leave( CHAR_DATA *ch, char *argument )
     if ( argument[0] == '\0' )
     {
 	for ( pexit = ch->in_room->first_exit; pexit; pexit = pexit->next )
-	    if ( IS_SET( pexit->exit_info, EX_xLEAVE ) )
+	    if ( BV_IS_SET( pexit->exit_info, EXFLAG_xLEAVE ) )
 	    {
 		move_char( ch, pexit, 0, true );
 		return;
@@ -2563,7 +2563,7 @@ void do_leave( CHAR_DATA *ch, char *argument )
     }
 
     if ( (pexit = find_door( ch, argument, TRUE )) != NULL
-    &&   IS_SET( pexit->exit_info, EX_xLEAVE ))
+    &&   BV_IS_SET( pexit->exit_info, EXFLAG_xLEAVE ))
     {
 	move_char( ch, pexit, 0, true );
 	return;

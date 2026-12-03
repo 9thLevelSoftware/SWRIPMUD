@@ -90,7 +90,7 @@ static CHAR_DATA *find_comment_target( CHAR_DATA *ch, const std::string& name, D
     if ( name.empty() )
         return NULL;
 
-    for ( victim = first_char; victim; victim = victim->next )
+    for ( victim = resolve_game_context(ch ? ch->game : nullptr)->first_char; victim; victim = victim->next )
     {
         if ( !IS_NPC( victim ) && victim->name && !str_cmp( victim->name, name ) )
             return victim;

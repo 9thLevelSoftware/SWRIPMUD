@@ -1120,12 +1120,13 @@ void do_reset( CHAR_DATA *ch, char *argument )
     &&   (!ch->in_room || pArea != ch->in_room->area) )
     {
       AREA_DATA *tmp;
+      GameContext *ctx = resolve_game_context(ch->game);
       
-      for ( tmp = first_build; tmp; tmp = tmp->next )
+      for ( tmp = ctx->first_build; tmp; tmp = tmp->next )
         if ( tmp == pArea )
           break;
       if ( !tmp )
-        for ( tmp = first_area; tmp; tmp = tmp->next )
+        for ( tmp = ctx->first_area; tmp; tmp = tmp->next )
           if ( tmp == pArea )
             break;
       if ( !tmp )
@@ -1151,7 +1152,7 @@ void do_reset( CHAR_DATA *ch, char *argument )
       std::string fname;
       
       fname = str_printf("%s.are", capitalize(arg).c_str());
-      for ( pArea = first_build; pArea; pArea = pArea->next )
+      for ( pArea = resolve_game_context(ch->game)->first_build; pArea; pArea = pArea->next )
         if ( !str_cmp(fname, pArea->filename) )
         {
           argstr = parg;
@@ -1204,10 +1205,10 @@ void do_rreset( CHAR_DATA *ch, char *argument )
     }
     if ( pRoom != ch->in_room )
     {
-      extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];
+      GameContext *ctx = resolve_game_context(ch->game);
       ROOM_INDEX_DATA *tmp = NULL;
       for ( int iHash = 0; iHash < MAX_KEY_HASH && !tmp; iHash++ )
-        for ( ROOM_INDEX_DATA *r = room_index_hash[iHash]; r; r = r->next )
+        for ( ROOM_INDEX_DATA *r = ctx->room_index_hash[iHash]; r; r = r->next )
           if ( r == pRoom )
           {
             tmp = r;
@@ -1326,11 +1327,11 @@ void instaroom( AREA_DATA *pArea, ROOM_INDEX_DATA *pRoom, bool dodoors )
     {
       int state = 0;
     
-      if ( !IS_SET( pexit->exit_info, EX_ISDOOR ) )
+      if ( !BV_IS_SET( pexit->exit_info, EXFLAG_ISDOOR ) )
         continue;
-      if ( IS_SET( pexit->exit_info, EX_CLOSED ) )
+      if ( BV_IS_SET( pexit->exit_info, EXFLAG_CLOSED ) )
       {
-        if ( IS_SET( pexit->exit_info, EX_LOCKED ) )
+        if ( BV_IS_SET( pexit->exit_info, EXFLAG_LOCKED ) )
           state = 2;
         else
           state = 1;
@@ -1483,7 +1484,7 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
   EXIT_DATA *pexit;
   OBJ_DATA *to_obj = NULL;
   int level = 0;
-  int *plc = NULL;
+  EXIT_DATA *door_exit = NULL;
   FLAG_SET *fsplc = NULL;
     
   if ( !pArea )
@@ -1761,7 +1762,7 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
               break;
             
             case 'B':
-              plc = NULL;
+              door_exit = NULL;
               fsplc = NULL;
               switch(pReset->arg2 & BIT_RESET_TYPE_MASK)
               {
@@ -1779,10 +1780,10 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
                                 >> BIT_RESET_DOOR_THRESHOLD;
                         if ( !(pexit = get_exit(pRoomIndex, doornum)) )
                         {
-                            plc = NULL;
+                            door_exit = NULL;
                             break;
                         }
-                        plc = &pexit->exit_info;
+                        door_exit = pexit;
                     }
                     break;
                   case BIT_RESET_ROOM:
@@ -1793,7 +1794,7 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
                             continue;
                         }
                         fsplc = &pRoomIndex->room_flags;
-                        plc = NULL;                        
+                        door_exit = NULL;                        
                         break;
                   case BIT_RESET_OBJECT:
                     if ( pReset->arg1 > 0 )
@@ -1816,13 +1817,13 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
                         to_obj = obj;
                     }
                     fsplc = &to_obj->objflags;
-                    plc = NULL;
+                    door_exit = NULL;
                     break;
                   case BIT_RESET_MOBILE:
                       if ( !mob )
                         continue;
                       fsplc = &mob->affected_by;
-                      plc = NULL;
+                      door_exit = NULL;
                       break;
                   default:
                       bug( "%s: Reset_area: 'B': bad options %d.", pArea->filename, pReset->arg2 );
@@ -1845,15 +1846,21 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
                       BV_REMOVE_BIT(*fsplc, pReset->arg3);
                   fsplc = NULL;
               }
-              else if (plc)
+              else if (door_exit)
               {
-                  if ( IS_SET(pReset->arg2, BIT_RESET_SET) )
-                      SET_BIT(*plc, pReset->arg3);
-                  else if ( IS_SET(pReset->arg2, BIT_RESET_TOGGLE) )
-                      TOGGLE_BIT(*plc, pReset->arg3);
-                  else
-                      REMOVE_BIT(*plc, pReset->arg3);
-                  plc = NULL;
+                  const uint32_t mask = static_cast<uint32_t>(pReset->arg3);
+                  for (int bit = 0; bit < 32; ++bit)
+                  {
+                      if ((mask & (1U << bit)) == 0)
+                          continue;
+                      if ( IS_SET(pReset->arg2, BIT_RESET_SET) )
+                          BV_SET_BIT(door_exit->exit_info, bit);
+                      else if ( IS_SET(pReset->arg2, BIT_RESET_TOGGLE) )
+                          BV_TOGGLE_BIT(door_exit->exit_info, bit);
+                      else
+                          BV_REMOVE_BIT(door_exit->exit_info, bit);
+                  }
+                  door_exit = NULL;
               }
               break;
             
@@ -1869,20 +1876,20 @@ void reset_area( GameContext *game, AREA_DATA *pArea )
               switch( pReset->arg3 )
               {
               case 0:
-                    REMOVE_BIT(pexit->exit_info, EX_CLOSED);
-                    REMOVE_BIT(pexit->exit_info, EX_LOCKED);
+                    BV_REMOVE_BIT(pexit->exit_info, EXFLAG_CLOSED);
+                    BV_REMOVE_BIT(pexit->exit_info, EXFLAG_LOCKED);
                     break;
                 case 1:
-                    SET_BIT(   pexit->exit_info, EX_CLOSED);
-                    REMOVE_BIT(pexit->exit_info, EX_LOCKED);
-                    if ( IS_SET(pexit->exit_info, EX_xSEARCHABLE) )
-                      SET_BIT( pexit->exit_info, EX_SECRET);
+                    BV_SET_BIT(   pexit->exit_info, EXFLAG_CLOSED);
+                    BV_REMOVE_BIT(pexit->exit_info, EXFLAG_LOCKED);
+                    if ( BV_IS_SET(pexit->exit_info, EXFLAG_xSEARCHABLE) )
+                      BV_SET_BIT( pexit->exit_info, EXFLAG_SECRET);
                   break;
                 case 2:
-                    SET_BIT(   pexit->exit_info, EX_CLOSED);
-                    SET_BIT(   pexit->exit_info, EX_LOCKED);
-                    if ( IS_SET(pexit->exit_info, EX_xSEARCHABLE) )
-                      SET_BIT( pexit->exit_info, EX_SECRET);
+                    BV_SET_BIT(   pexit->exit_info, EXFLAG_CLOSED);
+                    BV_SET_BIT(   pexit->exit_info, EXFLAG_LOCKED);
+                    if ( BV_IS_SET(pexit->exit_info, EXFLAG_xSEARCHABLE) )
+                      BV_SET_BIT( pexit->exit_info, EXFLAG_SECRET);
                   break;
               }
               break;

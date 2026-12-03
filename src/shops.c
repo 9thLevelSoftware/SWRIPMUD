@@ -1273,9 +1273,10 @@ void do_appraise( CHAR_DATA *ch, char *argument )
 static void initialize_shop(GameContext *game, MOB_INDEX_DATA *mob)
 {
     SHOP_DATA *shop;
+    GameContext *ctx = resolve_game_context(game);
     CREATE( shop, SHOP_DATA, 1 );
-	shop->game = game;
-    LINK( shop, first_shop, last_shop, next, prev );
+	shop->game = ctx;
+    LINK( shop, ctx->first_shop, ctx->last_shop, next, prev );
     shop->keeper	= mob->vnum;
     shop->profit_buy	= 120;
     shop->profit_sell	= 90;
@@ -1383,15 +1384,16 @@ std::string shop_type_to_string( SHOP_DATA *shop )
 void do_shops( CHAR_DATA *ch, char *argument )
 {
     SHOP_DATA *shop;
+    GameContext *ctx = resolve_game_context(ch->game);
 
-    if ( !first_shop )
+    if ( !ctx->first_shop )
     {
 	send_to_char( "There are no shops.\n", ch );
 	return;
     }
 
     set_char_color( AT_NOTE, ch );
-    for ( shop = first_shop; shop; shop = shop->next )
+    for ( shop = ctx->first_shop; shop; shop = shop->next )
     {
 	ch_printf( ch, "Keeper: %5d Buy: %3d Sell: %3d Fix: %3d Open: %2d Close: %2d Shops: %3s Buy: %s\n",
 		shop->keeper,	   shop->profit_buy, shop->profit_sell, shop->profit_fix,
@@ -1466,7 +1468,7 @@ if ( replace_existing && remove(strsave.c_str()) != 0 )
 }
 if ( replace_existing )
 {
-    for ( CHAR_DATA *old_vendor = first_char; old_vendor; old_vendor = old_vendor->next )
+    for ( CHAR_DATA *old_vendor = resolve_game_context(ch->game)->first_char; old_vendor; old_vendor = old_vendor->next )
         if ( IS_NPC(old_vendor) && old_vendor->owner && !str_cmp(old_vendor->owner, ch->name) )
         {
             extract_char(old_vendor, TRUE);

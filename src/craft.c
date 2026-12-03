@@ -108,7 +108,8 @@ static int craft_skill_level( CHAR_DATA *ch, int gsn )
     if ( IS_NPC(ch) )
         return ch->top_level;
 
-    if ( !ch->pcdata || gsn < 0 || gsn >= top_sn || gsn >= MAX_SKILL )
+    GameContext *ctx = resolve_game_context(ch->game);
+    if ( !ch->pcdata || gsn < 0 || gsn >= ctx->top_sn || gsn >= MAX_SKILL )
         return 0;
 
     return ch->pcdata->learned[gsn];
@@ -125,14 +126,16 @@ static bool craft_knows_recipe( CHAR_DATA *ch, const CraftRecipe *recipe )
     if ( IS_NPC(ch) )
         return true;
 
+    GameContext *ctx = resolve_game_context(ch->game);
     return ch->pcdata && ( recipe->gsn == -1 ||
-        ( recipe->gsn >= 0 && recipe->gsn < top_sn && recipe->gsn < MAX_SKILL
+        ( recipe->gsn >= 0 && recipe->gsn < ctx->top_sn && recipe->gsn < MAX_SKILL
           && ch->pcdata->learned[recipe->gsn] > 0 ) );
 }
 
 static void craft_learn_success( CHAR_DATA *ch, int gsn )
 {
-    if ( gsn >= 0 && gsn < top_sn && gsn < MAX_SKILL && skill_table[gsn] )
+    GameContext *ctx = resolve_game_context(ch ? ch->game : nullptr);
+    if ( gsn >= 0 && gsn < ctx->top_sn && gsn < MAX_SKILL && ctx->skill_table[gsn] )
         learn_from_success( ch, gsn );
 }
 
@@ -511,10 +514,11 @@ static int craft_item_type_from_name( const std::string &name )
 
 static const char *craft_gsn_name( int gsn )
 {
-    if ( gsn < 0 || gsn >= top_sn || gsn >= MAX_SKILL || !skill_table[gsn] || !skill_table[gsn]->name )
+    GameContext *ctx = GameContext::current();
+    if ( gsn < 0 || gsn >= ctx->top_sn || gsn >= MAX_SKILL || !ctx->skill_table[gsn] || !ctx->skill_table[gsn]->name )
         return "none";
 
-    return skill_table[gsn]->name;
+    return ctx->skill_table[gsn]->name;
 }
 
 static int craft_gsn_from_name( const std::string &name )
@@ -700,7 +704,8 @@ static bool load_one_craft_recipe( FILE *fp, CraftRecipe &recipe )
             else
             {
                 int gsn = craft_gsn_from_name( gsn_name );
-                if ( gsn < 0 || gsn >= top_sn || gsn >= MAX_SKILL )
+                GameContext *ctx = GameContext::current();
+                if ( gsn < 0 || gsn >= ctx->top_sn || gsn >= MAX_SKILL )
                 {
                     bug( "%s: invalid Gsn '%s' in recipe '%s'", __func__, gsn_name.c_str(), recipe.name.c_str() );
                     recipe.gsn = -1;
@@ -1065,7 +1070,7 @@ CraftRecipe *craft_append_recipe_for_olc( const CraftRecipe &recipe )
     auto &list = craft_get_recipes();
     std::vector<std::pair<DESCRIPTOR_DATA *, size_t>> active_craft_sessions;
 
-    for ( DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next )
+    for ( DESCRIPTOR_DATA *d = GameContext::current()->first_descriptor; d; d = d->next )
     {
         if ( !d->olc || d->olc->mode != OlcEditMode::CRAFT_INLINE || !d->olc->original )
             continue;
@@ -3041,10 +3046,11 @@ void craft_on_obj_extracted( OBJ_DATA *obj )
     if ( !obj )
         return;
 
-    for ( CHAR_DATA *ch = first_char; ch; ch = ch->next )
+    GameContext *ctx = resolve_game_context(obj->game);
+    for ( CHAR_DATA *ch = ctx->first_char; ch; ch = ch->next )
         craft_invalidate_obj_in_session( craft_get_session( ch ), obj );
 
-    for ( DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next )
+    for ( DESCRIPTOR_DATA *d = ctx->first_descriptor; d; d = d->next )
     {
         if ( d->original )
             craft_invalidate_obj_in_session( craft_get_session( d->original ), obj );

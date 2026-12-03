@@ -40,11 +40,6 @@
 				}
 
 
-/* global variables */
-int top_sn;
-
-SKILLTYPE *		skill_table	[MAX_SKILL];
-
 //char * const skill_tname[] = { "unknown", "Spell", "Skill", "Weapon", "Tongue", "Herb" };
 const flag_name  skill_tname [] =
 {
@@ -1317,9 +1312,10 @@ int skill_comp( SKILLTYPE **sk1, SKILLTYPE **sk2 )
  */
 void sort_skill_table( GameContext *game )
 {
+    GameContext *ctx = resolve_game_context( game );
     log_string( "Sorting skill table..." );
-    if ( top_sn > 1 )
-        qsort( &skill_table[1], top_sn-1, sizeof( SKILLTYPE * ),
+    if ( ctx->top_sn > 1 )
+        qsort( &ctx->skill_table[1], ctx->top_sn-1, sizeof( SKILLTYPE * ),
 		(int(*)(const void *, const void *)) skill_comp );
 }
 
@@ -1454,14 +1450,14 @@ static bool write_table_file( const char *filename, const char *label, Write wri
  */
 void save_skill_table(GameContext *game)
 {
-    (void)game;
+    GameContext *ctx = resolve_game_context( game );
     write_table_file( SKILL_FILE, "skills.dat", [&]( FILE *fpout ) {
-	for ( int x = 0; x < top_sn; x++ )
+	for ( int x = 0; x < ctx->top_sn; x++ )
 	{
-	    if ( !skill_table[x]->name || skill_table[x]->name[0] == '\0' )
+	    if ( !ctx->skill_table[x]->name || ctx->skill_table[x]->name[0] == '\0' )
 		break;
 	    fprintf( fpout, "#SKILL\n" );
-	    fwrite_skill( fpout, skill_table[x] );
+	    fwrite_skill( fpout, ctx->skill_table[x] );
 	}
 	fprintf( fpout, "#END\n" );
     } );
@@ -1472,11 +1468,11 @@ void save_skill_table(GameContext *game)
  */
 void save_socials(GameContext *game)
 {
-    (void)game;
+    GameContext *ctx = resolve_game_context( game );
     write_table_file( SOCIAL_FILE, "socials.dat", [&]( FILE *fpout ) {
 	for ( int x = 0; x < 27; x++ )
 	{
-	    for ( SOCIALTYPE *social = social_index[x]; social; social = social->next )
+	    for ( SOCIALTYPE *social = ctx->social_index[x]; social; social = social->next )
 	    {
 		if ( !social->name || social->name[0] == '\0' )
 		{
@@ -1524,11 +1520,11 @@ int get_skill( const std::string& skilltype )
  */
 void save_commands(GameContext *game)
 {
-    (void)game;
+    GameContext *ctx = resolve_game_context( game );
     write_table_file( COMMAND_FILE, "commands.dat", [&]( FILE *fpout ) {
 	for ( size_t x = 0; x < COMMAND_HASH_BUCKETS; x++ )
 	{
-	    for ( CMDTYPE *command = command_hash[x]; command; command = command->next )
+	    for ( CMDTYPE *command = ctx->command_hash[x]; command; command = command->next )
 	    {
 		if ( !command->name || command->name[0] == '\0' )
 		{
@@ -1712,11 +1708,12 @@ SKILLTYPE *fread_skill( FILE *fp )
 
 void load_skill_table( GameContext *game )
 {
+    GameContext *ctx = resolve_game_context( game );
     FILE *fp;
 
     if ( ( fp = fopen( SKILL_FILE, "r" ) ) != NULL )
     {
-	top_sn = 0;
+	ctx->top_sn = 0;
 	for ( ;; )
 	{
 	    char letter;
@@ -1738,13 +1735,13 @@ void load_skill_table( GameContext *game )
 	    word = fread_word( fp );
             if ( !str_cmp( word, "SKILL"      ) )
 	    {
-		if ( top_sn >= MAX_SKILL )
+		if ( ctx->top_sn >= MAX_SKILL )
 		{
 		    bug( "load_skill_table: more skills than MAX_SKILL %d", MAX_SKILL );
 		    FCLOSE( fp );
 		    return;
 		}
-		skill_table[top_sn++] = fread_skill( fp );
+		ctx->skill_table[ctx->top_sn++] = fread_skill( fp );
 		continue;
 	    }
 	    else
@@ -1838,6 +1835,7 @@ void fread_social( FILE *fp )
 
 void load_socials( GameContext *game)
 {
+    (void)game;
     FILE *fp;
 
     if ( ( fp = fopen( SOCIAL_FILE, "r" ) ) != NULL )
@@ -1971,6 +1969,7 @@ void fread_command( FILE *fp )
 
 void load_commands( GameContext *game )
 {
+    (void)game;
     FILE *fp;
 
     if ( ( fp = fopen( COMMAND_FILE, "r" ) ) != NULL )

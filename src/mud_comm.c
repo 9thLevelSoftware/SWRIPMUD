@@ -32,7 +32,7 @@ static bool mc_is_valid_char( const CHAR_DATA *target )
 {
     if ( !target )
         return false;
-    for ( CHAR_DATA *wch = first_char; wch; wch = wch->next )
+    for ( CHAR_DATA *wch = resolve_game_context(target->game)->first_char; wch; wch = wch->next )
         if ( wch == target )
             return !char_died( wch );
     return false;
@@ -897,7 +897,7 @@ void do_mpat( CHAR_DATA *ch, char *argument )
      * See if 'ch' still exists before continuing!
      * Handles 'at XXXX quit' case.
      */
-    for ( wch = first_char; wch; wch = wch->next )
+    for ( wch = resolve_game_context(ch->game)->first_char; wch; wch = wch->next )
 	if ( wch == ch && !char_died( ch ) )
 	{
 	    char_from_room( ch );
@@ -1429,7 +1429,7 @@ void do_mp_open_passage( CHAR_DATA *ch, char *argument )
 
     if( (pexit = get_exit( fromRoom, exit_num )) != NULL )
     {
-	if( !IS_SET( pexit->exit_info, EX_PASSAGE) )
+	if( !BV_IS_SET( pexit->exit_info, EXFLAG_PASSAGE ) )
 	  return;
 	progbug( "MpOpenPassage - Exit exists", ch );
 	return;
@@ -1439,7 +1439,8 @@ void do_mp_open_passage( CHAR_DATA *ch, char *argument )
     pexit->keyword 		= STRALLOC( "" );
     pexit->description		= STRALLOC( "" );
     pexit->key     		= -1;
-    pexit->exit_info		= EX_PASSAGE;
+    pexit->exit_info.reset();
+    BV_SET_BIT( pexit->exit_info, EXFLAG_PASSAGE );
 
     /* act( AT_PLAIN, "A passage opens!", ch, NULL, NULL, TO_CHAR ); */
     /* act( AT_PLAIN, "A passage opens!", ch, NULL, NULL, TO_ROOM ); */
@@ -1518,7 +1519,7 @@ void do_mp_close_passage( CHAR_DATA *ch, char *argument )
 		     /*                            can close without spam */
     }
 
-    if( !IS_SET( pexit->exit_info, EX_PASSAGE) )
+    if( !BV_IS_SET( pexit->exit_info, EXFLAG_PASSAGE ) )
     {
 	progbug( "MpClosePassage - Exit not a passage", ch );
 	return;

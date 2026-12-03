@@ -290,7 +290,7 @@ struct OlcPendingExitSideEffect
     int final_vnum = 0;          /* usually from_room_vnum */
     int final_rvnum = 0;         /* usually to_room_vnum */
     int final_key = -1;
-    int final_exit_info = 0;
+    FLAG_SET final_exit_info;
     std::string final_keyword;
 
     bool initialized = false;
@@ -866,7 +866,7 @@ struct OlcExitCreateOptions
     bool two_way = false;
 
     bool has_flags = false;
-    int flags = 0;
+    FLAG_SET flags;
 
     bool has_key = false;
     int key = -1;
