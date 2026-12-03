@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 import re
-import socket
+import shutil
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tests.e2e.telnet_client import TelnetClient
 from tests.e2e.wsl_env import (
     SwripProcess,
+    require_private_network,
     seed_des_legacy_fixture,
     seed_immortal_fixture,
     sha256_hash,
@@ -25,12 +26,12 @@ def field(path: Path, name: str) -> int:
     return int(match[1])
 
 
-def run(repo: Path, binary: Path) -> None:
-    if {name for _, name in socket.if_nameindex()} != {"lo"}:
-        raise RuntimeError("Use a private network namespace with loopback enabled.")
+def run(repo: Path, binary: Path, keep_workspaces: bool = False) -> None:
+    require_private_network()
 
     world = stage_workspace("clone-save", repo)
-    print(f"Clone persistence evidence: {world}", flush=True)
+    if keep_workspaces:
+        print(f"Clone persistence evidence: {world}", flush=True)
     seed_immortal_fixture(world)
     name, password = "Clonestudy", "CloneFixture1"
     player = seed_des_legacy_fixture(world, name=name, password=password)
@@ -73,11 +74,19 @@ def run(repo: Path, binary: Path) -> None:
         shutdown = process.shutdown_clean()
         assert shutdown.clean_exit and shutdown.sanitizer_report.clean, shutdown
 
+    if not keep_workspaces and world.exists():
+        shutil.rmtree(world, ignore_errors=True)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--binary", type=Path, required=True)
+    parser.add_argument(
+        "--keep-workspaces",
+        action="store_true",
+        help="Retain staged /var/tmp workspace after passing",
+    )
     args = parser.parse_args()
-    run(args.repo.resolve(), args.binary.resolve())
+    run(args.repo.resolve(), args.binary.resolve(), keep_workspaces=args.keep_workspaces)
     print("PASS clone save failure and successful publication")

@@ -1688,6 +1688,7 @@ ch_ret spell_charm_person( int sn, int level, CHAR_DATA *ch, void *vo )
 
 ch_ret spell_cure_blindness( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)level;
     CHAR_DATA *victim = (CHAR_DATA *) vo;
     SKILLTYPE *skill = get_skilltype(sn);
 
@@ -1719,6 +1720,7 @@ ch_ret spell_cure_blindness( int sn, int level, CHAR_DATA *ch, void *vo )
 
 ch_ret spell_cure_poison( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)level;
     CHAR_DATA *victim = (CHAR_DATA *) vo;
     SKILLTYPE *skill = get_skilltype(sn);
 
@@ -1753,6 +1755,8 @@ ch_ret spell_cure_poison( int sn, int level, CHAR_DATA *ch, void *vo )
 
 ch_ret spell_detect_poison( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)sn;
+    (void)level;
     OBJ_DATA *obj = (OBJ_DATA *) vo;
 
     set_char_color( AT_MAGIC, ch);
@@ -1897,6 +1901,7 @@ ch_ret spell_dispel_magic( int sn, int level, CHAR_DATA *ch, void *vo )
 
 ch_ret spell_earthquake( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)vo;
     CHAR_DATA *vch;
     CHAR_DATA *vch_next;
     bool ch_died;
@@ -2109,6 +2114,8 @@ ch_ret spell_harm( int sn, int level, CHAR_DATA *ch, void *vo )
 
 ch_ret spell_identify( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)level;
+    (void)vo;
 /* Modified by Scryn to work on mobs/players/objs */
     OBJ_DATA *obj;
     CHAR_DATA *victim;
@@ -2365,6 +2372,7 @@ static ch_ret cast_invisibility( int sn, int level, CHAR_DATA *ch, CHAR_DATA *vi
 
 ch_ret spell_know_alignment( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)level;
     CHAR_DATA *victim = (CHAR_DATA *) vo;
     char *msg;
     int ap;
@@ -2466,6 +2474,8 @@ ch_ret spell_poison( int sn, int level, CHAR_DATA *ch, void *vo )
 
 ch_ret spell_remove_trap( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)level;
+    (void)vo;
     OBJ_DATA *obj;
     OBJ_DATA *trap;
     bool found;
@@ -2562,6 +2572,7 @@ ch_ret spell_shocking_grasp( int sn, int level, CHAR_DATA *ch, void *vo )
 
 ch_ret spell_sleep( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)vo;
     std::string buf;
     AFFECT_DATA af;
     int chance;
@@ -2654,6 +2665,8 @@ ch_ret spell_sleep( int sn, int level, CHAR_DATA *ch, void *vo )
 
 ch_ret spell_ventriloquate( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)sn;
+    (void)vo;
     std::string buf1, buf2;
     std::string targbuf;
     std::string speaker;
@@ -2714,6 +2727,9 @@ ch_ret spell_weaken( int sn, int level, CHAR_DATA *ch, void *vo )
 
 ch_ret spell_null( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)sn;
+    (void)level;
+    (void)vo;
     send_to_char( "That's not a spell!\n", ch );
     return rNONE;
 }
@@ -2721,6 +2737,9 @@ ch_ret spell_null( int sn, int level, CHAR_DATA *ch, void *vo )
 /* don't remove, may look redundant, but is important */
 ch_ret spell_notfound( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)sn;
+    (void)level;
+    (void)vo;
     send_to_char( "That's not a spell!\n", ch );
     return rNONE;
 }
@@ -2750,6 +2769,7 @@ ch_ret spell_notfound( int sn, int level, CHAR_DATA *ch, void *vo )
  */
 ch_ret spell_farsight( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)vo;
     ROOM_INDEX_DATA *location;
     ROOM_INDEX_DATA *original;
     CHAR_DATA *victim;
@@ -2814,6 +2834,7 @@ ch_ret spell_farsight( int sn, int level, CHAR_DATA *ch, void *vo )
 /* Scryn 2/2/96 */
 ch_ret spell_remove_invis( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)level;
     SKILLTYPE *skill = get_skilltype(sn);
     return cast_remove_invisibility(sn, ch,
         skill->target != TAR_OBJ_INV && skill->target != TAR_IGNORE ? static_cast<CHAR_DATA *>(vo) : nullptr,
@@ -2911,6 +2932,7 @@ static ch_ret cast_remove_invisibility( int sn, CHAR_DATA *ch, CHAR_DATA *victim
 /* Works now.. -- Altrag */
 ch_ret spell_possess( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)vo;
     CHAR_DATA *victim;
     std::string buf;
     AFFECT_DATA af;
@@ -3004,6 +3026,9 @@ ch_ret spell_possess( int sn, int level, CHAR_DATA *ch, void *vo )
 /* Tells to sleepers in are. -- Altrag 17/2/96 */
 ch_ret spell_dream( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+  (void)sn;
+  (void)level;
+  (void)vo;
   CHAR_DATA *victim;
   std::string arg;
   std::string targbuf;
@@ -3043,6 +3068,7 @@ ch_ret spell_dream( int sn, int level, CHAR_DATA *ch, void *vo )
 
 void do_revert(CHAR_DATA *ch, char *argument)
 {
+  (void)argument;
   CHAR_DATA *mob;
   DESCRIPTOR_DATA *d;
   CHAR_DATA *orig;
@@ -3206,6 +3232,7 @@ static ch_ret spell_attack( int sn, int level, CHAR_DATA *ch, void *vo )
  */
 static ch_ret spell_area_attack( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)vo;
     CHAR_DATA *vch, *vch_next;
     SKILLTYPE *skill = get_skilltype(sn);
     bool saved;
@@ -3803,6 +3830,7 @@ static ch_ret spell_obj_inv( int sn, int level, CHAR_DATA *ch, void *vo )
  */
 static ch_ret spell_create_obj( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)vo;
     SKILLTYPE *skill = get_skilltype(sn);
     int lvl;
     int vnum = skill->value;
@@ -3859,6 +3887,7 @@ static ch_ret spell_create_obj( int sn, int level, CHAR_DATA *ch, void *vo )
  */
 static ch_ret spell_create_mob( int sn, int level, CHAR_DATA *ch, void *vo )
 {
+    (void)vo;
     SKILLTYPE *skill = get_skilltype(sn);
     int lvl;
     int vnum = skill->value;

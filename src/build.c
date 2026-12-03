@@ -7462,6 +7462,7 @@ void add_reset_nested( AREA_DATA *tarea, OBJ_DATA *obj )
  */
 RESET_DATA *parse_reset( AREA_DATA *tarea, const std::string& argument, CHAR_DATA *ch )
 {
+	(void)tarea;
 	std::string arg1;
 	std::string arg2;
 	std::string arg3;

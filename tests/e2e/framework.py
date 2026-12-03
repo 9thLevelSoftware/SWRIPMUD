@@ -277,6 +277,8 @@ class E2EContext:
         seed_immortal: bool = True,
         seed_legacy_des: bool = False,
         ready_timeout: float = 30.0,
+        extra_env: dict[str, str] | None = None,
+        clock_hour: int | None = None,
     ) -> SwripProcess:
         ws = self.new_temp_workspace(
             label,
@@ -284,7 +286,7 @@ class E2EContext:
             seed_immortal=seed_immortal,
             seed_legacy_des=seed_legacy_des,
         )
-        proc = SwripProcess(ws)
+        proc = SwripProcess(ws, extra_env=extra_env, clock_hour=clock_hour)
         proc.start()
         self._processes.append(proc)
         metrics = proc.wait_ready(timeout=ready_timeout)

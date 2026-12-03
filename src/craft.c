@@ -3089,6 +3089,7 @@ static bool craft_validate_or_reset_resumed_session( CHAR_DATA *ch, CraftSession
 
 void do_craft_build( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CraftSession *sess = craft_get_session( ch );
     const CraftRecipe *recipe = craft_get_session_recipe( sess );
     std::string err;

@@ -314,6 +314,7 @@ void free_note( NOTE_DATA *pnote )
 
 void note_remove( CHAR_DATA *ch, BOARD_DATA *board, NOTE_DATA *pnote )
 {
+    (void)ch;
 
     if ( !board )
     {
@@ -1693,6 +1694,7 @@ void do_bstat( CHAR_DATA *ch, char *argument )
 
 void do_boards( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     BOARD_DATA *board;
     GameContext *ctx = resolve_game_context(ch->game);
 

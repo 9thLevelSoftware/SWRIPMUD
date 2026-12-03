@@ -6,6 +6,7 @@ import re
 import socket
 import struct
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -1200,7 +1201,14 @@ def test_t4_07(ctx: E2EContext) -> None:
         assert "taken to the killing fields" in a2.lower(), f"g2 arena join failed:\n{a2}"
         _safe_drain(spec, 0.4)
         _safe_drain(imm, 0.4)
-        bet = _safe_cmd(spec, f"bet {n1} 200")
+        bet = _safe_cmd(
+            spec,
+            f"bet {n1} 200",
+            prompt_pattern=re.compile(
+                re.escape(f"You place 200 credits on {n1}.") + r".*?" + DEFAULT_PROMPT_RE.pattern,
+                re.DOTALL | re.MULTILINE,
+            ),
+        )
         assert f"You place 200 credits on {n1}." in bet, f"bet failed:\n{bet}"
         _safe_drain(imm, 0.3)
         awho = _safe_cmd(imm, "awho")
@@ -1430,4 +1438,128 @@ def test_t4_08(ctx: E2EContext) -> None:
         ctx.assert_clean_sanitizers(shut)
     finally:
         _cleanup_client(imm)
+        _safe_stop_proc(proc)
+
+
+@test_case(
+    "T4-09",
+    4,
+    "F01,F03,F04,F05,F06,F14",
+    "Concurrent Telnet/GMCP/MCCP2 adversarial fuzz + MUDProg/combat/shutdown ASan/LSan stress",
+    requires_server=True,
+    fresh_server=True,
+)
+def test_t4_09(ctx: E2EContext) -> None:
+    proc = _safe_start_fresh(ctx, "t4-09-adversarial-stress")
+    imm = _login_imm(ctx, port=proc.port)
+    mort: TelnetClient | None = None
+    good_cli: TelnetClient | None = None
+    try:
+        # Prepare combat + MUDProg actor in #10308 and #10303
+        _goto_checked(imm, 10308)
+        _safe_cmd(imm, "mpurge")
+        _safe_cmd(imm, "minvoke 10345")
+        mort, mname = _create_authed_mortal(ctx, imm, port=proc.port, level=25, room=10301)
+        _safe_cmd(imm, f"advance {mname} combat 25")
+        _safe_cmd(imm, f"mset {mname} hitroll 25")
+        _safe_cmd(imm, f"mset {mname} damroll 30")
+        _safe_drain(mort, 0.2)
+
+        def _fuzz_telnet_iac() -> None:
+            with socket.create_connection(("127.0.0.1", proc.port), timeout=4.0) as sock:
+                sock.settimeout(2.0)
+                _ = sock.recv(1024)
+                # Truncated IAC, unterminated SB, oversized NAWS, doubled IAC 0xFF, and RST/close
+                sock.sendall(bytes([IAC, 251]))  # IAC WILL (truncated)
+                sock.sendall(bytes([IAC, SB, 31, 0, 80]))  # unterminated NAWS SB
+                sock.sendall(bytes([IAC, SE]))
+                sock.sendall(bytes([IAC, SB, 24]) + b"X" * 512 + bytes([IAC, SE]))
+                sock.sendall(b"Bad\xff\xffName\x00\r\n")
+                time.sleep(0.1)
+
+        def _fuzz_gmcp_mccp2() -> None:
+            with socket.create_connection(("127.0.0.1", proc.port), timeout=4.0) as sock:
+                sock.settimeout(2.0)
+                _ = sock.recv(1024)
+                sock.sendall(bytes([IAC, 253, TELOPT_GMCP, IAC, 253, TELOPT_COMPRESS2]))
+                bad_gmcp = b'Core.Hello {"client":"fuzz",\xff\xfe'
+                sock.sendall(bytes([IAC, SB, TELOPT_GMCP]) + bad_gmcp + bytes([IAC, SE]))
+                oversized_supports = b"Core.Supports.Set " + (b'["Room 1",' * 40) + b'"Char 1"]'
+                sock.sendall(bytes([IAC, SB, TELOPT_GMCP]) + oversized_supports + bytes([IAC, SE]))
+                sock.sendall(b"A" * 2048 + b"\r\n")
+                time.sleep(0.1)
+
+        def _fuzz_nanny_burst() -> None:
+            for _ in range(3):
+                with socket.create_connection(("127.0.0.1", proc.port), timeout=4.0) as sock:
+                    sock.settimeout(2.0)
+                    _ = sock.recv(1024)
+                    sock.sendall(b"Fuzz" + b"x" * 300 + b"\x00\r\n")
+                    sock.sendall(b"wrongpass\r\n")
+                    time.sleep(0.05)
+
+        # Create a dedicated authorized mortal for the healthy GMCP+MCCP2 client (don't kick Immtest!)
+        tmp_good, gname = _create_authed_mortal(ctx, imm, port=proc.port, level=10, room=10300)
+        _safe_cmd(tmp_good, "save")
+        _cleanup_client(tmp_good, quit_char=True)
+
+        # Authenticated GMCP+MCCP2 client running concurrently with fuzzers and combat
+        good_cli = _safe_connect(ctx, port=proc.port, timeout=5.0)
+        _safe_login_with_options(
+            good_cli,
+            gname,
+            MORT_PASS,
+            enable_gmcp=True,
+            gmcp_hello={"client": "T4-09", "version": "1.0"},
+            gmcp_supports_set=["Core 1", "Char 1", "Room 1"],
+            enable_mccp2=True,
+            naws_size=(120, 40),
+        )
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            futs = [
+                pool.submit(_fuzz_telnet_iac),
+                pool.submit(_fuzz_gmcp_mccp2),
+                pool.submit(_fuzz_nanny_burst),
+            ]
+            # Drive MUDProg trigger (#10303 Domick greet_prog) + combat (#10308) concurrently
+            _safe_cmd(mort, "e")  # #10301 -> #10303 greet_prog
+            _safe_cmd(mort, "w")
+            _safe_cmd(imm, f"transfer {mname} 10308")
+            _poll_until(mort, r"has transferred you\.", total_timeout=6.0, proc=proc)
+            _safe_drain(mort, 0.1)
+            _safe_cmd(mort, "kill chadoyn")
+            _poll_until_dead(mort, "chadoyn", max_wait=12.0)
+
+            for fut in futs:
+                fut.result(timeout=10.0)
+
+        # Verify GMCP + MCCP2 remained intact on the healthy client throughout fuzzing
+        _safe_cmd(good_cli, "score")
+        _safe_cmd(good_cli, "look")
+        _safe_drain(good_cli, 0.2)
+        assert good_cli.null_byte_count == 0, f"Saw NUL bytes on healthy client: {good_cli.null_byte_count}"
+        invalid_gmcp = [ev for ev in good_cli.gmcp_events if not ev.json_valid]
+        assert not invalid_gmcp, f"Invalid GMCP JSON emitted during fuzzing: {invalid_gmcp}"
+        assert any(ev.module.startswith("Char.") or ev.module.startswith("Room.") for ev in good_cli.gmcp_events), (
+            f"Expected valid GMCP events on healthy client: {good_cli.gmcp_events}"
+        )
+
+        _safe_cmd(mort, "save")
+        _cleanup_client(mort, quit_char=True)
+        mort = None
+        if good_cli.mccp2_active:
+            good_cli.send_iac(DONT, TELOPT_COMPRESS2)
+        _cleanup_client(good_cli, quit_char=True)
+        good_cli = None
+        _cleanup_client(imm, quit_char=True)
+        imm = None
+
+        shut = _safe_shutdown_proc(proc)
+        assert shut.clean_exit and shut.exit_code == 0 and shut.normal_termination, shut
+        ctx.assert_clean_sanitizers(shut)
+    finally:
+        _cleanup_client(mort, quit_char=True)
+        _cleanup_client(good_cli, quit_char=True)
+        _cleanup_client(imm, quit_char=True)
         _safe_stop_proc(proc)

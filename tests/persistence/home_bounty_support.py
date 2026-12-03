@@ -3,6 +3,7 @@
 import argparse
 from contextlib import contextmanager
 from pathlib import Path
+import shutil
 import sys
 
 REPO = Path(__file__).resolve().parents[2]
@@ -22,6 +23,11 @@ def arguments(description):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--repo", type=Path, default=REPO)
     parser.add_argument("--binary", type=Path, required=True)
+    parser.add_argument(
+        "--keep-workspaces",
+        action="store_true",
+        help="Retain staged /var/tmp persistence directories after passing",
+    )
     args = parser.parse_args()
     require_private_network()
     args.repo = args.repo.resolve()
@@ -29,11 +35,17 @@ def arguments(description):
     return args
 
 
-def stage(repo, label):
+def stage(repo, label, *, keep_workspaces=False):
     world = stage_workspace(label, repo)
-    print(f"Retained fixture and logs: {world}", flush=True)
+    if keep_workspaces:
+        print(f"Retained fixture and logs: {world}", flush=True)
     seed_immortal_fixture(world)
     return world
+
+
+def cleanup_workspace(path, keep_workspaces=False):
+    if not keep_workspaces and path is not None and Path(path).exists():
+        shutil.rmtree(path, ignore_errors=True)
 
 
 def pfile(world, name):
@@ -68,9 +80,9 @@ def quit_player(client):
 
 
 @contextmanager
-def server(repo, world, binary, expected_exit=0):
-    ctx = E2EContext(repo, keep_workspaces=True)
-    process = SwripProcess(world, binary_path=binary)
+def server(repo, world, binary, expected_exit=0, keep_workspaces=False, extra_env=None):
+    ctx = E2EContext(repo, keep_workspaces=keep_workspaces)
+    process = SwripProcess(world, binary_path=binary, extra_env=extra_env)
     admin = None
     try:
         process.start()

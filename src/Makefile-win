@@ -1,6 +1,0 @@
-# Compatibility entry point for Windows hosts building inside WSL.
-ifeq ($(OS),Windows_NT)
-$(error Native Windows builds have been retired. Run make -C src inside WSL)
-endif
-
-include $(dir $(lastword $(MAKEFILE_LIST)))Makefile

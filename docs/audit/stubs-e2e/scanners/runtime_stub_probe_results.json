@@ -1,0 +1,851 @@
+{
+  "meta": {
+    "timestamp_utc": "2026-12-03T18:25:44Z",
+    "build_root": "/var/tmp/swrip-stub-audit-runtime",
+    "probe_run_dir": "/var/tmp/swrip-stub-audit-runtime-probe-p1987-byohuxd3",
+    "port": 17550
+  },
+  "boot": {
+    "ready": true,
+    "duration_s": 0.401,
+    "area_count": 40,
+    "boot_bug_lines": [],
+    "assign_gsn_failures": [],
+    "init_language_failures": [],
+    "boot_errors": []
+  },
+  "telnet_gmcp": {
+    "greeting_saw_name_prompt": true,
+    "null_byte_count": 0,
+    "raw_null_byte_count": 4,
+    "server_options": {
+      "SGA": true,
+      "EOR": true,
+      "GMCP": true,
+      "MSSP": true,
+      "COMPRESS2": true
+    },
+    "client_options": {
+      "TTYPE": true,
+      "NAWS": true
+    },
+    "will_eor_count": 1,
+    "eor_count": 14,
+    "mccp2": {
+      "activated": false,
+      "deactivated": true,
+      "activations": 1,
+      "deactivations": 1,
+      "mccpstat_on": "No compression data yet.",
+      "mccpstat_off": "MCCP is not active."
+    },
+    "mssp": {
+      "keys": {
+        "NAME": "SWRIP2",
+        "PLAYERS": "0",
+        "UPTIME": "1796321916",
+        "HOSTNAME": "swrip.net",
+        "PORT": "17550",
+        "CODEBASE": "SWRIP2",
+        "FAMILY": "DikuMUD",
+        "GENRE": "Science Fiction",
+        "GAMEPLAY": "Roleplaying",
+        "STATUS": "Closed Beta",
+        "AREAS": "40",
+        "ROOMS": "3527",
+        "MOBILES": "449",
+        "OBJECTS": "848",
+        "LEVELS": "110",
+        "CLASSES": "8",
+        "RACES": "41",
+        "SKILLS": "224",
+        "ANSI": "1",
+        "GMCP": "1",
+        "MCCP": "1",
+        "CREATED": "2001",
+        "LANGUAGE": "English",
+        "LOCATION": "USA",
+        "WEBSITE": "https://swrip.com",
+        "CONTACT": "darrik@swrip.net",
+        "CRAWL DELAY": "-1"
+      },
+      "port_matches_server": true
+    },
+    "gmcp": {
+      "event_count": 9,
+      "invalid_json_count": 0,
+      "invalid_events": [],
+      "modules_observed": [
+        "Char.Affects",
+        "Char.Stats",
+        "Char.Status",
+        "Char.Vitals",
+        "Core.Ping",
+        "Room.Info",
+        "Ship.Status"
+      ],
+      "sample_payloads": {
+        "Char.Affects": {
+          "affects": []
+        },
+        "Char.Stats": {
+          "str": 14,
+          "dex": 14,
+          "con": 14,
+          "int": 14,
+          "wis": 14,
+          "cha": 14,
+          "hitroll": 2,
+          "damroll": 1,
+          "armor": 50,
+          "align": 0,
+          "weight": 0,
+          "maxweight": 1000000,
+          "numitems": 0,
+          "maxitems": 22000
+        },
+        "Char.Status": {
+          "name": "Immtest",
+          "fullname": "Immtest the Immortal",
+          "class": "combat",
+          "race": "Human",
+          "wimpy": 0,
+          "wanted": "",
+          "clan": "None",
+          "clan_salary": 0,
+          "clan_kills": 0,
+          "clan_deaths": 0,
+          "trust": 110,
+          "wizinvis": 0,
+          "bamfin": "%s appears in a swirling mist.",
+          "bamfout": "%s appears in a swirling mist."
+        },
+        "Char.Vitals": {
+          "hp": 1000,
+          "maxhp": 1000,
+          "force": 0,
+          "maxforce": 0,
+          "move": 1000,
+          "maxmove": 1000,
+          "credits": 10000000,
+          "bank": 0,
+          "pkills": 0,
+          "mkills": 0
+        },
+        "Core.Ping": {},
+        "Room.Info": {
+          "num": 100,
+          "name": "Omnipresent Being's Monitoring Room",
+          "area": "Omnipresent Complex",
+          "sector": "cities",
+          "rentship": 0,
+          "serinstop": 0,
+          "exits": {
+            "north": 104,
+            "east": 102,
+            "south": 106,
+            "up": 105
+          }
+        },
+        "Ship.Status": {
+          "aboard": 0
+        }
+      },
+      "subscribed_but_unemitted_prefixes": [
+        "Comm",
+        "Group",
+        "IRE.Misc"
+      ]
+    }
+  },
+  "help_coverage": {
+    "commands_unique_tested": 545,
+    "commands_with_help": 545,
+    "commands_missing_help_count": 0,
+    "commands_missing_help": [],
+    "skills_unique_tested": 223,
+    "skills_with_help": 223,
+    "skills_missing_help_count": 0,
+    "skills_missing_help": [],
+    "nohelps_reported_counts": {
+      "commands": 0,
+      "skills": 0,
+      "areas": 0
+    },
+    "nohelps_reported": {
+      "commands": [],
+      "skills": [],
+      "areas": []
+    },
+    "nohelps_command_output": "Commands for which there are no help files:\r\n\r\n\r\n\r\nSkills/Spells for which there are no help files:\r\n\r\n\r\n\r\nAreas for which there are no help files:\r\n\r\n\r\n\r\nLog: [*****] LAG: Immtest: nohelps  (R:100 S:1.823402)"
+  },
+  "command_sweep": {
+    "immortal": {
+      "total_commands_dat": 545,
+      "probed_count": 438,
+      "summary_counts": {
+        "domain_output": 319,
+        "huh": 38,
+        "silent_noop": 4,
+        "skipped_auth_tool": 2,
+        "skipped_combat": 3,
+        "skipped_config_toggle": 4,
+        "skipped_destructive_admin": 2,
+        "skipped_destructive_combat": 1,
+        "skipped_destructive_player": 8,
+        "skipped_destructive_room": 1,
+        "skipped_destructive_space": 1,
+        "skipped_destructive_world": 1,
+        "skipped_disk_mutation": 6,
+        "skipped_interactive_auth": 1,
+        "skipped_modal_control": 2,
+        "skipped_modal_craft": 1,
+        "skipped_modal_editor": 6,
+        "skipped_modal_olc": 16,
+        "skipped_movement": 19,
+        "skipped_player_state": 1,
+        "skipped_position_change": 3,
+        "skipped_prefix_trap": 6,
+        "skipped_protocol_toggle": 1,
+        "skipped_server_lifecycle": 2,
+        "skipped_server_state": 1,
+        "skipped_session_lifecycle": 5,
+        "skipped_state_toggle": 4,
+        "skipped_world_mutation": 4,
+        "skipped_world_redirect": 6,
+        "usage_or_syntax": 77
+      },
+      "stubs": [],
+      "huh_on_registered": [
+        {
+          "name": "appoint",
+          "code": "do_appoint",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "addsalary",
+          "code": "do_addsalary",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "allclantalk",
+          "code": "do_allclantalk",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "clantalk",
+          "code": "do_clantalk",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "demote",
+          "code": "do_demote",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Log: Immtest: demote\r\nHuh?"
+        },
+        {
+          "name": "empower",
+          "code": "do_empower",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Log: Immtest: empower\r\nHuh?"
+        },
+        {
+          "name": "induct",
+          "code": "do_induct",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Log: Immtest: induct\r\nHuh?"
+        },
+        {
+          "name": "outcast",
+          "code": "do_outcast",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "roster",
+          "code": "do_roster",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        }
+      ],
+      "expected_huh_guards": [
+        {
+          "name": "mpecho",
+          "code": "do_mpecho",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpechoat",
+          "code": "do_mpechoat",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mea",
+          "code": "do_mpechoat",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpat",
+          "code": "do_mpat",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpforce",
+          "code": "do_mpforce",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpechoaround",
+          "code": "do_mpechoaround",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mer",
+          "code": "do_mpechoaround",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpasound",
+          "code": "do_mpasound",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpoload",
+          "code": "do_mpoload",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpjunk",
+          "code": "do_mpjunk",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpgoto",
+          "code": "do_mpgoto",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpdamage",
+          "code": "do_mp_damage",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpdeposit",
+          "code": "do_mp_deposit",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mprestore",
+          "code": "do_mp_restore",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpkill",
+          "code": "do_mpkill",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mptransfer",
+          "code": "do_mptransfer",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpmload",
+          "code": "do_mpmload",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpnothing",
+          "code": "do_mpnothing",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mppurge",
+          "code": "do_mppurge",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpinvis",
+          "code": "do_mpinvis",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpapply",
+          "code": "do_mpapply",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpapplyb",
+          "code": "do_mpapplyb",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpclosepassage",
+          "code": "do_mp_close_passage",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpopenpassage",
+          "code": "do_mp_open_passage",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpdream",
+          "code": "do_mpdream",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpwithdraw",
+          "code": "do_mp_withdraw",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpgain",
+          "code": "do_mpgain",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "mpcourier",
+          "code": "do_mpcourier",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "name",
+          "code": "do_name",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Log: Immtest: name\r\nHuh?"
+        }
+      ],
+      "silent_noops": [
+        {
+          "name": "dmesg",
+          "code": "do_dmesg",
+          "level": 103,
+          "classification": "silent_noop",
+          "ok": true,
+          "snippet": "Log: Immtest: dmesg"
+        },
+        {
+          "name": "mpslay",
+          "code": "do_mp_slay",
+          "level": 0,
+          "classification": "silent_noop",
+          "ok": true,
+          "snippet": ""
+        },
+        {
+          "name": "newbieasst",
+          "code": "do_newbieasst",
+          "level": 1,
+          "classification": "silent_noop",
+          "ok": true,
+          "snippet": ""
+        },
+        {
+          "name": "recall",
+          "code": "do_recall",
+          "level": 101,
+          "classification": "silent_noop",
+          "ok": true,
+          "snippet": ""
+        }
+      ],
+      "errors": []
+    },
+    "mortal": {
+      "probed_count": 263,
+      "summary_counts": {
+        "domain_output": 216,
+        "huh": 38,
+        "silent_noop": 2,
+        "skipped_combat": 3,
+        "skipped_config_toggle": 4,
+        "skipped_disk_mutation": 1,
+        "skipped_interactive_auth": 1,
+        "skipped_modal_control": 1,
+        "skipped_modal_craft": 1,
+        "skipped_modal_editor": 5,
+        "skipped_movement": 17,
+        "skipped_position_change": 3,
+        "skipped_prefix_trap": 2,
+        "skipped_protocol_toggle": 1,
+        "skipped_session_lifecycle": 2,
+        "skipped_state_toggle": 1,
+        "usage_or_syntax": 7
+      },
+      "stubs": [],
+      "huh_on_registered": [
+        {
+          "name": "appoint",
+          "code": "do_appoint",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "addsalary",
+          "code": "do_addsalary",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "allclantalk",
+          "code": "do_allclantalk",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "clantalk",
+          "code": "do_clantalk",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "demote",
+          "code": "do_demote",
+          "level": 0,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "empower",
+          "code": "do_empower",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "induct",
+          "code": "do_induct",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "outcast",
+          "code": "do_outcast",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        },
+        {
+          "name": "roster",
+          "code": "do_roster",
+          "level": 1,
+          "classification": "huh",
+          "ok": true,
+          "snippet": "Huh?"
+        }
+      ],
+      "silent_noops": [
+        {
+          "name": "mpslay",
+          "code": "do_mp_slay",
+          "level": 0,
+          "classification": "silent_noop",
+          "ok": true,
+          "snippet": ""
+        },
+        {
+          "name": "newbieasst",
+          "code": "do_newbieasst",
+          "level": 1,
+          "classification": "silent_noop",
+          "ok": true,
+          "snippet": ""
+        }
+      ],
+      "errors": [],
+      "clan_enrolled_checks": {
+        "members The Empire": "Huh?",
+        "roster The Empire": "Huh?",
+        "showclan The Empire": "Huh?"
+      }
+    }
+  },
+  "olc_probe": {
+    "olc_bare": "Log: Immtest: goto 100\r\nOmnipresent Being's Monitoring Room \r\nYou are in the center of the Omnipresent Being's domain.  From this;complex\r\nthe all knowing, all powerful beings that control this galaxy;do their\r\nwork. There is a computer terminal in the center of the room used to\r\nmonitor happenings of the rest of the Galaxy. To the north lies the\r\nGalactic Control center, to the south is the Reality Control area, along\r\nwith the Supreme Being's offices. Up is a one way passage to the Isolation\r\nRoom, where misbehaving mortal beings are sent to cool off. To the east is\r\nan Omnipresent-to-Mortal conference room.\r\nObvious exits:\r\nNorth - Omnipresent Builders' Galactic Discourse Center\r\nEast  - The Omnipresent Being's Mortal Engagement Room\r\nSouth - Omnipresent Being's Office Complex\r\nUp    - The Isolation Chamber\r\nThe Monitoring Terminal has been installed here.\r\nOLC commands:\r\n  olc room                 - edit current room\r\n  olc object <target>      - edit object by keyword/vnum\r\n  olc mobile <target>      - edit mobile by keyword/vnum\r\n  olc shop <target>        - edit mobile's shop by vnum\r\n  olc craft <recipe>       - edit craft recipe by name\r\n  olc area <area|here>     - edit area settings\r\n  olc reset <area|here>    - edit area reset entry\r\n  olc mudprog <kind> <tgt> - edit mob/obj/room program\r\n  olc planet <planet|here> - edit planet settings\r\n  olc ship <ship>          - edit ship settings\r\n  olc clan <clan>          - edit clan settings\r\n  olc skill <skill>        - edit skill/spell entry\r\n  olc command <command>    - edit command table entry\r\n  olc help <topic>         - edit help entry\r\n\r\nWhile editing:\r\n  olc show [field] [value]\r\n  olc help [field]\r\n  olc set <field> <value>\r\n  olc commit\r\n  olc revert\r\n  olc save      (same as stop save)\r\n  olc abort     (same as stop abort)\r\n  olc done      (same as save)",
+    "olc_help": "OLC commands:\r\n  olc room                 - edit current room\r\n  olc object <target>      - edit object by keyword/vnum\r\n  olc mobile <target>      - edit mobile by keyword/vnum\r\n  olc shop <target>        - edit mobile's shop by vnum\r\n  olc craft <recipe>       - edit craft recipe by name\r\n  olc area <area|here>     - edit area settings\r\n  olc reset <area|here>    - edit area reset entry\r\n  olc mudprog <kind> <tgt> - edit mob/obj/room program\r\n  olc planet <planet|here> - edit planet settings\r\n  olc ship <ship>          - edit ship settings\r\n  olc clan <clan>          - edit clan settings\r\n  olc skill <skill>        - edit skill/spell entry\r\n  olc command <command>    - edit command table entry\r\n  olc help <topic>         - edit help entry\r\n\r\nWhile editing:\r\n  olc show [field] [value]\r\n  olc help [field]\r\n  olc set <field> <value>\r\n  olc commit\r\n  olc revert\r\n  olc save      (same as stop save)\r\n  olc abort     (same as stop abort)\r\n  olc done      (same as save)",
+    "olc_invalid": "Unknown OLC command. Type 'olc help'.",
+    "olcset_bare": "You are not editing anything.",
+    "olcshow_bare": "You are not editing anything.",
+    "redit_bare": "Build: Immtest: redit\r\nSyntax: redit <field> value\r\n\r\nField being one of:\r\n  name desc ed rmed\r\n  exit bexit exdesc exflags exname exkey\r\n  flags sector teledelay televnum tunnel\r\n  rlist exdistance",
+    "redit2_session": {
+      "enter": "[Room 100] Omnipresent Complex (omni_complex) Lit: No (0)\r\nname        : Omnipresent Being's Monitoring Room\r\ndescription : You are in the center of the Omnipresent Being's domain.  From this;complex\r\n              the all knowing, all powerful beings that control this galaxy;do their\r\n              work. There is a computer terminal in the center of the room used to\r\n              monitor happenings of the rest of the Galaxy. To the north lies the\r\n              Galactic Control center, to the south is the Reality Control area, along\r\n              with the Supreme Being's offices. Up is a one way passage to the Isolation\r\n              Room, where misbehaving mortal beings are sent to cool off. To the east is\r\n              an Omnipresent-to-Mortal conference room.\r\nsector_type : cities\r\nflags       : indoors logspeech hotel\r\ntunnel      : 0\r\ntelevnum    : 0\r\nteledelay   : 0\r\nhomegen     : 0\r\nextradesc   : none\r\nexit        : #1:  north      to 104     Key: -1      Keywords: -  Flags: -\r\n            : #2:  east       to 102     Key: -1      Keywords: -  Flags: -\r\n            : #3:  south      to 106     Key: -1      Keywords: -  Flags: -\r\n            : #4:  up         to 105     Key: -1      Keywords: -  Flags: -\r\n\r\n(Type 'olcshow help' to see field help and valid values)\r\nRoom editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\nYou can move normally, and 'look' and 'look (extradesc)' will display your working room, not the original room.  \r\nHowever, movement will not create rooms.\r\nThe room will show as empty of objects and characters, only showing the room itself.",
+      "help": "Room editing mode commands:\r\n  help or ?           Show this help\r\n  show [field]        Show current room draft / OLC view\r\n  look [target]       Preview current room draft\r\n  commit              Commit current draft to live room (no area save)\r\n  revert              Revert current room draft to pre-edit state\r\n  stop save           Commit current room, leave edit mode (use foldarea for disk save)\r\n  stop abort          Discard current room draft, leave edit mode\r\n  save/abort          Equivalent of stop save/abort\r\n\r\nField editing shortcuts:\r\n  name <text>\r\n  description\r\n  extradesc <keyword>\r\n  flags <flags>\r\n  sector_type <type>\r\n  tunnel <value>\r\n  televnum <vnum>\r\n  teledelay <value>\r\n  homegen <value>\r\n  exit ...\r\n  bexit ...\r\n\r\nMovement still works while in room edit mode.\r\nDirection commands always take priority over field prefixes.",
+      "show": "[Room 100] Omnipresent Complex (omni_complex) Lit: No (0)\r\nname        : Omnipresent Being's Monitoring Room\r\ndescription : You are in the center of the Omnipresent Being's domain.  From this;complex\r\n              the all knowing, all powerful beings that control this galaxy;do their\r\n              work. There is a computer terminal in the center of the room used to\r\n              monitor happenings of the rest of the Galaxy. To the north lies the\r\n              Galactic Control center, to the south is the Reality Control area, along\r\n              with the Supreme Being's offices. Up is a one way passage to the Isolation\r\n              Room, where misbehaving mortal beings are sent to cool off. To the east is\r\n              an Omnipresent-to-Mortal conference room.\r\nsector_type : cities\r\nflags       : indoors logspeech hotel\r\ntunnel      : 0\r\ntelevnum    : 0\r\nteledelay   : 0\r\nhomegen     : 0\r\nextradesc   : none\r\nexit        : #1:  north      to 104     Key: -1      Keywords: -  Flags: -\r\n            : #2:  east       to 102     Key: -1      Keywords: -  Flags: -\r\n            : #3:  south      to 106     Key: -1      Keywords: -  Flags: -\r\n            : #4:  up         to 105     Key: -1      Keywords: -  Flags: -\r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "status": "You must be in the cockpit, turret or engineroom of a ship to do that!",
+      "stop_abort": "Changes discarded."
+    },
+    "oedit_session": {
+      "enter": "[Object 10311] a glowrod  Serial: 1519\r\nKeywords    : light glowrod glowstick\r\nShort       : a glowrod\r\nType        : light         Proto: light                                                                    \r\nFlags       : Glow Magic Inventory  Proto: Glow Magic Inventory                                                     \r\nTrigflags   : none          Proto: none                                                                     \r\nWear Flags  : take          Proto: take                                                                     \r\nWeight      : 1             Proto: 1                                                                        \r\nCost        : 5             Proto: 5                                                                        \r\nLevel       : 110           Proto: 0                                                                        \r\nCount       : 1             Proto: 9                                                                        \r\nLayers      : 0             Proto: 0                                                                        \r\nTimer       : 0\r\nWear Loc    : -1\r\nValues      : [0] [0] [50] [0] [0] [0]\r\nPrototype   : [0] [0] [50] [0] [0] [0]\r\nValue Meanings : timer=50\r\nDescription : A glowrod would make a good light source.\r\nAffects     : none\r\nPrototype   : #1:  save_spell        Modifier: -1  Duration: -1  Type: -1  Bitvector: none\r\n\r\n(Type 'olcshow help' to see field help and valid values)\r\nObject inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.",
+      "help": "OEDIT commands:\r\n  show [field]\r\n  help/? [field]\r\n  commit\r\n  revert\r\n  stop save\r\n  stop abort\r\n    or just save/abort\r\n  <field> <value>",
+      "show": "[Object 10311] a glowrod  Serial: 1519\r\nKeywords    : light glowrod glowstick\r\nShort       : a glowrod\r\nType        : light         Proto: light                                                                    \r\nFlags       : Glow Magic Inventory  Proto: Glow Magic Inventory                                                     \r\nTrigflags   : none          Proto: none                                                                     \r\nWear Flags  : take          Proto: take                                                                     \r\nWeight      : 1             Proto: 1                                                                        \r\nCost        : 5             Proto: 5                                                                        \r\nLevel       : 110           Proto: 0                                                                        \r\nCount       : 1             Proto: 9                                                                        \r\nLayers      : 0             Proto: 0                                                                        \r\nTimer       : 0\r\nWear Loc    : -1\r\nValues      : [0] [0] [50] [0] [0] [0]\r\nPrototype   : [0] [0] [50] [0] [0] [0]\r\nValue Meanings : timer=50\r\nDescription : A glowrod would make a good light source.\r\nAffects     : none\r\nPrototype   : #1:  save_spell        Modifier: -1  Duration: -1  Type: -1  Bitvector: none\r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "stop_abort": "Changes discarded."
+    },
+    "medit_session": {
+      "enter": "Mobile inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\nMobile [10345] chadoyn cage\r\nDescription: He looks back at you with his beady little eyes and a snarl on his face.\r\nYou are pretty sure you can best him in regards to combat.\r\n\r\nShort Desc : the chadoyn\r\nLong       : The chadoyn is straining its leash, attempting to attack you.\r\n\r\n     Stats : Str: 13 Dex: 13 Con: 13 Int: 13 Wis: 13 Cha: 13 Frc: 0  Lck: 0 \r\n           : HP :     3/3       FO :  1000/0       MV :  1000/1000    \r\n       Sex : 0   Level : 2   Race : none   \r\n     Align : 0   Armor : 25   Gold  : 0\r\n   Hitroll : 0   Damroll : 0   Attacks : 0\r\nSav Throws : Poi: 0  Wan: 0  Par: 0  Bre: 0  Spe:44\r\n       Pos : 8   DefPos : 8   Speak : common\r\nLanguages  : common jawaese clan divine \r\n      Size : Ht 0  Wt 0  Carry Limit 0\r\n   HitDice : 2 d 4   HitPlus : 1\r\n   DamDice : 0 d 0   DamPlus : 0\r\nflags      : npc sentinel\r\naffected   : none\r\nvip        : none\r\nparts      : head arms\r\nresistant  : none\r\nimmune     : charm\r\nsuscept    : none\r\nattacks    : none\r\ndefenses   : none\r\nAffects    : none\r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "help": "Valid fields:\r\n  name          short         long          description   sex           race          level         alignment\r\n  armor         hitroll       damroll       hitplus       damplus       numattacks    position      defposition\r\n  height        weight        credits       str           int           wis           dex           con\r\n  cha           lck           frc           sav1          sav2          sav3          sav4          sav5\r\n  flags         affected      vip           force         move          hp            carry_weight  speaks\r\n  resistant     immune        susceptible   speaking      parts         attack        defense       spec\r\n  spec2         hitnodice     hitsizedice   damnodice     damsizedice   affect",
+      "show": "Mobile [10345] chadoyn cage\r\nDescription: He looks back at you with his beady little eyes and a snarl on his face.\r\nYou are pretty sure you can best him in regards to combat.\r\n\r\nShort Desc : the chadoyn\r\nLong       : The chadoyn is straining its leash, attempting to attack you.\r\n\r\n     Stats : Str: 13 Dex: 13 Con: 13 Int: 13 Wis: 13 Cha: 13 Frc: 0  Lck: 0 \r\n           : HP :     3/3       FO :  1000/0       MV :  1000/1000    \r\n       Sex : 0   Level : 2   Race : none   \r\n     Align : 0   Armor : 25   Gold  : 0\r\n   Hitroll : 0   Damroll : 0   Attacks : 0\r\nSav Throws : Poi: 0  Wan: 0  Par: 0  Bre: 0  Spe:44\r\n       Pos : 8   DefPos : 8   Speak : common\r\nLanguages  : common jawaese clan divine \r\n      Size : Ht 0  Wt 0  Carry Limit 0\r\n   HitDice : 2 d 4   HitPlus : 1\r\n   DamDice : 0 d 0   DamPlus : 0\r\nflags      : npc sentinel\r\naffected   : none\r\nvip        : none\r\nparts      : head arms\r\nresistant  : none\r\nimmune     : charm\r\nsuscept    : none\r\nattacks    : none\r\ndefenses   : none\r\nAffects    : none\r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "stop_abort": "Changes discarded."
+    },
+    "cfedit_session": {
+      "enter": "Craft inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\n[Craft spice]  Display: Spice  Disabled: false\r\nTimer: 25  RoomReq: factory  GSN: spice refining\r\nOutput: transform_base  ResultVnum: 0  ResultType: spice\r\nCustomName: false  ExtraArgReq: false  ExtraArg: (none)\r\nwearflags      : none\r\nobjflags       : none\r\nblockedwear    : none\r\nnametemplate   : {base_name} drug spice\r\nshorttemplate  : a drug made from {base_short}\r\ndesctemplate   : a drug made from {base_short} was foolishly left lying around here.\r\nslots          : #1 rawspice (rawspice, 1..1, required, transform_base, base_ok)\r\nderivedvar     : none\r\nassignments    : #1 value1=max(const(10),min(var(base_value1),add(skill,const(10)))) ; #2 cost=mul(add(max(var(base_cost\r\n                 ),const(500)),mul(max(const(10),min(var(base_value1),add(skill,const(10)))),const(10))),const(2))\r\naffects        : none\r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "help": "CEDIT commands:\r\n  show [field]\r\n  help/? [field]\r\n  validate\r\n  commit\r\n  revert\r\n  stop save\r\n  stop abort\r\n    or just save/abort\r\n  <field> <value>",
+      "show": "[Craft spice]  Display: Spice  Disabled: false\r\nTimer: 25  RoomReq: factory  GSN: spice refining\r\nOutput: transform_base  ResultVnum: 0  ResultType: spice\r\nCustomName: false  ExtraArgReq: false  ExtraArg: (none)\r\nwearflags      : none\r\nobjflags       : none\r\nblockedwear    : none\r\nnametemplate   : {base_name} drug spice\r\nshorttemplate  : a drug made from {base_short}\r\ndesctemplate   : a drug made from {base_short} was foolishly left lying around here.\r\nslots          : #1 rawspice (rawspice, 1..1, required, transform_base, base_ok)\r\nderivedvar     : none\r\nassignments    : #1 value1=max(const(10),min(var(base_value1),add(skill,const(10)))) ; #2 cost=mul(add(max(var(base_cost\r\n                 ),const(500)),mul(max(const(10),min(var(base_value1),add(skill,const(10)))),const(10))),const(2))\r\naffects        : none\r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "stop_abort": "Changes discarded."
+    },
+    "shopset_10370": "Log: Immtest: shopset 10370\r\nShop inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\n[Shop 10370] STypes: buy \r\nITypes: container\r\n[Buy: 120 Sell:  90 Fix: 100 Open:   0 Close:  23]\r\n[SplitRepair: false RepairOpen:   0 RepairClose:  23]\r\nRepairTypes: \r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+    "shopset_stop_abort": "Changes discarded.",
+    "sedit_bare": "Log: Immtest: sedit\r\nSyntax: sedit <social> [field]\r\nSyntax: sedit <social> create\r\nSyntax: sedit <social> delete\r\nSyntax: sedit <save>\r\n\r\nField being one of:\r\n  cnoarg onoarg cfound ofound vfound cauto oauto",
+    "hedit_bare": "Log: Immtest: hedit\r\nSyntax: hedit <keyword>",
+    "hedit_abort": "Huh?",
+    "cedit_bare": "Log: Immtest: cedit\r\nSyntax: cedit save\r\nSyntax: cedit <command> create [code]\r\nSyntax: cedit <command> delete\r\nSyntax: cedit <command> show\r\nSyntax: cedit <command> [field]\r\n\r\nField being one of:\r\n  level position log code commandgroup",
+    "mpedit_bare": "Build: Immtest: mpedit\r\nSyntax: mpedit <victim> <command> [number] <program> <value>\r\n\r\nCommand being one of:\r\n  add delete insert edit list\r\nProgram being one of:\r\n  act speech rand fight hitprcnt greet allgreet\r\n  entry give bribe death time hour script",
+    "opedit_bare": "Build: Immtest: opedit\r\nSyntax: opedit <object> <command> [number] <program> <value>\r\n\r\nCommand being one of:\r\n  add delete insert edit list\r\nProgram being one of:\r\n  act speech rand wear remove sac zap get\r\n  drop damage repair greet exa use\r\n  pull push (for levers,pullchains,buttons)\r\n\r\nObject should be in your inventory to edit.",
+    "rpedit_bare": "Build: Immtest: rpedit\r\nSyntax: rpedit <command> [number] <program> <value>\r\n\r\nCommand being one of:\r\n  add delete insert edit list\r\nProgram being one of:\r\n  act speech rand sleep rest rfight entry\r\n  leave death\r\n\r\nYou should be standing in room you wish to edit.",
+    "rreset_bare": "Build: Immtest: rreset\r\nSyntax: rreset <list|edit|delete|add|insert|place>\r\nSyntax: rreset remove <#>\r\nSyntax: rreset mobile <mob#> [limit]\r\nSyntax: rreset object <obj#> [limit [room]]\r\nSyntax: rreset object <obj#> give <mob name> [limit]\r\nSyntax: rreset object <obj#> equip <mob name> <location> [limit]\r\nSyntax: rreset object <obj#> put <to_obj name> [limit]\r\nSyntax: rreset hide <obj name>\r\nSyntax: rreset trap <obj name> <type> <charges> <flags>\r\nSyntax: rreset trap room <type> <charges> <flags>\r\nSyntax: rreset bit <set|toggle|remove> door <dir> <exit flags>\r\nSyntax: rreset bit <set|toggle|remove> object <obj name> <extra flag>\r\nSyntax: rreset bit <set|toggle|remove> mobile <mob name> <affect flag>\r\nSyntax: rreset bit <set|toggle|remove> room <room flag>\r\nSyntax: rreset random <last dir>",
+    "reset_bare": "Build: Immtest: reset\r\nSyntax: reset <list|edit|delete|add|insert|place|area>\r\nSyntax: reset remove <#>\r\nSyntax: reset mobile <mob#> [limit] [room#]\r\nSyntax: reset object <obj#> [limit [room [room#]]]\r\nSyntax: reset object <obj#> give <mob name> [limit]\r\nSyntax: reset object <obj#> equip <mob name> <location> [limit]\r\nSyntax: reset object <obj#> put <to_obj name> [limit]\r\nSyntax: reset hide <obj name>\r\nSyntax: reset trap <obj name> <type> <charges> <flags>\r\nSyntax: reset trap room <type> <charges> <flags>\r\nSyntax: reset bit <set|toggle|remove> door [room#] <dir> <exit flags>\r\nSyntax: reset bit <set|toggle|remove> object <obj name> <extra flag>\r\nSyntax: reset bit <set|toggle|remove> mobile <mob name> <affect flag>\r\nSyntax: reset bit <set|toggle|remove> room [room#] <room flag>\r\nSyntax: reset random <last dir> [room#]\r\n\r\n[room#] will default to the room you are in, if unspecified.",
+    "olc2_domains": {
+      "olc room 100": "Syntax: redit2 [start|stop save|stop abort]",
+      "olc obj 10311": "[Object 10311] a glowrod  Serial: 1521\r\nKeywords    : light glowrod glowstick\r\nShort       : a glowrod\r\nType        : light         Proto: light                                                                    \r\nFlags       : Glow Magic Inventory  Proto: Glow Magic Inventory                                                     \r\nTrigflags   : none          Proto: none                                                                     \r\nWear Flags  : take          Proto: take                                                                     \r\nWeight      : 1             Proto: 1                                                                        \r\nCost        : 5             Proto: 5                                                                        \r\nLevel       : 0             Proto: 0                                                                        \r\nCount       : 1             Proto: 8                                                                        \r\nLayers      : 0             Proto: 0                                                                        \r\nTimer       : 0\r\nWear Loc    : -1\r\nValues      : [0] [0] [50] [0] [0] [0]\r\nPrototype   : [0] [0] [50] [0] [0] [0]\r\nValue Meanings : timer=50\r\nDescription : A glowrod would make a good light source.\r\nAffects     : none\r\nPrototype   : #1:  save_spell        Modifier: -1  Duration: -1  Type: -1  Bitvector: none\r\n\r\n(Type 'olcshow help' to see field help and valid values)\r\nObject inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.",
+      "olc mob 10345": "Mobile inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\nMobile [10345] chadoyn cage\r\nDescription: He looks back at you with his beady little eyes and a snarl on his face.\r\nYou are pretty sure you can best him in regards to combat.\r\n\r\nShort Desc : the chadoyn\r\nLong       : The chadoyn is straining its leash, attempting to attack you.\r\n\r\n     Stats : Str: 13 Dex: 13 Con: 13 Int: 13 Wis: 13 Cha: 13 Frc: 0  Lck: 0 \r\n           : HP :     3/3       FO :  1000/0       MV :  1000/1000    \r\n       Sex : 0   Level : 2   Race : none   \r\n     Align : 0   Armor : 25   Gold  : 0\r\n   Hitroll : 0   Damroll : 0   Attacks : 0\r\nSav Throws : Poi: 0  Wan: 0  Par: 0  Bre: 0  Spe:44\r\n       Pos : 8   DefPos : 8   Speak : common\r\nLanguages  : common jawaese clan divine \r\n      Size : Ht 0  Wt 0  Carry Limit 0\r\n   HitDice : 2 d 4   HitPlus : 1\r\n   DamDice : 0 d 0   DamPlus : 0\r\nflags      : npc sentinel\r\naffected   : none\r\nvip        : none\r\nparts      : head arms\r\nresistant  : none\r\nimmune     : charm\r\nsuscept    : none\r\nattacks    : none\r\ndefenses   : none\r\nAffects    : none\r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "olc shop 10370": "Shop inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\n[Shop 10370] STypes: buy \r\nITypes: container\r\n[Buy: 120 Sell:  90 Fix: 100 Open:   0 Close:  23]\r\n[SplitRepair: false RepairOpen:   0 RepairClose:  23]\r\nRepairTypes: \r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "olc craft spice": "Craft inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\n[Craft spice]  Display: Spice  Disabled: false\r\nTimer: 25  RoomReq: factory  GSN: spice refining\r\nOutput: transform_base  ResultVnum: 0  ResultType: spice\r\nCustomName: false  ExtraArgReq: false  ExtraArg: (none)\r\nwearflags      : none\r\nobjflags       : none\r\nblockedwear    : none\r\nnametemplate   : {base_name} drug spice\r\nshorttemplate  : a drug made from {base_short}\r\ndesctemplate   : a drug made from {base_short} was foolishly left lying around here.\r\nslots          : #1 rawspice (rawspice, 1..1, required, transform_base, base_ok)\r\nderivedvar     : none\r\nassignments    : #1 value1=max(const(10),min(var(base_value1),add(skill,const(10)))) ; #2 cost=mul(add(max(var(base_cost\r\n                 ),const(500)),mul(max(const(10),min(var(base_value1),add(skill,const(10)))),const(10))),const(2))\r\naffects        : none\r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "olc area newacad.are": "Area inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\n[Area newacad.are] Name: Coruscant Academy\r\nAuthor: Scarab/Durga  Planet: Coruscant  ResetFreq: 3  Flags: nopkill noquest\r\nRooms: 10300..10430  Objs: 10300..10499  Mobs: 10340..10499\r\nSoft: 1..2  Hard: 0..2  Economy: 0 high / 496063790 low\r\nResetmsg: You hear the hum of repulsorlifts powering up in the distance\r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "olc reset 100": "Area not found.",
+      "olc mudprog 10345": "Usage: progedit <mob|obj|room> <target> [prog#]\r\n   or: progedit <mob|obj|room> <target> add <type> <arglist>",
+      "olc clan The Empire": "Clan inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\n[Clan The Empire] File: empire.clan  Type: plain\r\nLeader:   Number1:   Number2: \r\nMembers: 1  Funds: 245  Board: 0  Storeroom: 0  Jail: 0\r\nEnlist1: 32096  Enlist2: 0  Guards: 0/0  Patrols: 0/0  Troopers: 0/0\r\nPKills/Deaths: 0/0  MKills/Deaths: 0/0\r\nDescription:\r\nThe Galactic Empire, based on Coruscant.\r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "olc planet Coruscant": "Planet inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\n[Planet] Name: Coruscant  Filename: coruscant.planet\r\nBaseValue: 100000  Population: 660  PopSupport: 75.00  Flags: nocapture\r\nGovernedBy: The Empire  Spaceobject: Coruscant\r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "olc ship": "Usage: olc ship <ship name>",
+      "olc skill blaster": "Skill inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\n[Skill 'blasters'] Type: Weapon  Code: spell_null\r\nTarget: ignore  MinPos: fighting  Slot: 0  Mana: 0  Beats: 0\r\nGuild: 0  MinLevel: 2  Value: 0  Align: 0  Diff: 0  Part: 0\r\nSaves: none  Dam: none  Act: none  Class: none  Power: none\r\nFlags: none\r\nDammsg: (none)  Wearoff: !Blasters!  Dice: (none)\r\nAffects: none\r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "olc command look": "Command inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\n[Command 'look'] Code: do_look\r\nLevel: 0  Position: resting  Log: normal\r\nCommandGroups: \r\n\r\n(Type 'olcshow help' to see field help and valid values)",
+      "olc help look": "Help inline editing mode enabled.\r\nTo exit, type stop save/abort, or just save/abort.\r\n[Help 'EXAMINE LOOK'] Level: 0\r\nText:\r\nSyntax: look\r\nSyntax: look    <object>\r\nSyntax: look    <character>\r\nSyntax: look    <direction>\r\nSyntax: look    <keyword>\r\nSyntax: look in <container>\r\nSyntax: look in <corpse>\r\nSyntax: examine <container>\r\nSyntax: examine <corpse>\r\n \r\nLOOK looks at something and sees what you can see. \r\n\r\nEXAMINE is short for LOOK container \r\n    followed by LOOK IN container. \r\n\r\n\r\n(Type 'olcshow help' to see field help and valid values)"
+    }
+  },
+  "subsystems": {
+    "craft": {
+      "enter": "You enter crafting mode. Type 'help' for commands.\r\nCraftable Recipes",
+      "list": "Craftable Recipes",
+      "help": "Crafting Help\r\n  list                   - show available recipes\r\n  select                 - show available recipes\r\n  select <recipe>        - choose a recipe\r\n  select auto            - auto-fill required slots from inventory\r\n  show                   - show current crafting session\r\n  use <slot> <item>      - assign an item to a slot\r\n  unuse <slot> <item>    - remove an assigned item\r\n  base <item>            - choose base material\r\n  name <text>            - set crafted item name\r\n  set <field> <value>    - set recipe-specific field\r\n  build                  - begin crafting\r\n  pause                  - leave the crafting menu and keep your session\r\n  help [topic]           - show help\r\n  cancel                 - leave crafting mode",
+      "recipes_info_sample": {
+        "armor": "I see no armor here.",
+        "bowcaster": "I see no bowcaster here.",
+        "vibroblade": "I see no vibroblade here.",
+        "forcepike": "I see no forcepike here.",
+        "blaster": "I see no blaster here.",
+        "lightsaber": "I see no lightsaber here.",
+        "spice": "I see no spice here.",
+        "grenade": "I see no grenade here.",
+        "landmine": "I see no landmine here.",
+        "light": "I see no light here.",
+        "jewelry": "I see no jewelry here.",
+        "comlink": "I see no comlink here.",
+        "shield": "I see no shield here.",
+        "container": "I see no container here.",
+        "medpac": "I see no medpac here.",
+        "chair": "I see no chair here.",
+        "couch": "I see no couch here.",
+        "disguise": "I see no disguise here."
+      },
+      "cancel": "You leave the crafting interface."
+    },
+    "shops_repairs": {
+      "shop_10321_list": "[Price] {ref} Item\r\n[   16] {  1} A glowrod.\r\n[   16] {  2} A backpack.",
+      "repair_7312_appraise": "Repairman tells you, 'an academy vest looks fine to me!'",
+      "repair_7312_repair": "Repairman tells you, 'an academy vest looks fine to me!'"
+    },
+    "boards_mail": {
+      "boards": "mail.brd         Vnum:    38 Read:  0 Post:  0 Rmv: 103 Max: 100 Posts: 0 Type: 1\r\nsuggestions.brd  Vnum:    90 Read:  0 Post:  0 Rmv: 103 Max: 50 Posts: 0 Type: 0\r\nmultiplay.brd    Vnum:   106 Read: 103 Post: 103 Rmv: 104 Max: 50 Posts: 0 Type: 0\r\nxfs_msg.brd      Vnum:  1804 Read:  0 Post:  0 Rmv: 103 Max: 50 Posts: 0 Type: 0\r\nhunters.brd      Vnum:  6615 Read:  0 Post:  0 Rmv: 103 Max: 50 Posts: 0 Type: 0\r\nmall_ideas.brd   Vnum:  7312 Read:  0 Post:  0 Rmv: 103 Max: 50 Posts: 0 Type: 0\r\nacademy.brd      Vnum: 10414 Read:  0 Post:  0 Rmv: 103 Max: 50 Posts: 0 Type: 0\r\ndetention.brd    Vnum: 11601 Read: 102 Post: 102 Rmv: 104 Max: 50 Posts: 0 Type: 0\r\ngalactic_net.brd Vnum: 32201 Read:  0 Post:  0 Rmv: 103 Max: 50 Posts: 0 Type: 0",
+      "board": "Board what?",
+      "note_list": "There is no bulletin board here to look at.",
+      "mail_list": "There is no mail facility here."
+    },
+    "clans_planets": {
+      "clans": "------------------------------------------------------------------------------------------------------------------------\r\nOrganization: The Empire              Planets: 1    Avg Pop Support: 75.0\r\nRevenue: 179950                       Leader : NONE.             \r\n------------------------------------------------------------------------------------------------------------------------\r\nOrganization: The Rebel Alliance      Planets: 0    Avg Pop Support: 0.0\r\nRevenue: 0                            Leader : NONE.             \r\n------------------------------------------------------------------------------------------------------------------------\r\nAutonomous Groups        Leader\r\nThe Bounty Hunter's Guild",
+      "planets": "Planet: Coruscant         Governed By: The Empire (permanent)\r\nValue: 179950    /100000       Population: 660      Pop Support: 75.0\r\nAreas: coruscant_streets,  corus.pt2,  newacad.are,  corus.jail,  monument.plaza,  grand_towers,  grand_towers_suites,  \r\nPlanet: Corellia          Governed By:  \r\nValue: 50000     /50000        Population: 10       Pop Support: 0.0\r\nAreas: corellia.are,  \r\nPlanet: Corulag           Governed By:  \r\nValue: 35000     /35000        Population: 32       Pop Support: 0.0\r\nAreas: corulag.are,  \r\nPlanet: Kuat              Governed By:  \r\nValue: 45000     /45000        Population: 115      Pop Support: 0.0\r\nAreas: kuatcity.are,  \r\nPlanet: Kashyyyk          Governed By:  \r\nValue: 30000     /30000        Population: 37       Pop Support: 0.0\r\nAreas: kashyyyk,  \r\nPlanet: Ryloth            Governed By:  \r\nValue: 25000     /25000        Population: 50       Pop Support: 0.0\r\nAreas: Ryloth.are,  \r\nPlanet: Tatooine          Governed By:  \r\nValue: 20000     /20000        Population: 0        Pop Support: 0.0\r\nAreas: mosespa.are,  \r\nPlanet: Honoghr           Governed By:  \r\nValue: 15000     /15000        Population: 76       Pop Support: 0.0\r\nAreas: honoghr,",
+      "showclan_empire": "Organization       : The Empire\r\nFilename: empire.clan\r\nDescription: The Galactic Empire, based on Coruscant.\r\nLeader: \r\nNumber1: \r\nNumber2: \r\nPKills:      0    PDeaths:      0\r\nMKills:      0    MDeaths:      0\r\nType: 0\r\nMembers:   1\r\nBoard:     0   Jail:     0\r\nGuard1:     0  Guard2:     0\r\nPatrol1:     0  Patrol2:     0\r\nTrooper1:     0  Trooper2:     0\r\nFunds: 245\r\nEnlist Room 1: 32096  Enlist Room 2:     0",
+      "roster_empire": "Huh?",
+      "showplanet_coruscant": "Coruscant\r\nFilename: coruscant.planet\r\nStarsystem: Coruscant\r\nGoverned By: The Empire\r\nBase Value: 100000  (Current Revenue: 179950)\r\nPopulation: 660  Pop Support: 75.0\r\nFlags: nocapture\r\nAreas: coruscant_streets, corus.pt2, newacad.are, corus.jail, monument.plaza, grand_towers, grand_towers_suites",
+      "clanbuyship": "You aren't a member of any organizations!",
+      "clansellship": "You aren't a member of any organizations!"
+    },
+    "aquest": {
+      "aquest_bare": "QUEST commands: POINTS INFO TIME REQUEST COMPLETE LIST BUY.\r\nFor more information, type 'HELP QUEST'.",
+      "aquest_list": "You ask black cat for a list of quest items.\r\nCurrent Quest Items available for Purchase:\r\n\r\n          [1] 5000qp.......a double-bladed lightsaber\r\n          [2] 2000qp.......a Mandalorian Battle Helmet\r\n          [3] 2000qp........Mystery Box 1\r\n          [4] 7000qp........a personal shield generator\r\n          [5] 10000qp......Dinner with Mandalor\r\n          [6] 500qp........100,000 credits\r\n          [7] 500qp........10 health points",
+      "aquest_request": "You ask black cat for a quest.\r\nBlack cat says in Shyriiwook, 'Thank you, brave Immtest!'\r\nBlack cat says in Shyriiwook, 'Smugglers have stolen a glittering diamond from our vault!'\r\nBlack cat says in Shyriiwook, 'Our intelligence sensors have pinpointed its location.'\r\nBlack cat says in Shyriiwook, 'Look in the general area of Honoghr for The Grand Dukha!'",
+      "aquest_info": "You are on a quest to recover the fabled quest token diamond!",
+      "aquest_complete": "You inform black cat you have completed his quest.\r\nBlack cat says in Shyriiwook, 'You haven't completed the quest yet, but there is still time!'",
+      "aquest_points": "You have 0 quest points."
+    },
+    "arena_bounty_trivia": {
+      "arena": "The killing fields are closed right now.",
+      "awho": "There is noone in the arena right now.",
+      "ahall": "No-one is in the Hall of Fame.",
+      "bet": "Betting is closed until the next arena opens.",
+      "bounties": "Bounty                      Amount          Poster\r\nRalik                      15000          Malachukie          \r\nKusten                     200000         Norum               \r\nMyzati                     300000         Aloch",
+      "addbounty_bare": "Bounty                      Amount          Poster\r\nRalik                      15000          Malachukie          \r\nKusten                     200000         Norum               \r\nMyzati                     300000         Aloch",
+      "trivia_bare": "Usage: trivia <start | end> [reward]",
+      "tscore": "No trivia game in progress.",
+      "tquestion": "There isn't currently a trivia game running."
+    },
+    "space_transit": {
+      "starsystems": "Coruscant Prime\r\n\r\nCoruscant\r\nCorellia\r\nCorulag\r\nKuat\r\nKashyyyk\r\nRyloth\r\nTatooine\r\nHonoghr",
+      "ships": "The following ships you have pilot access to:\r\n\r\nShip                                                   Owner\r\nThere are no ships owned by you.\r\n\r\nThe following ships are docked here:\r\n\r\nShip                               Owner          Cost/Rent\r\nThere are no ships docked here.",
+      "allships": "The following ships are currently formed:\r\n\r\nShip                               Owner\r\nKuat Shipyard Ferry (Shipyard Ferry) public         \r\n1950 to rent.\r\nSerin Pluogus (Pluogus)             public         \r\n4650 to rent.\r\nSerin Tocca (Tocca)                 public         \r\n31515 to rent.\r\nCorporate Sector Space Mall (Space Mall) public         \r\n29942 to rent.\r\nThe Shipyard Ferry (Shipyard Ferr",
+      "allspeeders": "The following sea/land/air vehicles are currently formed:\r\n\r\nVehicle                            Owner\r\nThere are none currently formed.",
+      "rebel_yard_1900_look": "Rebel Alliance Shipyard \r\nA launch pad serves Rebel Alliance vessels at the XFS Space Colony.\r\nThe colony's main hangar is directly south.\r\nYou can rent ships here. ( Type rent )\r\nObvious exits:\r\nSouth - The hanger level",
+      "rebel_yard_1900_ordership": "This ship can only be built at the Imperial shipyard.",
+      "fly": "Huh?",
+      "bomb": "Huh?",
+      "upgradeship": "Huh?",
+      "degradeship": "Huh?",
+      "cargo_bare": "Syntax: cargo <argument> <argument>...\r\nArguments: planet <spaceobjectname> <argument>..., search\r\nPlanet arguments: randomize, set <#list> <argument> <number>, stats\r\nPlanet set arguments: type <type#>, price <amount>\r\nsearch arguments: cargotype <type#>",
+      "cargo_search": "Search syntax: cargo search cargotype <type#>",
+      "buyship": "Which ship do you want?",
+      "sellship": "Which ship do you want?",
+      "findserin": "List of Serins:\r\nPluogus\r\nTocca\r\nCassia\r\nSiego\r\nAmose\r\nEdena\r\nOdani",
+      "pluogus": "The Pluogus is currently docked at Coruscant.\r\nNext stops: Corulag  Kashyyyk  Corellia  Coruscant",
+      "transit_room_226": "Log: Immtest: goto 226\r\nNo such location."
+    },
+    "magic_and_retired": {
+      "feel_bare": "Cast which what where?",
+      "feel_unknown": "We didn't create that yet...",
+      "mortal_aquest": "You hear the hum of repulsorlifts powering up in the distance",
+      "mortal_board": "You can't do that here.\r\nBoard what?"
+    }
+  },
+  "shutdown_and_sanitizers": {
+    "clean_exit": true,
+    "exit_code": 0,
+    "normal_termination": true,
+    "used_fallback_kill": false,
+    "duration_s": 1.448,
+    "sanitizer_clean": true,
+    "asan_errors": [],
+    "ubsan_errors": [],
+    "lsan_leaks": [],
+    "leaked_bytes": 0,
+    "leaked_allocations": 0,
+    "runtime_bug_lines": []
+  }
+}

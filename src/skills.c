@@ -72,6 +72,7 @@ ROOM_INDEX_DATA *generate_exit( ROOM_INDEX_DATA *in_room, EXIT_DATA **pexit );
  */
 void skill_notfound( CHAR_DATA *ch, char* argument )
 {
+    (void)argument;
     send_to_char( "Huh?\n", ch );
     return;
 }
@@ -1241,6 +1242,7 @@ void learn_from_success( CHAR_DATA *ch, int sn )
 
 void do_gouge( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *victim;
     AFFECT_DATA af;
     sh_int dam;
@@ -2119,6 +2121,7 @@ void do_rescue( CHAR_DATA *ch, char *argument )
 
 void do_kick( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *victim;
     std::string arg;
     if ( IS_NPC(ch) && IS_AFFECTED( ch, AFF_CHARM ) )
@@ -2231,6 +2234,7 @@ void do_punch( CHAR_DATA *ch, char *argument )
 
 void do_bash( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *victim;
     int chance;
 
@@ -2282,6 +2286,7 @@ void do_bash( CHAR_DATA *ch, char *argument )
 
 void do_stun( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *victim;
     AFFECT_DATA af;
     int chance;
@@ -2423,6 +2428,7 @@ void disarm( CHAR_DATA *ch, CHAR_DATA *victim )
 
 void do_disarm( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *victim;
     OBJ_DATA *obj;
     int percent;
@@ -2777,6 +2783,7 @@ void do_pick( CHAR_DATA *ch, char *argument )
 
 void do_sneak( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     AFFECT_DATA af;
 
     if ( IS_NPC(ch) && IS_AFFECTED( ch, AFF_CHARM ) )
@@ -2812,6 +2819,7 @@ void do_sneak( CHAR_DATA *ch, char *argument )
 
 void do_hide( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( IS_NPC(ch) && IS_AFFECTED( ch, AFF_CHARM ) )
     {
 	send_to_char( "You can't concentrate enough for that.\n", ch );
@@ -2874,6 +2882,7 @@ bool permsneak( CHAR_DATA *ch )
  */
 void do_visible( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     affect_strip ( ch, gsn_invis			);
     affect_strip ( ch, gsn_mass_invis			);
     affect_strip ( ch, gsn_sneak			);
@@ -2889,6 +2898,7 @@ void do_visible( CHAR_DATA *ch, char *argument )
 
 void do_recall( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     ROOM_INDEX_DATA *location;
     CHAR_DATA *opponent;
 
@@ -3118,6 +3128,7 @@ void do_mount( CHAR_DATA *ch, char *argument )
 
 void do_dismount( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CHAR_DATA *victim;
 
     if ( (victim = ch->mount) == NULL )
@@ -3790,6 +3801,7 @@ void do_circle( CHAR_DATA *ch, char *argument )
 /* Berserk and HitAll. -- Altrag */
 void do_berserk( CHAR_DATA *ch, char *argument )
 {
+  (void)argument;
   sh_int percent;
   AFFECT_DATA af;
   
@@ -3832,6 +3844,7 @@ void do_berserk( CHAR_DATA *ch, char *argument )
 ch_ret one_hit	args( ( CHAR_DATA *ch, CHAR_DATA *victim, int dt ) );
 void do_hitall( CHAR_DATA *ch, char *argument )
 {
+  (void)argument;
   CHAR_DATA *vch;
   CHAR_DATA *vch_next;
   sh_int nvict = 0;

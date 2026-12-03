@@ -3,12 +3,19 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
+static const char *env_or_default(const char *key, const char *fallback)
+{
+    const char *val = getenv(key);
+    return (val && *val) ? val : fallback;
+}
+
 static void read_control(char *control, size_t capacity)
 {
-    int fd = open("../system/bounty-test-stop", O_RDONLY);
+    int fd = open(env_or_default("SWRIP_BOUNTY_STOP_FILE", "../system/bounty-test-stop"), O_RDONLY);
     if (fd < 0)
         return;
     ssize_t count = read(fd, control, capacity - 1);
@@ -25,7 +32,11 @@ static const char *basename_of(const char *path)
 
 static void record_trigger(const char *control)
 {
-    int fd = open("../system/bounty-test-triggered", O_CREAT | O_EXCL | O_WRONLY, 0600);
+    int fd = open(
+        env_or_default("SWRIP_BOUNTY_TRIGGER_FILE", "../system/bounty-test-triggered"),
+        O_CREAT | O_EXCL | O_WRONLY,
+        0600
+    );
     if (fd < 0)
         _exit(89);
     size_t length = strlen(control);
@@ -41,7 +52,8 @@ int rename(const char *from, const char *to)
     char control[64] = {0};
     read_control(control, sizeof(control));
     const char *name = basename_of(to);
-    int player_save = strncmp(to, "../player/", 10) == 0;
+    const char *player_prefix = env_or_default("SWRIP_BOUNTY_PLAYER_PREFIX", "../player/");
+    int player_save = strncmp(to, player_prefix, strlen(player_prefix)) == 0;
     if (player_save && strncmp(control, "failplayer:", 11) == 0 &&
         strcmp(name, control + 11) == 0)
     {

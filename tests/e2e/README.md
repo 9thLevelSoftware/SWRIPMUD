@@ -1,6 +1,6 @@
 # SWRIPMUD end-to-end verification
 
-The manifest adopts 200 cases across four tiers. `manifest.py` lists the expected cases and the 30 exclusions, including fixtures that need deterministic setup. Gate mode requires every selected case to pass and each ordinary server process to shut down cleanly with no sanitizer errors or leaks. Build and game writes occur in disposable `/var/tmp` workspaces.
+The manifest adopts all 229 cases across four tiers (`0` excluded, `0` skipped), plus the 4 recovery scripts in `tests/persistence/`. Gate mode requires every selected case (and all 4 persistence scripts on `--tier all --mode gate`) to pass and each ordinary server process to shut down cleanly with no sanitizer errors or leaks. Build and game writes occur in disposable `/var/tmp` workspaces.
 
 ## Linux or WSL
 
@@ -12,17 +12,17 @@ python3 -B tests/e2e/run_e2e.py --list
 python3 -B tests/e2e/static_scanners.py --repo "$PWD" --mode post-remediation --check all
 ```
 
-The runtime runner requires a non-root user and a network namespace with loopback as its only interface. With unprivileged user namespaces enabled, run the full gate as follows.
+The runtime runner requires a non-root user and a network namespace with loopback as its only interface. With unprivileged user namespaces enabled, run the full 229-case gate + 4 persistence scripts as follows (use `--include-persistence` to attach persistence to scoped runs, `--persistence-only` to run only persistence, or `--skip-persistence` to omit them).
 
 ```sh
 unshare --user --map-root-user --net sh -c '
   ip link set lo up &&
   unshare --user --map-user=1000 --map-group=1000 "$@"
-' sh python3 -B tests/e2e/run_e2e.py --tier all --mode gate --keep-workspaces \
+' sh python3 -B tests/e2e/run_e2e.py --tier all --mode gate \
   --json-out /var/tmp/swrip-e2e-report.json
 ```
 
-Use `--test <ID>` for a scoped check. Gate reports include the selected case IDs, process exit status, boot log paths and sanitizer totals. Run the harness unit tests with `python3 -B -m unittest tests.e2e.test_gate`.
+Use `--test <ID>` for a scoped check, and `--keep-workspaces` to retain `/var/tmp` workspaces for inspection. Gate reports include the selected case IDs, persistence results, process exit status, boot log paths and sanitizer totals. Run the harness unit tests with `python3 -B -m unittest tests.e2e.test_gate`.
 
 ## Focused checks on a built candidate
 

@@ -1527,6 +1527,7 @@ bool is_known_telopt(unsigned char opt)
 
 telnet_policy_t telnet_policy(DESCRIPTOR_DATA *d, int cmd, int opt)
 {
+    (void)d;
     switch (opt)
     {
 #ifdef MCCP
@@ -5493,6 +5494,7 @@ static std::string get_prompt_status_flags( CHAR_DATA *ch, CHAR_DATA *och )
 
 static std::string get_prompt_ship_name( CHAR_DATA *ch, SHIP_DATA *ship )
 {
+    (void)ch;
     if ( ship && ship->name && ship->name[0] != '\0' )
         return ship->name;
 
@@ -5501,6 +5503,7 @@ static std::string get_prompt_ship_name( CHAR_DATA *ch, SHIP_DATA *ship )
 
 static std::string get_prompt_ship_status( CHAR_DATA *ch, SHIP_DATA *ship )
 {
+    (void)ch;
     std::string flags;
 
     if ( !ship )
@@ -6134,6 +6137,7 @@ void cron()
 
 void do_mccpstat(CHAR_DATA *ch, char *argument)
 {
+    (void)argument;
     if (!ch->desc || !ch->desc->out_compress)
     {
         send_to_char("MCCP is not active.\n\r", ch);
@@ -6163,11 +6167,13 @@ void do_mccpstat(CHAR_DATA *ch, char *argument)
 
 void *zlib_alloc(void *opaque, unsigned int items, unsigned int size)
 {
+    (void)opaque;
     return calloc(items, size);
 }
 
 void zlib_free(void *opaque, void *address)
 {
+    (void)opaque;
     STR_DISPOSE(address);
 }
 
@@ -6229,6 +6235,7 @@ bool compressEnd(DESCRIPTOR_DATA *d)
 
 void do_compress( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if (!ch->desc) {
         send_to_char("What descriptor?!\n", ch);
         return;

@@ -32,6 +32,7 @@ char *tiny_affect_loc_name(int location);
 
 void do_gold(CHAR_DATA * ch, char *argument)
 {
+   (void)argument;
    set_char_color( AT_GOLD, ch );
    ch_printf( ch,  "You have %d credits", ch->gold );
    if( ch->pcdata )
@@ -451,6 +452,7 @@ get_race( CHAR_DATA *ch)
 
 void do_oldscore( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     AFFECT_DATA *paf;
     SKILLTYPE   *skill;
 
@@ -658,6 +660,7 @@ void do_oldscore( CHAR_DATA *ch, char *argument )
  */
 void do_level( CHAR_DATA *ch, char *argument )
 { 
+       (void)argument;
        int ability;
     
        for ( ability = 0 ; ability < MAX_RL_ABILITY ; ability++ )
@@ -747,6 +750,7 @@ void do_affected ( CHAR_DATA *ch, char *argument )
 
 void do_inventory( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     set_char_color( AT_RED, ch );
     send_to_char( "You are carrying:\n", ch );
     show_list_to_char( ch->first_carrying, ch, TRUE, TRUE );
@@ -756,6 +760,7 @@ void do_inventory( CHAR_DATA *ch, char *argument )
 
 void do_equipment( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     OBJ_DATA *obj;
     int iWear;
     long long dam;
@@ -959,6 +964,7 @@ void do_homepage( CHAR_DATA *ch, char *argument )
  */
 void do_description( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( IS_NPC( ch ) )
     {
 	send_to_char( "Monsters are too dumb to do that!\n", ch );
@@ -998,6 +1004,7 @@ void do_description( CHAR_DATA *ch, char *argument )
 /* Ripped off do_description for whois bio's -- Scryn*/
 void do_bio( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( IS_NPC( ch ) )
     {
 	send_to_char( "Mobs can't set bio's!\n", ch );
@@ -1038,6 +1045,7 @@ void do_bio( CHAR_DATA *ch, char *argument )
 
 void do_report( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     std::string buf;
 
     if ( IS_AFFECTED(ch, AFF_POSSESS) )
@@ -1138,6 +1146,7 @@ void do_focusalias( CHAR_DATA *ch, char *argument)
 
 void do_unfocusalias(CHAR_DATA *ch, char *argument)
 {
+   (void)argument;
    if ( IS_NPC(ch) )
    {
    	send_to_char("Only players can have alias focuses!\n", ch);

@@ -1804,6 +1804,7 @@ void do_makeplanet( CHAR_DATA *ch, char *argument )
 
 void do_clans( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CLAN_DATA *clan;
     PLANET_DATA *planet;
     int count = 0;
@@ -1891,6 +1892,7 @@ void do_clans( CHAR_DATA *ch, char *argument )
 
 void do_planets( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     PLANET_DATA *planet;
     int count = 0;
     AREA_DATA   *area;
@@ -2503,6 +2505,7 @@ if (chance < number_percent( ))
 
 void do_enlist( CHAR_DATA *ch, char *argument )
 {
+	(void)argument;
 
 	CLAN_DATA *clan;
         
@@ -2558,6 +2561,7 @@ void do_enlist( CHAR_DATA *ch, char *argument )
 
 void do_resign( CHAR_DATA *ch, char *argument )
 {
+       	(void)argument;
  
        	CLAN_DATA *clan;
         long lose_exp;    
@@ -2877,6 +2881,7 @@ void do_demote ( CHAR_DATA *ch , char *argument )
 
 void do_capture ( CHAR_DATA *ch , char *argument )
 {
+   (void)argument;
    CLAN_DATA *clan;
    PLANET_DATA *planet;
    PLANET_DATA *cPlanet;
@@ -3787,6 +3792,7 @@ void update_member( CHAR_DATA *ch )
     
 void do_clanfunds( CHAR_DATA *ch, char *argument )
 {
+  (void)argument;
   CLAN_DATA *clan;
   OBJ_DATA *obj;
   bool ch_comlink = FALSE;

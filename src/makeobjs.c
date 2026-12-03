@@ -222,6 +222,7 @@ void make_scraps( OBJ_DATA *obj )
  */
 void make_corpse( CHAR_DATA *ch, CHAR_DATA *killer )
 {
+    (void)killer;
     char buf[MAX_STRING_LENGTH];
     OBJ_INDEX_DATA *pObjIndex;
     OBJ_DATA *corpse;

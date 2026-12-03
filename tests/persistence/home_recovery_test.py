@@ -2,7 +2,17 @@
 
 import re
 
-from home_bounty_support import arguments, command, login, mortal, pfile, quit_player, server, stage
+from home_bounty_support import (
+    arguments,
+    cleanup_workspace,
+    command,
+    login,
+    mortal,
+    pfile,
+    quit_player,
+    server,
+    stage,
+)
 
 ROOM = 11650
 FIRST_TITLE = "First Ownership Test Apartment"
@@ -35,10 +45,10 @@ def check_revoked(path):
     assert record_generation(text, "Room") != ROOM, path
 
 
-def run(repo, binary):
-    world = stage(repo, "home-recovery")
+def run(repo, binary, keep_workspaces=False):
+    world = stage(repo, "home-recovery", keep_workspaces=keep_workspaces)
     area = world / "area" / "ImpYApart.are"
-    with server(repo, world, binary) as (ctx, process, admin):
+    with server(repo, world, binary, keep_workspaces=keep_workspaces) as (ctx, process, admin):
         former, former_name = mortal(ctx, process, admin, "Exhome")
         current, current_name = mortal(ctx, process, admin, "Nowhome")
         former_file = pfile(world, former_name)
@@ -75,7 +85,7 @@ def run(repo, binary):
         path.write_text(text)
     check_grant(former_file, 0)
 
-    with server(repo, world, binary) as (ctx, process, admin):
+    with server(repo, world, binary, keep_workspaces=keep_workspaces) as (ctx, process, admin):
         former = login(ctx, process, former_name)
         command(former, "look", FIRST_TITLE)
         command(former, "save", "Ok.")
@@ -97,7 +107,7 @@ def run(repo, binary):
         check_grant(current_file, 2)
         quit_player(current)
 
-    with server(repo, world, binary) as (ctx, process, admin):
+    with server(repo, world, binary, keep_workspaces=keep_workspaces) as (ctx, process, admin):
         current = login(ctx, process, current_name)
         command(current, "look", SECOND_TITLE)
         check_grant(current_file, 2)
@@ -130,15 +140,17 @@ def run(repo, binary):
         assert "hand-held comlink" not in command(admin, "look", "finely honed vibro-blade").lower()
         former.close()
 
-    with server(repo, world, binary) as (ctx, process, admin):
+    with server(repo, world, binary, keep_workspaces=keep_workspaces) as (ctx, process, admin):
         current = login(ctx, process, current_name)
         contents = command(current, "look", SECOND_TITLE)
         assert "finely honed vibro-blade" in contents.lower(), contents
         assert "hand-held comlink" not in contents.lower(), contents
         quit_player(current)
 
+    cleanup_workspace(world, keep_workspaces=keep_workspaces)
+
 
 if __name__ == "__main__":
     args = arguments(__doc__)
-    run(args.repo, args.binary)
+    run(args.repo, args.binary, keep_workspaces=args.keep_workspaces)
     print("PASS home acquisition, resident revocation, repurchase, and storage recovery")

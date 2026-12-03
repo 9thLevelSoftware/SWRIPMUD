@@ -1827,6 +1827,7 @@ void do_bug( CHAR_DATA *ch, char *argument )
 
 void do_ide( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch )
         return;
     send_to_char("If you want to send an idea, type 'idea <message>'.\n", ch);
@@ -1868,6 +1869,7 @@ void do_typo( CHAR_DATA *ch, char *argument )
 
 void do_qui( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     set_char_color( AT_RED, ch );
     send_to_char( "If you want to QUIT, you have to spell it out.\n", ch );
     return;
@@ -1875,6 +1877,7 @@ void do_qui( CHAR_DATA *ch, char *argument )
 
 void do_quit( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
 /*  OBJ_DATA *obj; */ /* Unused */
     int cost;
 //  int level;
@@ -2091,6 +2094,7 @@ void do_sound( CHAR_DATA *ch, char *argument )
 
 void do_save( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
 	return;
 
@@ -2772,6 +2776,7 @@ void talk_auction (const std::string& argument)
 
 void init_language_sn(GameContext *game)
 {
+    (void)game;
     for (int i = 0; i < LANG_MAX; ++i)
     {
         const char *name = get_flag_name(lang_names, i, LANG_MAX);

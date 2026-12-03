@@ -2402,6 +2402,7 @@ void set_supermob( GameContext *game, OBJ_DATA *obj)
 
 void release_supermob( GameContext *game )
 {
+   (void)game;
    ROOM_INDEX_DATA *poly;
 
    supermob_obj = NULL;
@@ -2562,6 +2563,7 @@ void oprog_wear_trigger( CHAR_DATA *ch, OBJ_DATA *obj )
 bool oprog_use_trigger( CHAR_DATA *ch, OBJ_DATA *obj, CHAR_DATA *vict,
                         OBJ_DATA *targ, void *vo )
 {
+   (void)vo;
    bool executed = FALSE;
   if (!ch || !obj || !obj->pIndexData)
       return false;
@@ -3023,6 +3025,7 @@ void rprog_rfight_trigger( CHAR_DATA *ch )
 
 void rprog_death_trigger( CHAR_DATA *killer, CHAR_DATA *ch )
 {
+  (void)killer;
   if( !ch || !ch->in_room )
     return;
   if( ch->in_room->progtypes & RDEATH_PROG ) 
@@ -3267,6 +3270,7 @@ void obj_act_add( OBJ_DATA *obj )
 }
 void obj_act_update( GameContext *game )
 {
+  (void)game;
   struct act_prog_data *runner;
   MPROG_ACT_LIST *mpact;
   int max_iters = 1024;

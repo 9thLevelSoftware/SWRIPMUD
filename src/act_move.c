@@ -456,6 +456,7 @@ void decorate_room( ROOM_INDEX_DATA *room )
  */
 void clear_vrooms( GameContext *game )
 {
+    (void)game;
     int hash;
     ROOM_INDEX_DATA *room, *room_next, *prev;
 
@@ -1394,6 +1395,7 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 
 void do_north( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_NORTH), 0, true );
@@ -1403,6 +1405,7 @@ void do_north( CHAR_DATA *ch, char *argument )
 
 void do_east( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_EAST), 0, true );
@@ -1412,6 +1415,7 @@ void do_east( CHAR_DATA *ch, char *argument )
 
 void do_south( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_SOUTH), 0, true );
@@ -1421,6 +1425,7 @@ void do_south( CHAR_DATA *ch, char *argument )
 
 void do_west( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_WEST), 0, true );
@@ -1430,6 +1435,7 @@ void do_west( CHAR_DATA *ch, char *argument )
 
 void do_up( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_UP), 0, true );
@@ -1439,6 +1445,7 @@ void do_up( CHAR_DATA *ch, char *argument )
 
 void do_down( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_DOWN), 0, true );
@@ -1447,6 +1454,7 @@ void do_down( CHAR_DATA *ch, char *argument )
 
 void do_northeast( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_NORTHEAST), 0, true );
@@ -1455,6 +1463,7 @@ void do_northeast( CHAR_DATA *ch, char *argument )
 
 void do_northwest( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_NORTHWEST), 0, true );
@@ -1463,6 +1472,7 @@ void do_northwest( CHAR_DATA *ch, char *argument )
 
 void do_southeast( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_SOUTHEAST), 0, true );
@@ -1471,6 +1481,7 @@ void do_southeast( CHAR_DATA *ch, char *argument )
 
 void do_southwest( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch || !ch->in_room )
         return;
     move_char( ch, get_exit(ch->in_room, DIR_SOUTHWEST), 0, true );
@@ -2022,6 +2033,7 @@ void do_bashdoor( CHAR_DATA *ch, char *argument )
 
 void do_stand( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     switch ( ch->position )
     {
     case POS_SLEEPING:

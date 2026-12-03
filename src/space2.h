@@ -733,6 +733,7 @@ inline int space_chance_by_shipclass( CHAR_DATA *ch, SHIP_DATA *ship )
 
 inline int space_chance_combat( CHAR_DATA *ch, SHIP_DATA *ship = nullptr)
 {
+    (void)ship;
     int chance;
     if ( !ch || ( !IS_NPC( ch ) && !ch->pcdata ) )
         return 0;
@@ -744,6 +745,7 @@ inline int space_chance_combat( CHAR_DATA *ch, SHIP_DATA *ship = nullptr)
 
 inline int space_chance_by_shipsystems( CHAR_DATA *ch, SHIP_DATA *ship )
 {
+    (void)ship;
     int chance;
     if ( !ch || ( !IS_NPC( ch ) && !ch->pcdata ) )
         return 0;

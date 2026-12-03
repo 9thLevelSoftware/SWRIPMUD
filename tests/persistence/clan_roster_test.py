@@ -2,6 +2,7 @@
 
 import argparse
 from pathlib import Path
+import shutil
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -20,10 +21,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument(
+        "--keep-workspaces",
+        action="store_true",
+        help="Retain staged /var/tmp workspace after passing",
+    )
     args = parser.parse_args()
     require_private_network()
     world = stage_workspace("clan-roster", args.repo)
-    print(f"Clan roster evidence: {world}", flush=True)
+    if args.keep_workspaces:
+        print(f"Clan roster evidence: {world}", flush=True)
 
     seed_immortal_fixture(world)
     name, password = "Rosterfixture", "RosterFixture1"
@@ -59,6 +66,9 @@ def main() -> None:
     finally:
         shutdown = process.shutdown_clean()
         assert shutdown.clean_exit and shutdown.sanitizer_report.clean, shutdown
+
+    if not args.keep_workspaces and world.exists():
+        shutil.rmtree(world, ignore_errors=True)
 
     print("PASS unreadable clan roster preservation and missing roster creation")
 

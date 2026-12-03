@@ -197,6 +197,7 @@ void do_opstat( CHAR_DATA *ch, char *argument )
 /* Rpstat - Scryn 8/12 */
 void do_rpstat( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     MPROG_DATA *mprg;
 
     if ( !ch || !ch->in_room )
@@ -1540,6 +1541,7 @@ void do_mp_close_passage( CHAR_DATA *ch, char *argument )
  */
 void do_mpnothing( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch )
         return;
 

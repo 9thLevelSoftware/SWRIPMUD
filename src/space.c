@@ -1064,39 +1064,6 @@ static void update_ships_hyperspace_and_sync(GameContext *game)
 
             ship->count++;
 
-            for( spaceobj = game->first_spaceobject; spaceobj; spaceobj = spaceobj->next )
-            {
-              if( space_in_range_h( ship, spaceobj ) )
-              {
-                  int damage;
-                  echo_to_room( AT_YELLOW, get_room_index(ship->pilotseat), "Hyperjump complete.");
-                  echo_to_ship( AT_YELLOW, ship, "The ship slams to a halt as it comes out of hyperspace.");
-                  // 2/18/04 - Johnson - Modified call to reflect origin of object entering the system
-                  //SPRINTF( buf ,"%s enters the starsystem at %.0f %.0f %.0f" , ship->name, ship->vx, ship->vy, ship->vz );
-                  buf = str_printf("%s enters the starsystem from hyperspace at %.0f %.0f %.0f" , ship->name ? ship->name : "", ship->cx, ship->cy, ship->cz );
-                  damage = 15* number_range( 1, 4 );
-                  ship->hull = (int)space_clamp_ll( (long long)INT_MIN, (long long)ship->hull - (long long)damage, (long long)INT_MAX );
-                  if ( damage > 0 )
-                      ship->dirty = true;
-                  echo_to_ship( AT_YELLOW, ship, "The hull cracks from the pressure.");
-                  ship->vx = ship->cx;
-                  ship->vy = ship->cy;
-                  ship->vz = ship->cz;
-                  ship_to_spaceobject( ship, spaceobj );
-                  ship->currjump = NULL;
-                  if ( ship->tracking )
-                  {
-                      ship->tracking = false;
-                      ship->ch = nullptr;
-                  }
-                  echo_to_system( AT_YELLOW, ship, buf , NULL );
-                  space_set_shipstate( ship, SHIP_READY );
-                  STRFREE( ship->home );
-                  ship->home = STRALLOC( ( ship->spaceobject && ship->spaceobject->name ) ? ship->spaceobject->name : "" );
-                  break;
-              }
-            }
-            if ( ship->shipstate == SHIP_HYPERSPACE )
             {
                 SHIP_DATA *interdictor = nullptr;
                 double first_entry = 1.0;
@@ -1140,6 +1107,41 @@ static void update_ships_hyperspace_and_sync(GameContext *game)
                                       ship->name ? ship->name : "", ship->vx, ship->vy, ship->vz );
                     echo_to_system( AT_YELLOW, ship, buf, nullptr );
                 }
+            }
+            if ( ship->shipstate == SHIP_HYPERSPACE )
+            {
+              for( spaceobj = game->first_spaceobject; spaceobj; spaceobj = spaceobj->next )
+              {
+                if( space_in_range_h( ship, spaceobj ) )
+                {
+                    int damage;
+                    echo_to_room( AT_YELLOW, get_room_index(ship->pilotseat), "Hyperjump complete.");
+                    echo_to_ship( AT_YELLOW, ship, "The ship slams to a halt as it comes out of hyperspace.");
+                    // 2/18/04 - Johnson - Modified call to reflect origin of object entering the system
+                    //SPRINTF( buf ,"%s enters the starsystem at %.0f %.0f %.0f" , ship->name, ship->vx, ship->vy, ship->vz );
+                    buf = str_printf("%s enters the starsystem from hyperspace at %.0f %.0f %.0f" , ship->name ? ship->name : "", ship->cx, ship->cy, ship->cz );
+                    damage = 15* number_range( 1, 4 );
+                    ship->hull = (int)space_clamp_ll( (long long)INT_MIN, (long long)ship->hull - (long long)damage, (long long)INT_MAX );
+                    if ( damage > 0 )
+                        ship->dirty = true;
+                    echo_to_ship( AT_YELLOW, ship, "The hull cracks from the pressure.");
+                    ship->vx = ship->cx;
+                    ship->vy = ship->cy;
+                    ship->vz = ship->cz;
+                    ship_to_spaceobject( ship, spaceobj );
+                    ship->currjump = NULL;
+                    if ( ship->tracking )
+                    {
+                        ship->tracking = false;
+                        ship->ch = nullptr;
+                    }
+                    echo_to_system( AT_YELLOW, ship, buf , NULL );
+                    space_set_shipstate( ship, SHIP_READY );
+                    STRFREE( ship->home );
+                    ship->home = STRALLOC( ( ship->spaceobject && ship->spaceobject->name ) ? ship->spaceobject->name : "" );
+                    break;
+                }
+              }
             }
 
             if (ship->shipstate == SHIP_HYPERSPACE && ship->hyperdistance <= 0 && !ship->tracking)
@@ -2764,6 +2766,8 @@ void do_setspaceobject( CHAR_DATA *ch, char *argument )
 
     if ( !str_cmp( arg2, "filename" ) )
     {
+        if ( !is_valid_filename( ch, SPACE_DIR, argstr ) )
+            return;
         STR_DISPOSE( spaceobject->filename );
         spaceobject->filename = str_dup( argstr );
         send_to_char( "Done.\n", ch );
@@ -2848,6 +2852,10 @@ void do_makespaceobject( CHAR_DATA *ch, char *argument )
       return;
     }
 
+    one_argument( argument, arg );
+    filename = str_printf("%s.system" , strlower(arg).c_str() );
+    if ( !is_valid_filename( ch, SPACE_DIR, filename ) )
+      return;
 
     CREATE( spaceobject, SPACE_DATA, 1 );
     spaceobject->game = ch->game;
@@ -2859,8 +2867,6 @@ void do_makespaceobject( CHAR_DATA *ch, char *argument )
 		  spaceobject->locationb            = STRALLOC( "" );  
 		  spaceobject->locationc            = STRALLOC( "" );  
     
-    one_argument( argument, arg );
-    filename = str_printf("%s.system" , strlower(arg).c_str() );
     spaceobject->filename = str_dup( filename );
     save_spaceobject( spaceobject );
     if ( !ch->game )
@@ -5669,6 +5675,8 @@ void do_setship( CHAR_DATA *ch, char *argument )
 
     if ( !str_cmp( arg2, "filename" ) )
     {
+	if ( !is_valid_filename( ch, SHIP_DIR, argstr ) )
+	    return;
 	if ( ship->filename )
 	    STR_DISPOSE( ship->filename );
 	ship->filename = str_dup( argstr );
@@ -6094,6 +6102,9 @@ void do_makeship( CHAR_DATA *ch, char *argument )
     smash_tilde( argstr );
     smash_tilde( arg );
 
+    if ( !is_valid_filename( ch, SHIP_DIR, arg ) )
+	return;
+
     CREATE( ship, SHIP_DATA, 1 );
     ship->game = ch->game;
     LINK( ship, ch->game->first_ship, ch->game->last_ship, next, prev );
@@ -6159,6 +6170,9 @@ void do_copyship( CHAR_DATA *ch, char *argument )
 	send_to_char( "Usage: copyship <oldshipname> <filename> <newshipname>\n", ch );
 	return;
     }
+
+    if ( !is_valid_filename( ch, SHIP_DIR, arg2 ) )
+	return;
 
     for ( SHIP_DATA *existing = ch->game->first_ship; existing; existing = existing->next )
     {
@@ -10038,7 +10052,7 @@ static void calculate_hyperspace_course( CHAR_DATA *ch, const char *argument, bo
     double adjustment = clearance + static_cast<double>( number_range( -max_scatter, max_scatter ) );
     if ( named_destination && ctx.arg2.empty() && named_destination->gravity > 0 )
     {
-        const double safe_min = 4.0 * named_destination->gravity + 1.0;
+        const double safe_min = 5.0 * named_destination->gravity + 5.0;
         if ( std::fabs( adjustment ) < safe_min )
             adjustment = ( adjustment >= 0.0 ) ? ( safe_min + adjustment ) : -( safe_min - adjustment );
     }

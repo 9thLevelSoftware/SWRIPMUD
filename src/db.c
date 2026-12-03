@@ -1046,6 +1046,7 @@ void add_help( HELP_DATA *pHelp )
  */
 void load_helps( GameContext *game, AREA_DATA *tarea, FILE *fp )
 {
+    (void)tarea;
     HELP_DATA *pHelp;
 
     for ( ; ; )
@@ -2303,6 +2304,7 @@ void load_repairs( AREA_DATA *tarea, FILE *fp )
  */
 void load_specials( AREA_DATA *tarea, FILE *fp )
 {
+    (void)tarea;
     for ( ; ; )
     {
 	MOB_INDEX_DATA *pMobIndex;
@@ -5083,6 +5085,7 @@ void show_file(CHAR_DATA *ch, char *filename)
  */
 void do_dmesg( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     set_pager_color( AT_LOG, ch );
     show_file( ch, BOOTLOG_FILE );
 }
@@ -5518,6 +5521,7 @@ void make_wizlist( GameContext *game )
 
 void do_makewizlist( CHAR_DATA *ch, char *argument )
 {
+  (void)argument;
   make_wizlist( ch->game );
 }
 

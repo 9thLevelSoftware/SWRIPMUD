@@ -326,6 +326,7 @@ void load_bounties( GameContext *game )
 
 void do_bounties( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     BOUNTY_DATA *bounty;
 
     if (!recover_bounty_transaction())

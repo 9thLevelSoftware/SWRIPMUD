@@ -776,6 +776,126 @@ def parse_sanitizer_logs(work_dir: Path, boot_log_text: str = "", asan_prefix: s
     )
 
 
+_SWIRP_TIME_EPOCH = 650336715
+_SWIRP_SECONDS_PER_HOUR = 70  # PULSE_TICK (280) / PULSE_PER_SECOND (4)
+
+_CLOCK_HOOK_SOURCE = r"""
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <stdlib.h>
+#include <sys/time.h>
+#include <time.h>
+
+static long long swrip_clock_offset(void)
+{
+    const char *raw = getenv("SWRIP_CLOCK_OFFSET");
+    if (!raw || !*raw)
+        return 0;
+    return strtoll(raw, NULL, 10);
+}
+
+int gettimeofday(struct timeval *tv, void *tz)
+{
+    int (*real_gtod)(struct timeval *, void *) =
+        (int (*)(struct timeval *, void *))dlsym(RTLD_NEXT, "gettimeofday");
+    if (!real_gtod)
+        return -1;
+    int rc = real_gtod(tv, tz);
+    if (rc == 0)
+        tv->tv_sec += (time_t)swrip_clock_offset();
+    return rc;
+}
+
+time_t time(time_t *tloc)
+{
+    time_t (*real_time)(time_t *) = (time_t (*)(time_t *))dlsym(RTLD_NEXT, "time");
+    if (!real_time)
+        return (time_t)-1;
+    time_t now = real_time(NULL);
+    if (now != (time_t)-1)
+        now += (time_t)swrip_clock_offset();
+    if (tloc)
+        *tloc = now;
+    return now;
+}
+"""
+
+
+def clock_offset_for_hour(target_hour: int, now_sec: int | None = None) -> int:
+    """Compute a `gettimeofday` offset (seconds) so `time_info.hour` starts at `target_hour` (0..23).
+
+    `update_handler()` triggers `weather_update()` on the first game-loop tick (since
+    `pulse_point` initializes to 0), incrementing `time_info.hour` by 1 right after boot.
+    """
+    if not (0 <= target_hour < 24):
+        raise ValueError(f"clock_hour must be in 0..23, got {target_hour!r}")
+    boot_hour = (target_hour - 1) % 24
+    now = int(time.time()) if now_sec is None else int(now_sec)
+    lhour = (now - _SWIRP_TIME_EPOCH) // _SWIRP_SECONDS_PER_HOUR
+    cur_hour = lhour % 24
+    hour_diff = (boot_hour - cur_hour) % 24
+    desired_sec = _SWIRP_TIME_EPOCH + (lhour + hour_diff) * _SWIRP_SECONDS_PER_HOUR + 2
+    return desired_sec - now
+
+
+def ensure_clock_hook(sysroot_root: str | Path = DEFAULT_SYSROOT) -> Path:
+    """Idempotently compile the deterministic clock LD_PRELOAD helper library."""
+    root = Path(sysroot_root)
+    root.mkdir(parents=True, exist_ok=True)
+    lib_path = root / "libswrip_clock_hook.so"
+    src_path = root / "swrip_clock_hook.c"
+    lock_path = root / "clock_hook.lock"
+
+    with open(lock_path, "w", encoding="utf-8") as lock_fp:
+        fcntl.flock(lock_fp.fileno(), fcntl.LOCK_EX)
+        try:
+            if not lib_path.is_file() or (
+                not src_path.is_file() or src_path.read_text(encoding="utf-8") != _CLOCK_HOOK_SOURCE
+            ):
+                src_path.write_text(_CLOCK_HOOK_SOURCE, encoding="utf-8")
+                res = subprocess.run(
+                    [
+                        "cc",
+                        "-O2",
+                        "-Wall",
+                        "-Wextra",
+                        "-Werror",
+                        "-shared",
+                        "-fPIC",
+                        "-o",
+                        str(lib_path),
+                        str(src_path),
+                        "-ldl",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if res.returncode != 0 or not lib_path.is_file():
+                    raise RuntimeError(
+                        f"Failed to compile clock hook ({res.returncode}): {res.stdout}\n{res.stderr}"
+                    )
+        finally:
+            fcntl.flock(lock_fp.fileno(), fcntl.LOCK_UN)
+    return lib_path
+
+
+def prepend_ld_preload(binary_path: Path, library_path: Path, existing_preload: str = "") -> str:
+    """Build an LD_PRELOAD string keeping libasan first when the binary links ASan."""
+    entries: list[str] = []
+    ldd = subprocess.run(["ldd", str(binary_path)], capture_output=True, text=True, check=False)
+    if ldd.returncode == 0:
+        m_asan = re.search(r"(?m)^\s*libasan\.so\.\S+\s+=>\s+(/\S+)\s+", ldd.stdout)
+        if m_asan:
+            entries.append(m_asan.group(1))
+    entries.append(str(library_path))
+    if existing_preload.strip():
+        for part in existing_preload.split(":"):
+            if part and part not in entries:
+                entries.append(part)
+    return ":".join(entries)
+
+
 class SwripProcess:
     """Managed isolated `swrip <port>` subprocess with ASan/UBSan/LSan capture."""
 
@@ -784,10 +904,16 @@ class SwripProcess:
         work_dir: Path,
         port: int | None = None,
         binary_path: Path | None = None,
+        extra_env: dict[str, str] | None = None,
+        clock_hour: int | None = None,
     ) -> None:
         self.work_dir = Path(work_dir)
         self.port = port if port is not None else allocate_port_block()
         self.binary_path = Path(binary_path) if binary_path else (self.work_dir / "bin" / "swrip")
+        self.extra_env = dict(extra_env) if extra_env else {}
+        if clock_hour is not None and not (0 <= clock_hour < 24):
+            raise ValueError(f"clock_hour must be in 0..23, got {clock_hour!r}")
+        self.clock_hour = clock_hour
         self._run_id = uuid.uuid4().hex
         self.boot_log_path = self.work_dir / f"boot-{self._run_id}.log"
         self._asan_prefix = f"asan-{self._run_id}.log"
@@ -816,6 +942,14 @@ class SwripProcess:
         env = os.environ.copy()
         env["ASAN_OPTIONS"] = f"log_path={self.work_dir / self._asan_prefix}:detect_leaks=1:abort_on_error=0"
         env["UBSAN_OPTIONS"] = "print_stacktrace=1:halt_on_error=0"
+        if self.extra_env:
+            env.update(self.extra_env)
+        if self.clock_hour is not None:
+            hook_lib = ensure_clock_hook()
+            env["SWRIP_CLOCK_OFFSET"] = str(clock_offset_for_hour(self.clock_hour))
+            env["LD_PRELOAD"] = prepend_ld_preload(
+                self.binary_path, hook_lib, env.get("LD_PRELOAD", "")
+            )
 
         self._log_fp = open(self.boot_log_path, "w", encoding="utf-8", errors="replace")
         self.proc = subprocess.Popen(

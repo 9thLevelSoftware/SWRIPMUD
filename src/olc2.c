@@ -6522,6 +6522,7 @@ bool olc_mobile_edit_affect_field(CHAR_DATA* ch, CHAR_DATA* mob)
 
 void olc_show_mob(CHAR_DATA* ch, CHAR_DATA* mob, bool show_help, int term_width)
 {
+    (void)show_help;
     if (!ch || !mob)
         return;
 

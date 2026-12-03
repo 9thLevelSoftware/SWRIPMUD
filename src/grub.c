@@ -1747,6 +1747,7 @@ send_to_char( "diagnose visit -  inspect carried object hierarchy\n", ch );
 
 void diag_ins (OBJ_INDEX_DATA *p, int siz, OBJ_INDEX_DATA **f, CHAR_DATA *ch)
 {
+    (void)ch;
 int  cou =  0;                             /* temporary counter */
 int  ins = -1;                             /* insert pos in dynamic f array */
 

@@ -2838,6 +2838,7 @@ void do_seduce ( CHAR_DATA *ch , char *argument )
 
 void do_mass_propeganda ( CHAR_DATA *ch , char *argument )
 {
+    (void)argument;
     std::string buf;
     CHAR_DATA *rch;
     PLANET_DATA *planet;

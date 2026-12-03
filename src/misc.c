@@ -165,6 +165,7 @@ void do_buyhome( CHAR_DATA *ch, char *argument )
 
 void do_clone( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch )
         return;
 
@@ -293,6 +294,7 @@ void do_clone( CHAR_DATA *ch, char *argument )
 
 void do_arm( CHAR_DATA *ch, char *argument )
 {
+	 (void)argument;
 	 OBJ_DATA *obj;
 
 
@@ -328,6 +330,7 @@ void do_arm( CHAR_DATA *ch, char *argument )
 
 void do_ammo( CHAR_DATA *ch, char *argument )
 {
+	 (void)argument;
 	 OBJ_DATA *wield;
 	 OBJ_DATA *obj;
 	 bool checkammo = FALSE;
@@ -3470,6 +3473,7 @@ void do_invite(CHAR_DATA *ch, char *argument)
 
 void do_sellhome (CHAR_DATA *ch, char *argument)
 {
+  (void)argument;
   /* Added by Ulysses, Dec '99/Jan '00 */
 
   /* changed it so you can change the variable faster and easier. Darrik Vequir */

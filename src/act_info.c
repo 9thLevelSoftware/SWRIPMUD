@@ -1939,6 +1939,7 @@ char *	const	month_name	[] =
 
 void do_time( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     extern char str_boot_time[];
     extern char reboot_time[];
     std::string suf;
@@ -1976,6 +1977,7 @@ void do_time( CHAR_DATA *ch, char *argument )
 
 void do_weather( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     static char * const sky_look[4] =
     {
 	"cloudless",
@@ -3626,6 +3628,7 @@ void do_password(CHAR_DATA *ch, char *argument)
 
 void do_socials( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     int iHash;
     int col = 0;
     SOCIALTYPE *social;
@@ -3952,6 +3955,7 @@ void do_channels( CHAR_DATA *ch, char *argument )
  */
 void do_wizlist( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     set_pager_color( AT_IMMORT, ch );
     show_file( ch, WIZLIST_FILE );
 }
@@ -4193,6 +4197,7 @@ void do_config( CHAR_DATA *ch, char *argument )
 
 void do_credits( CHAR_DATA *ch, char *argument )
 {
+  (void)argument;
   do_help( ch, "credits" );
 }
 
@@ -4204,6 +4209,7 @@ extern int top_area;
 
 void do_areas( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     AREA_DATA *pArea;
 
     set_pager_color( AT_PLAIN, ch );
@@ -4220,6 +4226,7 @@ void do_areas( CHAR_DATA *ch, char *argument )
 
 void do_afk( CHAR_DATA *ch, char *argument )
 {
+     (void)argument;
      if ( IS_NPC(ch) )
      return;
      

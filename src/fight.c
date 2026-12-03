@@ -172,6 +172,7 @@ void start_fearing( CHAR_DATA *ch, CHAR_DATA *victim )
 
 int max_fight( CHAR_DATA *ch )
 {
+    (void)ch;
     return 8;
 }
 
@@ -1891,6 +1892,7 @@ bool is_safe( CHAR_DATA *ch, CHAR_DATA *victim )
  */
 bool legal_loot( CHAR_DATA *ch, CHAR_DATA *victim )
 {
+  (void)victim;
   /* pc's can now loot .. why not .. death is pretty final */
   if ( !IS_NPC(ch) )
      return TRUE;
@@ -2829,6 +2831,7 @@ void do_kill( CHAR_DATA *ch, char *argument )
 
 void do_murde( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     send_to_char( "If you want to MURDER, spell it out.\n", ch );
     return;
 }
@@ -2924,6 +2927,7 @@ return TRUE;
 
 void do_flee( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     ROOM_INDEX_DATA *was_in;
     ROOM_INDEX_DATA *now_in;
     int attempt;
@@ -3070,6 +3074,7 @@ bool get_cover( CHAR_DATA *ch )
 
 void do_sla( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     send_to_char( "If you want to SLAY, spell it out.\n", ch );
     return;
 }

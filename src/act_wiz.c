@@ -134,6 +134,7 @@ int get_saveflag( const std::string& name )
 
 void do_wizhelp( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     CMDTYPE * cmd;
     int col, hash;
 
@@ -941,6 +942,7 @@ void do_retran( CHAR_DATA *ch, char *argument )
 
 void do_regoto( CHAR_DATA *ch, char *argument )
 {
+	(void)argument;
 	std::string buf;
 	
 	buf = str_printf("%d", ch->regoto);
@@ -2302,6 +2304,7 @@ void do_rpfind( CHAR_DATA *ch, char *argument )   /* Gorog */
 
 void do_reboo( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     send_to_char( "If you want to REBOOT, spell it out.\n", ch );
     return;
 }
@@ -2360,6 +2363,7 @@ void do_reboot( CHAR_DATA *ch, char *argument )
 
 void do_shutdow( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     send_to_char( "If you want to SHUTDOWN, spell it out.\n", ch );
     return;
 }
@@ -2538,6 +2542,7 @@ void do_switch( CHAR_DATA *ch, char *argument )
 
 void do_return( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch->desc )
 	return;
 
@@ -3365,6 +3370,7 @@ void do_restore( CHAR_DATA *ch, char *argument )
 
 void do_restoretime( CHAR_DATA *ch, char *argument )
 {
+  (void)argument;
   long int time_passed;
   int hour, minute;
 
@@ -3805,6 +3811,7 @@ void do_unsilence( CHAR_DATA *ch, char *argument )
 
 void do_peace( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     char command_argument[] = "";
     CHAR_DATA *rch;
 
@@ -4006,6 +4013,7 @@ void do_allow( CHAR_DATA *ch, char *argument )
 
 void do_wizlock( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     extern bool wizlock;
     wizlock = !wizlock;
 
@@ -4020,6 +4028,7 @@ void do_wizlock( CHAR_DATA *ch, char *argument )
 
 void do_noresolve( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( !ch->game || !ch->game->get_sysdata() )
     {
         send_to_char( "No game data set to you.\n", ch );
@@ -4276,6 +4285,7 @@ void do_invis( CHAR_DATA *ch, char *argument )
 
 void do_holylight( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     if ( IS_NPC(ch) )
 	return;
 
@@ -4565,6 +4575,7 @@ void do_massign( CHAR_DATA *ch, char *argument )
 
 void do_cmdtable( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     int hash, cnt;
     CMDTYPE *cmd;
  
@@ -5266,6 +5277,7 @@ void do_form_password(CHAR_DATA *ch, char *argument)
  */
 void do_destro( CHAR_DATA *ch, char *argument )
 {
+  (void)argument;
   set_char_color( AT_RED, ch );
   send_to_char("If you want to destroy a character, spell it out!\n",ch);
   return;
@@ -6540,6 +6552,7 @@ void do_cset( CHAR_DATA *ch, char *argument )
 
 void get_reboot_string(GameContext *game)
 {
+  (void)game;
   SPRINTF(reboot_time, "%s", asctime(new_boot_time));
 }
 
@@ -7462,6 +7475,7 @@ void do_badname(CHAR_DATA *ch, char *argument)
 
 void do_dnd( CHAR_DATA *ch, char *argument )
 {
+   (void)argument;
    if (!ch)
       return;
    if ( !IS_NPC(ch) && ch->pcdata )

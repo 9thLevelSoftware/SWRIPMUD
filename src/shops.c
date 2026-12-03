@@ -1383,6 +1383,7 @@ std::string shop_type_to_string( SHOP_DATA *shop )
 
 void do_shops( CHAR_DATA *ch, char *argument )
 {
+    (void)argument;
     SHOP_DATA *shop;
     GameContext *ctx = resolve_game_context(ch->game);
 
@@ -1496,6 +1497,7 @@ static void prepare_vendor(CHAR_DATA *vendor)
 
 void do_placevendor (CHAR_DATA *ch, char *argument)
 {
+    (void)argument;
 std::string strsave;
 struct stat fst;
 CHAR_DATA *vendor;
@@ -1631,6 +1633,7 @@ void do_pricevendor(CHAR_DATA *ch, char *argument)
 
 void do_collectgold(CHAR_DATA *ch, char *argument)
 {
+    (void)argument;
     if ( !ch || IS_NPC(ch) )
         return;
 
