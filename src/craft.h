@@ -35,12 +35,6 @@ struct CraftExpr
     std::shared_ptr<CraftExpr> fourth;    
 };
 
-enum class CraftAffectTarget
-{
-    AffectValue,
-    AffectDuration
-};
-
 struct CraftAffectDef
 {
     int location = APPLY_NONE;          // APPLY_HITROLL, APPLY_DAMROLL, etc.

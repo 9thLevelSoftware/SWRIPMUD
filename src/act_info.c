@@ -2254,6 +2254,11 @@ void do_hedit( CHAR_DATA *ch, char *argument )
 	  stop_editing( ch );
 	  return;
     }
+    if ( ch->substate != SUB_HELP_EDIT && (!argument || argument[0] == '\0') )
+    {
+	send_to_char( "Syntax: hedit <keyword>\n", ch );
+	return;
+    }
     if ( (pHelp = get_help( ch, argument )) == NULL )	/* new help */
     {
     //	char argnew[MAX_INPUT_LENGTH];

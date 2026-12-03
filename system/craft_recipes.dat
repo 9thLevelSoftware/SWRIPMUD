@@ -14,6 +14,18 @@ NameTemplate {name}~
 ShortTemplate {name}~
 DescriptionTemplate {name} was dropped here.~
 WearFlag 0
+BlockedWearFlag 0
+BlockedWearFlag 1
+BlockedWearFlag 2
+BlockedWearFlag 13
+BlockedWearFlag 14
+BlockedWearFlag 15
+BlockedWearFlag 16
+BlockedWearFlag 17
+BlockedWearFlag 18
+BlockedWearFlag 19
+BlockedWearFlag 21
+BlockedWearFlag 22
 Slot fabric~ fabric~ 1 1 true~ transform_base~ 1~
 Slot thread~ thread~ 1 1 true~ keep~ 0~
 Assign level~ skill~
@@ -358,6 +370,11 @@ BlockedWearFlag 19
 BlockedWearFlag 7
 BlockedWearFlag 9
 BlockedWearFlag 13
+BlockedWearFlag 0
+BlockedWearFlag 15
+BlockedWearFlag 18
+BlockedWearFlag 21
+BlockedWearFlag 22
 Slot metal~ rare_metal~ 1 1 true~ transform_base~ 1~
 Slot toolkit~ toolkit~ 1 1 true~ keep~ 0~
 Slot oven~ oven~ 1 1 true~ keep~ 0~
@@ -396,6 +413,11 @@ BlockedWearFlag 6
 BlockedWearFlag 7
 BlockedWearFlag 9
 BlockedWearFlag 13
+BlockedWearFlag 0
+BlockedWearFlag 15
+BlockedWearFlag 18
+BlockedWearFlag 21
+BlockedWearFlag 22
 Slot toolkit~ toolkit~ 1 1 true~ keep~ 0~
 Slot crystal~ crystal~ 1 1 true~ consume~ 0~
 Slot battery~ battery~ 1 1 true~ consume~ 0~
@@ -464,6 +486,11 @@ BlockedWearFlag 6
 BlockedWearFlag 7
 BlockedWearFlag 9
 BlockedWearFlag 13
+BlockedWearFlag 0
+BlockedWearFlag 15
+BlockedWearFlag 18
+BlockedWearFlag 21
+BlockedWearFlag 22
 Slot fabric~ fabric~ 1 1 true~ transform_base~ 1~
 Slot thread~ thread~ 1 1 true~ keep~ 0~
 Assign level~ skill~

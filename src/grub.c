@@ -322,11 +322,6 @@ const char *go_otype_to_disp (int arg)
      case ITEM_STUNGRENADE:    return "sg";
      case ITEM_CARGO:          return "cg";
      case ITEM_TRACKINGDEVICE: return "tv";
-     case ITEM_RESOURCE:       return "re";
-     case ITEM_MATERIAL:       return "ma";
-     case ITEM_COMPOUND:       return "cp";
-     case ITEM_SPECIMEN:       return "sn";
-     case ITEM_SALVAGE:        return "sv";
      default:                  return "??";
   }
 }

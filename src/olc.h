@@ -340,6 +340,7 @@ struct OlcField
     int min_int = INT_MIN;
     int max_int = INT_MAX;
     bool editor_takes_argument = false;
+    std::function<const char*(const T* obj)> editable_check = nullptr;
 
     OlcField(
         const char* n,
@@ -825,6 +826,7 @@ AFFECT_DATA* olc_mobile_find_affect_by_number(CHAR_DATA* mob, int index);
 std::vector<std::string> olc_object_format_affect_lines( OBJ_DATA* obj, size_t label_width, int term_width);
 std::vector<std::string> olc_mobile_format_affect_lines( CHAR_DATA* mob, size_t label_width, int term_width);
 void olc_show_shop(CHAR_DATA* ch, SHOP_DATA* shop, bool show_help, int term_width);
+void olc_show_craft(CHAR_DATA* ch, CraftRecipe* recipe, bool show_help, int term_width);
 bool olc_shop_edit_revert(CHAR_DATA *ch);
 
 #define OLC_COL_HEADER   "&W"
@@ -1388,6 +1390,15 @@ const auto* f = olc_find_field_fuzzy(schema, field);
         return;
     }
 
+    if (f->editable_check)
+    {
+        if (const char* reason = f->editable_check(obj))
+        {
+            send_to_char(reason, ch);
+            return;
+        }
+    }
+
     if (value.empty())
     {
         send_to_char("No value provided.\n", ch);
@@ -1804,7 +1815,7 @@ static void olc_show_typed(
     OBJ_DATA* objp = nullptr;
     CHAR_DATA* mob = nullptr;
     SHOP_DATA *shop = nullptr;
-//    CraftRecipe *recipe = nullptr;
+    CraftRecipe *recipe = nullptr;
 
     if (sess->mode == OlcEditMode::ROOM_INLINE)
         room = static_cast<ROOM_INDEX_DATA*>(sess->working_copy);
@@ -1814,8 +1825,8 @@ static void olc_show_typed(
         mob = static_cast<CHAR_DATA*>(sess->working_copy);
     else if (sess->mode == OlcEditMode::SHOP_INLINE)
         shop = static_cast<SHOP_DATA*>(sess->working_copy);
-//    else if (sess->mode == OlcEditMode::CRAFT_INLINE)
-//        recipe = static_cast<CraftRecipe*>(sess->working_copy);
+    else if (sess->mode == OlcEditMode::CRAFT_INLINE)
+        recipe = static_cast<CraftRecipe*>(sess->working_copy);
 
     if (!field.empty() &&
         (!str_cmp(field, "help") || !str_cmp(value, "help")))
@@ -1851,7 +1862,13 @@ static void olc_show_typed(
             olc_show_shop(ch, shop, false, term_width);
             send_to_char("\n(Type 'olcshow help' to see field help and valid values)\n", ch);
             return;
-        }        
+        }
+        if (recipe)
+        {
+            olc_show_craft(ch, recipe, false, term_width);
+            send_to_char("\n(Type 'olcshow help' to see field help and valid values)\n", ch);
+            return;
+        }
     }
 
     /*
@@ -2009,6 +2026,7 @@ void olc_free_affects(AFFECT_DATA* af);
 bool olc_session_command_is_field_name(OlcSession* sess, const std::string& cmd);
 
 bool olc_is_direction_alias(const std::string& cmd);
+CHAR_DATA* olc_find_concurrent_editor(OlcEditMode mode, const void* target, CHAR_DATA* self);
 bool olc_command_matches(const std::string& input, const std::string& word);
 std::vector<std::string> olc_format_line( const char* name, const std::string& value, const char* val_color, int max_name_len, int term_width);
 std::vector<std::string> olc_format_exit_list_lines( ROOM_INDEX_DATA* room, size_t label_width, int term_width, bool show_help);

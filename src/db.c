@@ -2876,11 +2876,6 @@ OBJ_DATA *create_object( OBJ_INDEX_DATA *pObjIndex, int level )
     case ITEM_FIGHTERCOMP:
     case ITEM_MIDCOMP:
     case ITEM_CAPITALCOMP:
-    case ITEM_RESOURCE:
-    case ITEM_MATERIAL:
-    case ITEM_COMPOUND:
-    case ITEM_SPECIMEN:
-    case ITEM_SALVAGE:
     case ITEM_GOVERNMENT:	
     case ITEM_SPACECRAFT:
     case ITEM_RAWSPICE:

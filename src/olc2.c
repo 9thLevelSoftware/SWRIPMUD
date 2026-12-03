@@ -64,6 +64,7 @@
 #include <cstring>
 #include <limits>
 #include <set>
+#include <unordered_map>
 #include "mud.h"
 #include "olc.h"
 #include "craft.h"
@@ -274,20 +275,80 @@ static bool craft_flag_vector_from_string(
 {
     std::istringstream iss(value);
     std::string token;
-    std::vector<int> out;
+    bool has_prefix = false;
+    bool saw_token = false;
+    std::vector<std::pair<char, int>> ops;
 
     while ( iss >> token )
     {
-        int bit = -1;
+        if ( token.empty() )
+            continue;
 
+        saw_token = true;
+        char op = 0;
+
+        if ( token[0] == '+' || token[0] == '-' || token[0] == '!' )
+        {
+            op = token[0];
+            has_prefix = true;
+            token.erase(0, 1);
+        }
+
+        if ( token.empty() )
+            return false;
+
+        int bit = -1;
         if ( !enum_from_string_flag(token, bit, table) )
             return false;
 
-        out.push_back(bit);
+        ops.emplace_back(op, bit);
+    }
+
+    if ( !saw_token )
+        return false;
+
+    std::vector<int> out = has_prefix ? dst : std::vector<int>{};
+    for ( const auto& [op, bit] : ops )
+    {
+        auto it = std::find(out.begin(), out.end(), bit);
+        switch ( op )
+        {
+            case '-':
+                if ( it != out.end() )
+                    out.erase(it);
+                break;
+
+            case '!':
+                if ( it != out.end() )
+                    out.erase(it);
+                else
+                    out.push_back(bit);
+                break;
+
+            case '+':
+            default:
+                if ( it == out.end() )
+                    out.push_back(bit);
+                break;
+        }
     }
 
     dst = std::move(out);
     return true;
+}
+
+static std::unordered_map<const OBJ_DATA*, sh_int> s_object_clone_layers;
+
+static sh_int olc_object_get_layers(const OBJ_DATA* obj)
+{
+    if (!obj)
+        return 0;
+
+    auto it = s_object_clone_layers.find(obj);
+    if (it != s_object_clone_layers.end())
+        return it->second;
+
+    return obj->pIndexData ? obj->pIndexData->layers : 0;
 }
 
 // --------------------------------------------
@@ -348,6 +409,8 @@ const OlcSchema<ROOM_INDEX_DATA>* get_room_schema()
             "Teleportation Destination", INT_MIN, INT_MAX),
         make_olc_int_field<ROOM_INDEX_DATA>("teledelay", &ROOM_INDEX_DATA::tele_delay,
             "Delay before teleportation", INT_MIN, INT_MAX),
+        make_olc_int_field<ROOM_INDEX_DATA>("homegen", &ROOM_INDEX_DATA::home_generation,
+            "Home ownership generation counter (incremented when player home is vacated/reset)", INT_MIN, INT_MAX),
         make_olc_custom_editor_field<ROOM_INDEX_DATA>("exit", OlcMetaType::EXIT_LIST,
             [](CHAR_DATA* ch, ROOM_INDEX_DATA* room) -> bool { return olc_room_edit_exit_field(ch, room); },
             [](ROOM_INDEX_DATA* room) -> std::string { return olc_room_exit_list_summary(room); },
@@ -406,6 +469,38 @@ const OlcSchema<OBJ_DATA>* get_object_schema()
             "How long an object will last before decaying"),
         make_olc_int_field<OBJ_DATA>("count", &OBJ_DATA::count,
             "This field sets how many of these objects are stacked in this.  It's a real count, so only used when you want more than one of these objects to be available by default."),
+        []() {
+            OlcField<OBJ_DATA> f{
+                "layers",
+                OlcValueType::INT,
+                nullptr,
+                OlcMetaType::NONE,
+                nullptr,
+                [](OBJ_DATA* obj, const std::string& value) -> bool {
+                    int val = 0;
+                    if (!set_int_field(val, value, 0, SHRT_MAX))
+                        return false;
+                    s_object_clone_layers[obj] = static_cast<sh_int>(val);
+                    return true;
+                },
+                [](OBJ_DATA* obj) -> std::string {
+                    return std::to_string(olc_object_get_layers(obj));
+                },
+                nullptr,
+                nullptr,
+                0,
+                "Clothing layer bitmask (0 = not layerable; prototype only)",
+                0,
+                SHRT_MAX,
+                false
+            };
+            f.editable_check = [](const OBJ_DATA* obj) -> const char* {
+                if (!obj || !IS_OBJ_STAT(obj, ITEM_PROTOTYPE) || !obj->pIndexData)
+                    return "Item must have prototype flag to set this value.\n";
+                return nullptr;
+            };
+            return f;
+        }(),
         make_olc_object_value_field("value0", 0, "These values has variable meanings - 'show' will display what they are used for according to the object type you set"),
         make_olc_object_value_field("value1", 1, "These values has variable meanings - 'show' will display what they are used for according to the object type you set"),
         make_olc_object_value_field("value2", 2, "These values has variable meanings - 'show' will display what they are used for according to the object type you set"),
@@ -492,10 +587,34 @@ static std::vector<OlcField<CHAR_DATA>> mob_fields =
         [](CHAR_DATA* mob) -> std::string { return get_flag_field(mob->affected_by, aff_flags); },
         nullptr, nullptr, 0, "What the mob is affected by by default.", INT_MIN, INT_MAX, false },
     make_olc_flag_field<CHAR_DATA>( "vip", &CHAR_DATA::vip_flags, planet_flags, "What planet the mob is a citizen of - determines if there's a wanted flag applied on being killed" ),
-    make_olc_int_field<CHAR_DATA>( "force", &CHAR_DATA::max_mana, "Force points - overall mana (yes, I said it) pool" ),
-    make_olc_int_field<CHAR_DATA>( "move", &CHAR_DATA::max_move, "Movement points - basically?  Stamina - you need it to move and do some other physical skills" ),
+    []() {
+        auto f = make_olc_int_field<CHAR_DATA>( "force", &CHAR_DATA::max_mana, "Force points - overall mana (yes, I said it) pool" );
+        f.editable_check = [](const CHAR_DATA* mob) -> const char* {
+            if (mob && BV_IS_SET(mob->act, ACT_PROTOTYPE))
+                return "That field is only editable on live mobile instances (not prototypes).\n";
+            return nullptr;
+        };
+        return f;
+    }(),
+    []() {
+        auto f = make_olc_int_field<CHAR_DATA>( "move", &CHAR_DATA::max_move, "Movement points - basically?  Stamina - you need it to move and do some other physical skills" );
+        f.editable_check = [](const CHAR_DATA* mob) -> const char* {
+            if (mob && BV_IS_SET(mob->act, ACT_PROTOTYPE))
+                return "That field is only editable on live mobile instances (not prototypes).\n";
+            return nullptr;
+        };
+        return f;
+    }(),
     make_olc_int_field<CHAR_DATA>( "hp", &CHAR_DATA::max_hit, "Max hit points" ),
-    make_olc_int_field<CHAR_DATA>( "carry_weight", &CHAR_DATA::carry_weight, "How much they are carrying - you shouldn't need to set this unless something is broken, as this does not determine their maximum carry, that's strength" ),
+    []() {
+        auto f = make_olc_int_field<CHAR_DATA>( "carry_weight", &CHAR_DATA::carry_weight, "How much they are carrying - you shouldn't need to set this unless something is broken, as this does not determine their maximum carry, that's strength" );
+        f.editable_check = [](const CHAR_DATA* mob) -> const char* {
+            if (mob && BV_IS_SET(mob->act, ACT_PROTOTYPE))
+                return "That field is only editable on live mobile instances (not prototypes).\n";
+            return nullptr;
+        };
+        return f;
+    }(),
     make_olc_flag_field<CHAR_DATA>( "speaks", &CHAR_DATA::speaks, lang_names, "What languages the mob can understand" ),
     make_olc_flag_field<CHAR_DATA>( "resistant", &CHAR_DATA::resistant, ris_flags, 
         "Resistances (RIS flags) - Reduces the damage taken corresponding to the damage type" ),
@@ -884,9 +1003,8 @@ void room_olc_save(CHAR_DATA* ch, void* original)
         send_to_char("No area associated.\n", ch);
         return;
     }
-//  To be consistent, taking out the area save for rooms since i'm not doing it for mobs/objects - DV 4-5-26
-//  fold_area(area, area->filename, FALSE);
-//  send_to_char("Area saved.\n", ch);
+
+    send_to_char("Live room changes saved.  You need to foldarea to save changes permanently.\n", ch);
 }
 
 void room_olc_after_commit(CHAR_DATA* ch, void* original, void* /*working*/)
@@ -1080,8 +1198,9 @@ ROOM_INDEX_DATA* olc_room_clone(const ROOM_INDEX_DATA* src)
     dst->room_flags  = src->room_flags;
     dst->tunnel      = src->tunnel;
     dst->light       = src->light;
-    dst->tele_vnum   = src->tele_vnum;
-    dst->tele_delay  = src->tele_delay;
+    dst->tele_vnum       = src->tele_vnum;
+    dst->tele_delay      = src->tele_delay;
+    dst->home_generation = src->home_generation;
 
     // Non editable field - used in olc show only
     dst->vnum        = src->vnum;
@@ -1280,8 +1399,9 @@ void olc_room_apply_changes(ROOM_INDEX_DATA* src, ROOM_INDEX_DATA* dst)
     src->room_flags  = dst->room_flags;
     src->tunnel      = dst->tunnel;
     src->light       = dst->light;
-    src->tele_vnum   = dst->tele_vnum;
-    src->tele_delay  = dst->tele_delay;
+    src->tele_vnum       = dst->tele_vnum;
+    src->tele_delay      = dst->tele_delay;
+    src->home_generation = dst->home_generation;
 
     // Extra descriptions
     olc_replace_live_extra_descs(src->first_extradesc, src->last_extradesc, dst->first_extradesc);
@@ -2596,6 +2716,12 @@ void olc_room_edit_enter(CHAR_DATA* ch)
     if (!ch->game || !can_rmodify(ch, ch->in_room))
         return;
 
+    if (olc_find_concurrent_editor(OlcEditMode::ROOM_INLINE, ch->in_room, ch))
+    {
+        send_to_char("Another builder is already editing that room.\n", ch);
+        return;
+    }
+
     olc_start(ch, ch->in_room, get_room_schema(), &room_olc_ops);
 
     if (!ch->desc->olc)
@@ -2626,6 +2752,12 @@ void olc_room_edit_switch_to_room(CHAR_DATA* ch, ROOM_INDEX_DATA* room)
     if (!ch->game || room->ship || !room->area || get_room_index(room->vnum) != room ||
         !can_rmodify(ch, room))
         return;
+
+    if (olc_find_concurrent_editor(OlcEditMode::ROOM_INLINE, room, ch))
+    {
+        send_to_char("Another builder is already editing that room.\n", ch);
+        return;
+    }
 
     // Commit pending reverse exits before taking the new room snapshots.
     if ((sess->dirty || !sess->pending_exit_side_effects.empty()) && !olc_commit_current(ch))
@@ -2668,17 +2800,15 @@ bool olc_room_is_field_name(const std::string& input)
 
 void olc_room_edit_help(CHAR_DATA* ch)
 {
-    olc_show(ch, "help", "");
-    return;
     send_to_char("Room editing mode commands:\n", ch);
     send_to_char("  help or ?           Show this help\n", ch);
     send_to_char("  show [field]        Show current room draft / OLC view\n", ch);
     send_to_char("  look [target]       Preview current room draft\n", ch);
     send_to_char("  commit              Commit current draft to live room (no area save)\n", ch);
     send_to_char("  revert              Revert current room draft to pre-edit state\n", ch);
-    send_to_char("  stop save           Commit current room, save area, leave edit mode\n", ch);
+    send_to_char("  stop save           Commit current room, leave edit mode (use foldarea for disk save)\n", ch);
     send_to_char("  stop abort          Discard current room draft, leave edit mode\n", ch);
-    send_to_char("  save/abort          Equivalent of stop save/abort", ch);
+    send_to_char("  save/abort          Equivalent of stop save/abort\n", ch);
     send_to_char("\n", ch);
     send_to_char("Field editing shortcuts:\n", ch);
     send_to_char("  name <text>\n", ch);
@@ -2689,6 +2819,7 @@ void olc_room_edit_help(CHAR_DATA* ch)
     send_to_char("  tunnel <value>\n", ch);
     send_to_char("  televnum <vnum>\n", ch);
     send_to_char("  teledelay <value>\n", ch);
+    send_to_char("  homegen <value>\n", ch);
     send_to_char("  exit ...\n", ch);
     send_to_char("  bexit ...\n", ch);
     send_to_char("\n", ch);
@@ -3108,6 +3239,19 @@ void olc_show_room(CHAR_DATA* ch, ROOM_INDEX_DATA* room, bool show_help, int ter
     }
 
     {
+        auto lines = olc_format_line(
+            "homegen",
+            std::to_string(room->home_generation),
+            OLC_COL_INT,
+            label_width,
+            term_width
+        );
+
+        for (const auto& l : lines)
+            other_lines.push_back(l);
+    }
+
+    {
         std::string summary = olc_room_extradesc_list_summary(room);
         auto lines = olc_format_line(
             "extradesc",
@@ -3192,9 +3336,7 @@ void object_olc_save(CHAR_DATA* ch, void* original)
         return;
     }
 
- //   AREA_DATA* area = obj->pIndexData->area;
-//    fold_area(area, area->filename, FALSE);
-//    send_to_char("Area saved.\n", ch);
+    send_to_char("Prototype-backed object changes saved in memory.  You need to foldarea to save changes permanently.\n", ch);
 }
 
 void object_olc_after_commit(CHAR_DATA* ch, void* original, void* working)
@@ -3222,12 +3364,6 @@ void object_olc_after_commit(CHAR_DATA* ch, void* original, void* working)
     draft->wear_loc = live->wear_loc;
 }
 
-void object_olc_after_revert(CHAR_DATA* ch, void* original, void* working)
-{
-    /* nothing needed yet */
-}
-
-
 const OlcOps object_olc_ops =
 {
     object_olc_clone,
@@ -3235,7 +3371,7 @@ const OlcOps object_olc_ops =
     object_olc_apply_changes,
     object_olc_save,
     object_olc_after_commit,
-    object_olc_after_revert,
+    nullptr,
     olc_object_edit_interpret,
     OlcInterpretStage::EARLY    
 };
@@ -3384,6 +3520,7 @@ OBJ_DATA* olc_object_clone(const OBJ_DATA* src)
     dst->timer       = src->timer;
     dst->objflags    = src->objflags;
     dst->count       = src->count;
+    s_object_clone_layers[dst] = olc_object_get_layers(src);
 
     for (int i = 0; i < 6; ++i)
         dst->value[i] = src->value[i];
@@ -3440,6 +3577,7 @@ void olc_object_free_clone(OBJ_DATA* obj)
     obj->first_affect = nullptr;
     obj->last_affect = nullptr;
 
+    s_object_clone_layers.erase(obj);
     delete obj;
 }
 
@@ -3654,6 +3792,11 @@ void olc_object_apply_prototype_changes(
     if (edited->level != baseline->level)
         dst->level = edited->level;
 
+    const sh_int edited_layers = olc_object_get_layers(edited);
+    const sh_int baseline_layers = olc_object_get_layers(baseline);
+    if (edited_layers != baseline_layers)
+        dst->layers = edited_layers;
+
     /* objflags are applied as a delta relative to the original clone.
        This avoids overwriting prototype-only differences that already existed. */
     {
@@ -3698,6 +3841,12 @@ void olc_object_edit_enter(CHAR_DATA* ch, OBJ_DATA* obj)
 
     if (!ch->game || !obj->pIndexData || !can_omodify(ch, obj))
         return;
+
+    if (olc_find_concurrent_editor(OlcEditMode::OBJECT_INLINE, obj, ch))
+    {
+        send_to_char("Another builder is already editing that object.\n", ch);
+        return;
+    }
 
     separate_obj(obj);
     olc_start(ch, obj, get_object_schema(), &object_olc_ops);
@@ -4569,13 +4718,6 @@ void mobile_olc_after_commit(CHAR_DATA* ch, void* original, void* working)
     send_to_char("Mobile committed.\n", ch);
 }
 
-void mobile_olc_after_revert(CHAR_DATA* ch, void* /*original*/, void* /*working*/)
-{
-    if (ch)
-        send_to_char("Mobile reverted to pre-edit state.\n", ch);
-}
-
-
 const OlcOps mobile_olc_ops =
 {
     mobile_olc_clone,
@@ -4583,7 +4725,7 @@ const OlcOps mobile_olc_ops =
     mobile_olc_apply_changes,
     mobile_olc_save,
     mobile_olc_after_commit,
-    mobile_olc_after_revert,
+    nullptr,
     olc_mobile_edit_interpret,
     OlcInterpretStage::EARLY    
 };
@@ -4918,6 +5060,17 @@ void olc_show_object(CHAR_DATA* ch, OBJ_DATA* obj, bool help_only_mode, int term
         !(proto && obj->count == proto->count),
         label_width, term_width, OLC_COL_INT
     );
+
+    {
+        const sh_int cur_layers = olc_object_get_layers(obj);
+        olc_show_object_compare_line(
+            ch, "Layers",
+            std::to_string(cur_layers),
+            proto ? std::to_string(proto->layers) : "",
+            !(proto && cur_layers == proto->layers),
+            label_width, term_width, OLC_COL_INT
+        );
+    }
     /* Instance-only: keep standalone */
     {
         auto lines = olc_format_line("Timer", get_int_field(obj->timer), OLC_COL_INT, label_width, term_width);
@@ -6114,7 +6267,7 @@ void olc_mobile_edit_help(CHAR_DATA* ch)
     send_to_char("  revert\n", ch);
     send_to_char("  stop save\n", ch);
     send_to_char("  stop abort\n", ch);
-    send_to_char("    or save/abort", ch);
+    send_to_char("    or save/abort\n", ch);
     send_to_char("  <field> <value>\n", ch);
 }
 
@@ -6123,6 +6276,9 @@ bool olc_mobile_edit_interpret(CHAR_DATA* ch, const std::string& command, const 
     char buf[MSL];
     SPRINTF(buf, "%s", argument.c_str());
     if (!olc_mobile_in_edit_mode(ch) || command.empty())
+        return false;
+
+    if (olc_is_direction_alias(command))
         return false;
 
     if (olc_command_matches(command, "help") || !str_cmp(command, "?"))
@@ -6566,7 +6722,7 @@ void olc_show_mob(CHAR_DATA* ch, CHAR_DATA* mob, bool show_help, int term_width)
     send_to_char("\n", ch);
 
     snprintf(buf, sizeof(buf),
-        "%s      Size%s : %sHt %d%s  %sWt %d%s  %sCarry Limit %d%s\n",
+        "%s      Size%s : %sHt %d%s  %sWt %d%s  %sCarry Limit %d%s%s\n",
         OLC_COL_LABEL,
         OLC_COL_RESET,
         OLC_COL_INT,
@@ -6577,6 +6733,7 @@ void olc_show_mob(CHAR_DATA* ch, CHAR_DATA* mob, bool show_help, int term_width)
         OLC_COL_RESET,
         OLC_COL_INT,
         mob->carry_weight,
+        BV_IS_SET(mob->act, ACT_PROTOTYPE) ? " (live-only)" : "",
         OLC_COL_RESET);
     send_to_char(buf, ch);
 
@@ -6800,6 +6957,9 @@ bool olc_shop_edit_interpret(CHAR_DATA* ch, const std::string& command, const st
     if (!olc_shop_in_edit_mode(ch) || command.empty())
         return false;
 
+    if (olc_is_direction_alias(command))
+        return false;
+
     if (olc_command_matches(command, "help") || !str_cmp(command, "?"))
     {
         SPRINTF(buf, "%s %s", "help", argument.c_str());
@@ -6919,7 +7079,7 @@ void olc_shop_edit_help(CHAR_DATA* ch)
     send_to_char("  revert\n", ch);
     send_to_char("  stop save\n", ch);
     send_to_char("  stop abort\n", ch);
-    send_to_char("    or save/abort", ch);
+    send_to_char("    or save/abort\n", ch);
     send_to_char("  <field> <value>\n", ch);
 }
 
@@ -7032,40 +7192,147 @@ void olc_show_shop(CHAR_DATA* ch, SHOP_DATA* shop, bool show_help, int term_widt
     if (!ch || !shop)
         return;
 
+    (void)show_help;
+    (void)term_width;
+
     ch_printf(ch, "%s[Shop %d]%s %sSTypes: %s%s \n%sITypes: %s%s%s\n",
         OLC_COL_HEADER,
         shop->keeper,
         OLC_COL_RESET,
         OLC_COL_STRING,
         bitset_to_string(shop->shop_type, shop_types).c_str(),
-         OLC_COL_RESET,
-         OLC_COL_STRING,
-         OLC_COL_STRING,         
-         bitset_to_string(shop->buy_type, o_types).c_str(),
+        OLC_COL_RESET,
+        OLC_COL_STRING,
+        OLC_COL_STRING,
+        bitset_to_string(shop->buy_type, o_types).c_str(),
         OLC_COL_RESET
     );
-    ch_printf(ch, "%s[Buy: %s%3d%s %sSell: %s%3d%s %sFix: %s%3d%s %sOpen: %s%3d%s %sClose: %s%3d%s\n",
-         OLC_COL_STRING,
+    ch_printf(ch, "%s[Buy: %s%3d%s %sSell: %s%3d%s %sFix: %s%3d%s %sOpen: %s%3d%s %sClose: %s%3d%s]\n",
+        OLC_COL_STRING,
         OLC_COL_INT,
         shop->profit_buy,
         OLC_COL_RESET,
-         OLC_COL_STRING,
+        OLC_COL_STRING,
         OLC_COL_INT,
         shop->profit_sell,
-         OLC_COL_RESET,
-         OLC_COL_STRING,
-         OLC_COL_INT,         
-         shop->profit_fix,
-         OLC_COL_RESET,
-         OLC_COL_STRING,
-         OLC_COL_INT,         
-            shop->open_hour,
-         OLC_COL_RESET,
-         OLC_COL_STRING,
-         OLC_COL_INT,       
-             shop->close_hour,
-         OLC_COL_RESET
+        OLC_COL_RESET,
+        OLC_COL_STRING,
+        OLC_COL_INT,
+        shop->profit_fix,
+        OLC_COL_RESET,
+        OLC_COL_STRING,
+        OLC_COL_INT,
+        shop->open_hour,
+        OLC_COL_RESET,
+        OLC_COL_STRING,
+        OLC_COL_INT,
+        shop->close_hour,
+        OLC_COL_RESET
     );
+    ch_printf(ch, "%s[SplitRepair: %s%s%s %sRepairOpen: %s%3d%s %sRepairClose: %s%3d%s]\n%sRepairTypes: %s%s%s\n",
+        OLC_COL_STRING,
+        OLC_COL_ENUM,
+        shop->separate_repair ? "true" : "false",
+        OLC_COL_RESET,
+        OLC_COL_STRING,
+        OLC_COL_INT,
+        shop->repair_open_hour,
+        OLC_COL_RESET,
+        OLC_COL_STRING,
+        OLC_COL_INT,
+        shop->repair_close_hour,
+        OLC_COL_RESET,
+        OLC_COL_STRING,
+        OLC_COL_LIST,
+        bitset_to_string(shop->repair_type, o_types).c_str(),
+        OLC_COL_RESET
+    );
+}
+
+void olc_show_craft(CHAR_DATA* ch, CraftRecipe* recipe, bool show_help, int term_width)
+{
+    if (!ch || !recipe)
+        return;
+
+    (void)show_help;
+    const int label_width = 14;
+    auto emit_lines = [ch](const std::vector<std::string>& lines) {
+        for (const auto& l : lines)
+        {
+            send_to_char(l, ch);
+            send_to_char("\n", ch);
+        }
+    };
+
+    const std::string gsn_name =
+        (recipe->gsn >= 0 && recipe->gsn < top_sn && recipe->gsn < MAX_SKILL && skill_table[recipe->gsn] && skill_table[recipe->gsn]->name)
+            ? skill_table[recipe->gsn]->name
+            : "none";
+
+    ch_printf(ch,
+        "%s[Craft %s]%s  Display: %s%s%s  Disabled: %s%s%s\n",
+        OLC_COL_HEADER,
+        recipe->name.empty() ? "(unnamed)" : recipe->name.c_str(),
+        OLC_COL_RESET,
+        OLC_COL_STRING,
+        recipe->display_name.empty() ? "(none)" : recipe->display_name.c_str(),
+        OLC_COL_RESET,
+        OLC_COL_ENUM,
+        recipe->disabled ? "true" : "false",
+        OLC_COL_RESET
+    );
+
+    ch_printf(ch,
+        "%sTimer: %d%s  %sRoomReq:%s %s%s%s  %sGSN:%s %s%s%s\n",
+        OLC_COL_LABEL,
+        recipe->timer_ticks,
+        OLC_COL_RESET,
+        OLC_COL_LABEL, OLC_COL_RESET,
+        OLC_COL_ENUM,
+        enum_to_string_legacy(static_cast<int>(recipe->room_req), craft_room_req_names).c_str(),
+        OLC_COL_RESET,
+        OLC_COL_LABEL, OLC_COL_RESET,
+        OLC_COL_STRING,
+        gsn_name.c_str(),
+        OLC_COL_RESET
+    );
+
+    ch_printf(ch,
+        "%sOutput:%s %s%s%s  %sResultVnum:%s %s%d%s  %sResultType:%s %s%s%s\n",
+        OLC_COL_LABEL, OLC_COL_RESET,
+        OLC_COL_ENUM,
+        enum_to_string_legacy(static_cast<int>(recipe->output_mode), craft_output_mode_names).c_str(),
+        OLC_COL_RESET,
+        OLC_COL_LABEL, OLC_COL_RESET,
+        OLC_COL_INT,
+        recipe->result_vnum,
+        OLC_COL_RESET,
+        OLC_COL_LABEL, OLC_COL_RESET,
+        OLC_COL_ENUM,
+        get_enum_flag_field(recipe->result_item_type, o_types).c_str(),
+        OLC_COL_RESET
+    );
+
+    ch_printf(ch,
+        "%sCustomName:%s %s%s%s  %sExtraArgReq:%s %s%s%s  %sExtraArg:%s %s%s%s\n",
+        OLC_COL_LABEL, OLC_COL_RESET,
+        OLC_COL_ENUM, recipe->allow_custom_name ? "true" : "false", OLC_COL_RESET,
+        OLC_COL_LABEL, OLC_COL_RESET,
+        OLC_COL_ENUM, recipe->requires_extra_arg ? "true" : "false", OLC_COL_RESET,
+        OLC_COL_LABEL, OLC_COL_RESET,
+        OLC_COL_STRING, recipe->extra_arg_name.empty() ? "(none)" : recipe->extra_arg_name.c_str(), OLC_COL_RESET
+    );
+
+    emit_lines(olc_format_line("wearflags", craft_flag_vector_to_string(recipe->set_wear_flags, w_flags), OLC_COL_LIST, label_width, term_width));
+    emit_lines(olc_format_line("objflags", craft_flag_vector_to_string(recipe->set_objflags, obj_flag_table), OLC_COL_LIST, label_width, term_width));
+    emit_lines(olc_format_line("blockedwear", craft_flag_vector_to_string(recipe->blocked_wear_flags, w_flags), OLC_COL_LIST, label_width, term_width));
+    emit_lines(olc_format_line("nametemplate", recipe->name_template.empty() ? "(none)" : recipe->name_template, OLC_COL_STRING, label_width, term_width));
+    emit_lines(olc_format_line("shorttemplate", recipe->short_template.empty() ? "(none)" : recipe->short_template, OLC_COL_STRING, label_width, term_width));
+    emit_lines(olc_format_line("desctemplate", recipe->description_template.empty() ? "(none)" : recipe->description_template, OLC_COL_STRING, label_width, term_width));
+    emit_lines(olc_format_line("slots", craft_slot_summary(recipe), OLC_COL_LIST, label_width, term_width));
+    emit_lines(olc_format_line("derivedvar", craft_derived_var_summary(recipe), OLC_COL_LIST, label_width, term_width));
+    emit_lines(olc_format_line("assignments", craft_assignment_summary(recipe), OLC_COL_LIST, label_width, term_width));
+    emit_lines(olc_format_line("affects", craft_affect_summary(recipe), OLC_COL_LIST, label_width, term_width));
 }
 
 // ------------------------
@@ -7332,6 +7599,9 @@ static bool olc_craft_edit_interpret( CHAR_DATA *ch, const std::string &command,
     if ( !olc_craft_in_edit_mode(ch) || command.empty() )
         return false;
 
+    if ( olc_is_direction_alias(command) )
+        return false;
+
     if ( olc_command_matches(command, "help") || !str_cmp(command, "?") )
     {
         if ( argument.empty() )
@@ -7377,11 +7647,8 @@ static bool olc_craft_edit_interpret( CHAR_DATA *ch, const std::string &command,
 
     if ( olc_command_matches(command, "revert") )
     {
-        if (olc_command_matches(command, "revert"))
-        {
-            olc_craft_edit_revert(ch);
-            return true;
-        }
+        olc_craft_edit_revert(ch);
+        return true;
     }
 
     if ( olc_command_matches(command, "commit") )
@@ -8831,6 +9098,11 @@ static std::string craft_slot_summary( const CraftRecipe *recipe )
         out += " ";
         out += "(";
         out += get_enum_flag_field(slot.item_type, o_types);
+        if ( slot.item_vnum > 0 )
+        {
+            out += ", vnum=";
+            out += std::to_string(slot.item_vnum);
+        }
         out += ", ";
         out += std::to_string(slot.min_count);
         out += "..";
@@ -8976,7 +9248,7 @@ static bool olc_craft_edit_slots_field( CHAR_DATA *ch, CraftRecipe *recipe )
             return false;
         }
 
-        if ( !craft_item_type_from_string(type_s, item_type) )
+        if ( !craft_item_type_from_string(type_s, item_type) || item_type < 0 )
         {
             send_to_char("Unknown item type.\n", ch);
             return false;
@@ -9095,7 +9367,7 @@ static bool olc_craft_edit_slots_field( CHAR_DATA *ch, CraftRecipe *recipe )
         if ( !str_cmp(field, "type") )
         {
             int item_type;
-            if ( !craft_item_type_from_string(value, item_type) )
+            if ( !craft_item_type_from_string(value, item_type) || item_type < 0 )
             {
                 send_to_char("Unknown item type.\n", ch);
                 return false;
@@ -9113,6 +9385,11 @@ static bool olc_craft_edit_slots_field( CHAR_DATA *ch, CraftRecipe *recipe )
             if ( !olc_format_parse_strict_int(value, vnum) || vnum < 0 )
             {
                 send_to_char("vnum must be 0 or a positive object prototype number.\n", ch);
+                return false;
+            }
+            if ( vnum > 0 && !get_obj_index(vnum) )
+            {
+                send_to_char("No object prototype with that vnum exists.\n", ch);
                 return false;
             }
             slot.item_vnum = vnum;
@@ -9276,13 +9553,10 @@ void do_cfedit(CHAR_DATA* ch, char* argument)
         return;
     }
 
-    for (DESCRIPTOR_DATA* d = first_descriptor; d; d = d->next)
+    if (olc_find_concurrent_editor(OlcEditMode::CRAFT_INLINE, recipe, ch))
     {
-        if (d->olc && d->olc->mode == OlcEditMode::CRAFT_INLINE && d->olc->original == recipe)
-        {
-            send_to_char("Another builder is already editing that craft recipe.\n", ch);
-            return;
-        }
+        send_to_char("Another builder is already editing that craft recipe.\n", ch);
+        return;
     }
 
     olc_start(ch, recipe, get_craft_schema(), &craft_olc_ops);
@@ -9385,7 +9659,6 @@ void do_oedit(CHAR_DATA* ch, char* argument)
 void do_medit(CHAR_DATA* ch, char* argument)
 {
     std::string arg1;
-    std::string arg2;
     std::string argstr = argument;
 
     if (!ch || !ch->desc || ch->desc->closing || ch->desc->write_failed)
@@ -9410,7 +9683,6 @@ void do_medit(CHAR_DATA* ch, char* argument)
     }
 
     argstr = one_argument(argstr, arg1);
-    argstr = one_argument(argstr, arg2);
 
     /*
      * Start a new mobile edit session
@@ -9473,6 +9745,12 @@ void do_medit(CHAR_DATA* ch, char* argument)
     if (!ch->game || !victim->pIndexData || !can_mmodify(ch, victim))
         return;
 
+    if (olc_find_concurrent_editor(OlcEditMode::MOBILE_INLINE, victim, ch))
+    {
+        send_to_char("Another builder is already editing that mobile.\n", ch);
+        return;
+    }
+
     olc_start(ch, victim, get_mobile_schema(), &mobile_olc_ops);
     if (!ch->desc->olc)
         return;
@@ -9487,7 +9765,6 @@ void do_medit(CHAR_DATA* ch, char* argument)
 void do_shopset(CHAR_DATA* ch, char* argument)
 {
     std::string arg1;
-    std::string arg2;
     std::string argstr = argument;
     MOB_INDEX_DATA *mob = nullptr;
 
@@ -9514,7 +9791,6 @@ void do_shopset(CHAR_DATA* ch, char* argument)
     }
 
     argstr = one_argument(argstr, arg1);
-    argstr = one_argument(argstr, arg2);
 
     /*
      * Start a new shop edit session
@@ -9524,6 +9800,11 @@ void do_shopset(CHAR_DATA* ch, char* argument)
     if (arg1.empty())
     {
         send_to_char("Usage: shopset <vnum of shop>\n", ch);
+        return;
+    }
+    if (!is_number(arg1))
+    {
+        send_to_char( "Mobile not found.\n", ch );
         return;
     }
     int vnum;
@@ -9554,6 +9835,12 @@ void do_shopset(CHAR_DATA* ch, char* argument)
     if (ch->substate == SUB_RESTRICTED || ch->editor != nullptr)
     {
         send_to_char("You cannot use this command from within another command.\n", ch);
+        return;
+    }
+
+    if (olc_find_concurrent_editor(OlcEditMode::SHOP_INLINE, shop, ch))
+    {
+        send_to_char("Another builder is already editing that shop.\n", ch);
         return;
     }
 

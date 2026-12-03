@@ -189,6 +189,7 @@ bool bitset_apply_from_string(BitSet& bs, const std::string& input, const flag_n
     std::istringstream iss(input);
     std::string token;
     std::vector<std::string> unknown;
+    BitSet next = bs;
     bool changed = false;
 
     while (iss >> token)
@@ -205,7 +206,10 @@ bool bitset_apply_from_string(BitSet& bs, const std::string& input, const flag_n
         }
 
         if (token.empty())
+        {
+            unknown.push_back(std::string(1, op));
             continue;
+        }
 
         const flag_name* flag = nullptr;
 
@@ -227,28 +231,27 @@ bool bitset_apply_from_string(BitSet& bs, const std::string& input, const flag_n
         switch (op)
         {
             case '-':
-                bs.clear(flag->bit);
+                next.clear(flag->bit);
                 break;
 
             case '!':
-                bs.toggle(flag->bit);
+                next.toggle(flag->bit);
                 break;
 
             case '+':
             default:
-                bs.set(flag->bit);
+                next.set(flag->bit);
                 break;
         }
 
         changed = true;
     }
 
-    if (!unknown.empty()) // Not currently handling this as there's nobody to send it to, but may change this later - DV
-    {
-        return changed;
-    }
+    if (!unknown.empty() || !changed)
+        return false;
 
-    return changed;
+    bs = next;
+    return true;
 }
 
 std::vector<std::string> flag_values_vec(const char* const* table)
@@ -1708,6 +1711,9 @@ bool olc_dispatch_entry_command(CHAR_DATA* ch, const std::string& type, const st
             return true;
         }
 
+        if (!rest.empty())
+            snprintf(buf, sizeof(buf), "%s", rest.c_str());
+
         do_redit2(ch, buf);
         return true;
     }
@@ -2340,4 +2346,22 @@ void do_olc(CHAR_DATA* ch, char* argument)
     }
 
     send_to_char("Unknown OLC command. Type 'olc help'.\n", ch);
+}
+
+CHAR_DATA* olc_find_concurrent_editor(OlcEditMode mode, const void* target, CHAR_DATA* self)
+{
+    if (!target)
+        return nullptr;
+
+    for (DESCRIPTOR_DATA* d = first_descriptor; d; d = d->next)
+    {
+        if (!d->character || d->closing || !d->olc)
+            continue;
+        if (self && d->character == self)
+            continue;
+        if (d->olc->mode == mode && d->olc->original == target)
+            return d->character;
+    }
+
+    return nullptr;
 }
