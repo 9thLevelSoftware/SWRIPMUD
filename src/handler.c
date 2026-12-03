@@ -28,7 +28,6 @@
 #include <unordered_set>
 #include "mud.h"
 
-extern sh_int gsn_brew;
 extern void trivia_remove_char( CHAR_DATA *ch );
 extern void arena_cleanup_char( CHAR_DATA *ch );
 extern void auction_cleanup_char( CHAR_DATA *ch );
@@ -317,8 +316,6 @@ int get_exp_worth( CHAR_DATA *ch )
       exp += (int) ( exp * 1.5 );
     if ( IS_AFFECTED(ch, AFF_FIRESHIELD) )
       exp += (int) ( exp * 1.2 );
-    if( IS_AFFECTED( ch, AFF_ICESHIELD ) )
-      exp += ( int )( exp * 1.2 );     
     if ( IS_AFFECTED(ch, AFF_SHOCKSHIELD) )
       exp += (int) ( exp * 1.2 );
     exp = URANGE( MIN_EXP_WORTH, exp, MAX_EXP_WORTH );
@@ -970,7 +967,7 @@ void affect_modify( CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd )
     case APPLY_CLIMB:    apply_skill_modifier( ch, gsn_climb, mod, fAdd );     break;
     case APPLY_GRIP:     apply_skill_modifier( ch, gsn_grip, mod, fAdd );      break;
     case APPLY_SCRIBE:   apply_skill_modifier( ch, gsn_scribe, mod, fAdd );    break;
-    case APPLY_BREW:     apply_skill_modifier( ch, gsn_brew, mod, fAdd );      break;
+    case APPLY_BREW:     /* Reserved in saved affects; no active modifier. */ break;
     case APPLY_SNIPE:    apply_skill_modifier( ch, gsn_snipe, mod, fAdd );     break;
     }
 
@@ -2873,7 +2870,7 @@ const std::string affect_loc_name( int location )
     case APPLY_CLIMB:		return "climb";
     case APPLY_GRIP:		return "grip";
     case APPLY_SCRIBE:		return "scribe";
-    case APPLY_BREW:		return "brew";
+    case APPLY_BREW:		return "reserved_brew";
     case APPLY_WEAPONSPELL:	return "weapon spell";
     case APPLY_WEARSPELL:	return "wear spell";
     case APPLY_REMOVESPELL:	return "remove spell";

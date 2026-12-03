@@ -143,7 +143,6 @@ void do_track( CHAR_DATA *ch, char *argument )
       case BFS_NO_PATH:
          buf = "You can't sense a trail from here.\n";
          send_to_char(buf, ch);
-	 learn_from_failure( ch, gsn_track );
          break;
       default:
          ch_printf(ch, "You sense a trail %s from here...\n", dir_name[dir]);

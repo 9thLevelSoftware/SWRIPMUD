@@ -172,7 +172,6 @@ void do_jumpvector( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou cant figure out the course vectors correctly.\n",ch);
-        learn_from_failure( ch, gsn_shipsystems );
         return;	
     }	
 
@@ -437,7 +436,6 @@ void do_tractorbeam(CHAR_DATA *ch, char *argument )
               return;
 	        }
 	        send_to_char("&RYou fail to work the controls properly.\n",ch);
-	        learn_from_failure( ch, gsn_tractorbeams );
     	   	return;
 
     	case 1:
@@ -496,7 +494,6 @@ void do_tractorbeam(CHAR_DATA *ch, char *argument )
     if ( number_percent( ) >= chance )
     {
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        learn_from_failure( ch, gsn_tractorbeams );
         return;
     }
 
@@ -746,9 +743,6 @@ void do_undock(CHAR_DATA *ch, char *argument)
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou can't figure out which lever to use.\n",ch);
-  
-        learn_from_failure( ch, gsn_shipdocking);
-        space_learn_from_failure( ch, ctx.ship );
         return;
     }           
     if( ctx.ship->docking == SHIP_DOCKED )
@@ -911,8 +905,6 @@ void do_dock(CHAR_DATA *ch, char *argument)
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou can't figure out which lever to use.\n",ch);
-        learn_from_failure( ch, gsn_shipdocking);
-        space_learn_from_failure( ch, ctx.ship );
         return;
     }
     echo_to_ship( AT_YELLOW , ctx.ship , "The ship slowly begins its docking maneuvers.");
@@ -1367,7 +1359,6 @@ void do_guard( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        learn_from_failure( ch, gsn_shipsystems );
         return;	
     }
     
@@ -1453,7 +1444,6 @@ void do_sabotage(CHAR_DATA *ch, char *argument )
             return;
 	        }
 	        send_to_char("&RYou fail to figure out where to start.\n",ch);
-	        learn_from_failure( ch, gsn_sabotage );
     	   	return;
 
     	case 1:
@@ -4252,7 +4242,6 @@ void do_repair_module ( CHAR_DATA *ch, char *argument ) // Coded by Johnson ( Mi
 					}
 				}
 				
-				learn_from_failure( ch, gsn_repairmodule );
     	   		return;
 
     	case 1:

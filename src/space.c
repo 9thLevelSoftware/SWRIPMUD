@@ -7441,7 +7441,6 @@ void do_launch( CHAR_DATA *ch, char *argument )
     }
     set_char_color( AT_RED, ch );
     send_to_char("You fail to work the controls properly!\n",ch);
-    space_learn_from_failure( ch, ctx.ship );
     return;	
 
 }
@@ -7665,7 +7664,6 @@ void do_land( CHAR_DATA *ch, char *argument )
               return;
     }
     send_to_char("You fail to work the controls properly.\n",ch);
-    space_learn_from_failure( ch, ctx.ship );
     return;	
 }
 
@@ -7863,7 +7861,6 @@ void do_accelerate( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) >= chance )
     {
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        space_learn_from_failure( ch, ctx.ship );
         return;
     }
 
@@ -7944,7 +7941,6 @@ void do_trajectory_actual( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     		{ 
 	        send_to_char("&RYou fail to work the controls properly.\n",ch);
-          space_learn_from_failure( ch, ctx.ship );
           return;	
     }
     	
@@ -8020,7 +8016,6 @@ void do_trajectory( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     { 
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        space_learn_from_failure( ch, ctx.ship );
         return;	
     }
     	
@@ -8436,7 +8431,6 @@ void do_autorecharge(CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        learn_from_failure( ch, gsn_shipsystems );
         return;	
     }
     
@@ -8763,7 +8757,6 @@ void do_status(CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou cant figure out what the readout means.\n",ch);
-        learn_from_failure( ch, gsn_shipsystems );
         return;	
     }
         
@@ -8931,7 +8924,6 @@ void do_hyperspace(CHAR_DATA *ch, char *argument )
     if ( number_percent( ) >= chance )
     {
         send_to_char("&RYou can't figure out which lever to use.\n",ch);
-        space_learn_from_failure( ch, ctx.ship );
         return;
     }
     buf = str_printf("%s enters hyperspace." , ctx.ship->name ? ctx.ship->name : "" );
@@ -9076,7 +9068,6 @@ void do_target(CHAR_DATA *ch, char *argument )
                 return;
             }
             send_to_char("&RYou fail to work the controls properly.\n",ch);
-            learn_from_failure( ch, gsn_weaponsystems );
             return;
 
     	  case 1:
@@ -9455,7 +9446,6 @@ static bool fire_lasers( CHAR_DATA *ch, scmd_data &ctx, int basechance )
             str_printf( "Lasers fire from %s at you but miss.", ctx.ship->name ) );
         echo_to_cockpit( AT_ORANGE, ctx.ship,
             str_printf( "The ships lasers fire at %s but miss.", target->name ) );
-        space_learn_combat_from_failure( ch );
 
         buf = str_printf( "Laserfire from %s barely misses %s.",
                           ctx.ship->name, target->name );
@@ -9555,8 +9545,6 @@ static bool fire_ions( CHAR_DATA *ch, scmd_data &ctx, int basechance )
         echo_to_cockpit( AT_ORANGE, ctx.ship,
             str_printf( "The ships ion cannons fire at %s but the blue plasma narrowly misses.",
                         target->name ) );
-
-        space_learn_combat_from_failure( ch );
 
         buf = str_printf( "Blue ion plasma from %s narrowly misses %s.",
                           ctx.ship->name, target->name );
@@ -9690,7 +9678,6 @@ static bool fire_turret_lasers( CHAR_DATA *ch, scmd_data &ctx, int basechance, i
             buf = format_turret_msg( turretstats[turret->type].observermissmsg,
                                      ctx.ship->name, target->name );
             echo_ship_observers( AT_ORANGE, ctx.ship, target, buf );
-            space_learn_combat_from_failure( ch );
             return true;
         }
 
@@ -9842,7 +9829,6 @@ static void calculate_hyperspace_course( CHAR_DATA *ch, const char *argument, bo
     if ( number_percent() > chance )
     {
         send_to_char( "&RYou can't seem to figure the charts out today.\n", ch );
-        learn_from_failure( ch, gsn_navigation );
         return;
     }
 
@@ -9938,7 +9924,6 @@ void do_recharge(CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        learn_from_failure( ch, gsn_shipsystems );
         return;	
     }
 
@@ -10015,7 +10000,6 @@ void do_repairship(CHAR_DATA *ch, char *argument )
               return;
 	        }
 	        send_to_char("&RYou fail to locate the source of the problem.\n",ch);
-	        learn_from_failure( ch, gsn_shipmaintenance );
     	   	return;
 
     	case 1:
@@ -10307,7 +10291,6 @@ void do_radar( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou fail to work the controls properly.\n",ch);
-        learn_from_failure( ch, gsn_navigation );
         return;	
     }
     
@@ -10405,7 +10388,6 @@ void do_autotrack( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYour not sure which switch to flip.\n",ch);
-        learn_from_failure( ch, gsn_shipsystems );
       return;	
     }
    
@@ -10859,7 +10841,6 @@ ch_ret drive_ship( CHAR_DATA *ch, SHIP_DATA *ship, EXIT_DATA  *pexit , int fall 
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou can't figure out which switch it is.\n",ch);
-        learn_from_failure( ch, gsn_speeders );
       return retcode;	
     }
 
@@ -10948,7 +10929,6 @@ void do_chaff( CHAR_DATA *ch, char *argument )
     if ( number_percent( ) > chance )
     {
         send_to_char("&RYou can't figure out which switch it is.\n",ch);
-        learn_from_failure( ch, gsn_weaponsystems );
       return;	
     }
 

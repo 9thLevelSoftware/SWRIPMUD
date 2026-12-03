@@ -8654,12 +8654,6 @@ can do that as well.
 &RSEE ALSO: &Pmodules, install_module, remove_module, show_module&R&W 
 ~
 
-0 'PASS DOOR'~
-Syntax: feel 'pass door'
-
-This power enables the caster to pass through closed doors.
-~
-
 0 PASSWORD~
 &CSyntax &W:&Y password <old-password> <new-password>
  

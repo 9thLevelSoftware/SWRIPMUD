@@ -104,7 +104,6 @@ void do_improve_module( CHAR_DATA *ch, char *argument )
                  return;
                }
          send_to_char("&RYou can't determine what you should be doing.\n",ch);
-         learn_from_failure( ch, gsn_shipmaintenance );
          return; 
      
      case 1:
@@ -209,7 +208,6 @@ void do_reinforcements( CHAR_DATA *ch, char *argument )
             return;
          }
          send_to_char("&RYou call for reinforcements but nobody answers.\n",ch);
-         learn_from_failure( ch, gsn_reinforcements );
          return; 
      
       case 1:
@@ -306,7 +304,6 @@ void do_postguard( CHAR_DATA *ch, char *argument )
             return;
          }
          send_to_char("&RYou call for a guard but nobody answers.\n",ch);
-         learn_from_failure( ch, gsn_postguard );
          return; 
      
       case 1:
@@ -787,7 +784,6 @@ void do_first_aid( CHAR_DATA *ch, char *argument )
    if ( heal > ch->pcdata->learned[gsn_first_aid]*2 )
    {
        ch_printf( ch, "You fail in your attempt at first aid.\n");     
-       learn_from_failure( ch , gsn_first_aid );
        return;
    } 
       
@@ -1042,10 +1038,6 @@ void do_snipe( CHAR_DATA *ch, char *argument )
 
          learn_from_success( ch, gsn_snipe );
       }
-      else
-      {
-         learn_from_failure( ch, gsn_snipe );
-      }
    }
    else
    {
@@ -1079,7 +1071,6 @@ void do_snipe( CHAR_DATA *ch, char *argument )
          if ( char_died(ch) )
             return;
       }
-      learn_from_failure( ch, gsn_snipe );
    }
    if ( !char_died(ch) && ch->in_room != was_in_room && was_in_room )
    {
@@ -1200,20 +1191,14 @@ void do_throw( CHAR_DATA *ch, char *argument )
       if ( char_died(ch) )
          return;
       if ( obj_extracted(obj) )
-      {
-         learn_from_failure( ch, gsn_throw );
          return;
-      }
       if ( !char_died(victim) )
       {
          act( AT_ACTION, "$n throws $p at $N.", ch, obj, victim, TO_NOTVICT );
          if ( char_died(ch) )
             return;
          if ( obj_extracted(obj) )
-         {
-            learn_from_failure( ch, gsn_throw );
             return;
-         }
       }
       if ( !char_died(victim) )
       {
@@ -1221,10 +1206,7 @@ void do_throw( CHAR_DATA *ch, char *argument )
          if ( char_died(ch) )
             return;
          if ( obj_extracted(obj) )
-         {
-            learn_from_failure( ch, gsn_throw );
             return;
-         }
       }
    }
    else if ( arg2.empty() )
@@ -1235,10 +1217,7 @@ void do_throw( CHAR_DATA *ch, char *argument )
       if ( char_died(ch) )
          return;
       if ( obj_extracted(obj) )
-      {
-         learn_from_failure( ch, gsn_throw );
          return;
-      }
       ch_printf( ch, "You throw %s at the floor.\n", obj_short );
       
       victim = NULL;
@@ -1361,7 +1340,6 @@ void do_throw( CHAR_DATA *ch, char *argument )
          if ( obj_extracted(obj) )
          {
             restore_room();
-            learn_from_failure( ch, gsn_throw );
             return;
          }
          if ( !char_died(victim) )
@@ -1372,7 +1350,6 @@ void do_throw( CHAR_DATA *ch, char *argument )
             if ( obj_extracted(obj) )
             {
                restore_room();
-               learn_from_failure( ch, gsn_throw );
                return;
             }
          }
@@ -1384,7 +1361,6 @@ void do_throw( CHAR_DATA *ch, char *argument )
          if ( obj_extracted(obj) )
          {
             restore_room();
-            learn_from_failure( ch, gsn_throw );
             return;
          }
          if ( ch->in_room )
@@ -1410,7 +1386,6 @@ void do_throw( CHAR_DATA *ch, char *argument )
          if ( obj_extracted(obj) )
          {
             restore_room();
-            learn_from_failure( ch, gsn_throw );
             return;
          }
          if ( ch->in_room )
@@ -1453,7 +1428,6 @@ void do_throw( CHAR_DATA *ch, char *argument )
    if ( obj_extracted(obj) )
    {
       restore_room();
-      learn_from_failure( ch, gsn_throw );
       return;
    }
 
@@ -1485,9 +1459,7 @@ void do_throw( CHAR_DATA *ch, char *argument )
 
    restore_room();
    
-   if ( !victim || char_died( victim ) )
-      learn_from_failure( ch, gsn_throw );
-   else
+   if ( victim && !char_died( victim ) )
    {
 
       WAIT_STATE( ch, skill_table[gsn_throw]->beats );
@@ -1497,10 +1469,7 @@ void do_throw( CHAR_DATA *ch, char *argument )
          global_retcode = damage( ch, victim, number_range( obj_weight*2 , (obj_weight*2 + ch->perm_str) ), TYPE_HIT );
       }
       else
-      {
-         learn_from_failure( ch, gsn_throw );
          global_retcode = damage( ch, victim, 0, TYPE_HIT );
-      }
    
       if ( char_died( ch ) )
          return;
@@ -1621,8 +1590,6 @@ void do_beg( CHAR_DATA *ch, char *argument )
                global_retcode = multi_hit( victim, ch, TYPE_UNDEFINED );
       }
 
-      learn_from_failure( ch, gsn_beg );
-
       return;
    }
 
@@ -1635,7 +1602,6 @@ void do_beg( CHAR_DATA *ch, char *argument )
    {
       do_look( victim , ch->name );
       do_say(victim, "Sorry I have nothing to spare.");
-      learn_from_failure( ch, gsn_beg );
       return;
    }
 
@@ -1729,7 +1695,6 @@ void do_hijack( CHAR_DATA *ch, char *argument )
    if ( number_percent( ) > chance )
    {  
       send_to_char("You fail to figure out the correct launch code.\n",ch);
-      learn_from_failure( ch, gsn_hijack );
       return;
    }
                 
@@ -1815,12 +1780,6 @@ void do_hijack( CHAR_DATA *ch, char *argument )
    }
    set_char_color( AT_RED, ch );
    send_to_char("You fail to work the controls properly!\n",ch);
-   if ( ship->shipclass == FIGHTER_SHIP )
-      learn_from_failure( ch, gsn_starfighters );
-   if ( ship->shipclass == MIDSIZE_SHIP )
-   learn_from_failure( ch, gsn_midships );
-   if ( ship->shipclass == CAPITAL_SHIP )
-      learn_from_failure( ch, gsn_capitalships );
    return; 
      
 }
@@ -1869,7 +1828,6 @@ void do_add_patrol ( CHAR_DATA *ch , char *argument )
             return;
          }
          send_to_char("&RYou call for a guard but nobody answers.\n",ch);
-         learn_from_failure( ch, gsn_addpatrol );
          return;
      
       case 1:
@@ -1967,7 +1925,6 @@ void do_special_forces ( CHAR_DATA *ch , char *argument )
             return;
          }
          send_to_char("&RYou call for reinforcements but nobody answers.\n",ch);
-         learn_from_failure( ch, gsn_specialforces );
          return;
 
       case 1:
@@ -2065,7 +2022,6 @@ void do_elite_guard ( CHAR_DATA *ch , char *argument )
             return;
          }
          send_to_char("&RYou call for a guard but nobody answers.\n",ch);
-         learn_from_failure( ch, gsn_eliteguard );
          return;
 
       case 1:
@@ -2909,7 +2865,6 @@ void do_gather_intelligence( CHAR_DATA *ch, char *argument )
     }
     if ( !IS_NPC(ch) && number_percent() > ch->pcdata->learned[gsn_gather_intelligence] )
     {
-        learn_from_failure(ch, gsn_gather_intelligence);
         send_to_char("You fail to gather information on that individual.\n", ch);
         return;
     }
@@ -3167,7 +3122,6 @@ void do_cutdoor( CHAR_DATA *ch, char *argument )
    ch, NULL, keyword, TO_CHAR );
   act(AT_SKILL, "$n cuts at the $d, but just scores it.",
    ch, NULL, keyword, TO_ROOM );
-  learn_from_failure(ch, gsn_cutdoor);
   damage( ch, ch, ( ch->max_hit / 20 ) + 10, gsn_cutdoor );
      }
  }    
@@ -3177,7 +3131,6 @@ void do_cutdoor( CHAR_DATA *ch, char *argument )
   ch, NULL, NULL, TO_CHAR );
      act(AT_SKILL, "$n cuts at the wall, but just scores it.",
   ch, NULL, NULL, TO_ROOM );
-     learn_from_failure(ch, gsn_cutdoor);
      damage( ch, ch, ( ch->max_hit / 20 ) + 10, gsn_cutdoor );
  }
  if ( char_died(ch) || !ch->in_room )

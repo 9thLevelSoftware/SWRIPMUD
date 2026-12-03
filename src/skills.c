@@ -317,7 +317,6 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
 	   > (IS_NPC(ch) ? 75 : ch->pcdata->learned[sn]) )
 	{
 	    failed_casting( skill_table[sn], ch, victim, obj );
-	    learn_from_failure( ch, sn );
 	    if ( mana )
 	    {
 		  ch->mana -= mana/2;
@@ -340,10 +339,7 @@ bool check_skill( CHAR_DATA *ch, const std::string& command, const std::string& 
 	    return TRUE;
 
 	if ( retcode == rSPELL_FAILED )
-	{
-	    learn_from_failure( ch, sn );
 	    retcode = rNONE;
-	}
 	else
 	    learn_from_success( ch, sn );
 
@@ -619,7 +615,7 @@ void do_sset( CHAR_DATA *ch, char *argument )
 	  send_to_char( "\nField being one of:\n",			ch );
 	  send_to_char( "  name code target minpos slot mana beats dammsg wearoff guild minlevel\n", ch );
 	  send_to_char( "  type damtype acttype classtype powertype flag dice value difficulty affect\n", ch );
-	  send_to_char( "  rmaffect level adept hit miss die imm (char/vict/room)\n", ch );
+	  send_to_char( "  rmaffect level hit miss die imm (char/vict/room)\n", ch );
 	  send_to_char( "  components teachers\n",			ch );
 	  send_to_char( "Affect having the fields: <location> <modfifier> [duration] [bitvector]\n", ch );
 	  send_to_char( "(See AFFECTTYPES for location, and AFFECTED_BY for bitvector)\n", ch );
@@ -1017,10 +1013,6 @@ void do_sset( CHAR_DATA *ch, char *argument )
 	    send_to_char( "Ok.\n", ch );
 	    return;
 	}
-	if ( !str_cmp( arg2, "adept" ) )
-	{
-	    return;
-	}
 	if ( !str_cmp( arg2, "name" ) )
 	{
 	    STR_DISPOSE(skill->name);
@@ -1311,12 +1303,6 @@ void learn_from_success( CHAR_DATA *ch, int sn )
     }
 }
 
-
-void learn_from_failure( CHAR_DATA *, int )
-{
-    // Skill progression is awarded on success.
-}
-
 void do_gouge( CHAR_DATA *ch, char *argument )
 {
     CHAR_DATA *victim;
@@ -1386,7 +1372,6 @@ void do_gouge( CHAR_DATA *ch, char *argument )
     {
 	WAIT_STATE( ch, skill_table[gsn_gouge]->beats );
 	global_retcode = damage( ch, victim, 0, gsn_gouge );
-	learn_from_failure( ch, gsn_gouge );
     }
 
     return;
@@ -1503,7 +1488,6 @@ void do_detrap( CHAR_DATA *ch, char *argument )
     {
        send_to_char( "Ooops!\n", ch );
        spring_trap( ch, trap );
-       learn_from_failure( ch, gsn_detrap );
        return;
     }
 
@@ -1630,7 +1614,6 @@ void do_dig( CHAR_DATA *ch, char *argument )
 		return;
 	    }
 	}
-	learn_from_failure( ch, gsn_dig );
 	send_to_char( "Your dig did not discover any exit...\n", ch );
 	act( AT_PLAIN, "$n's dig did not discover any exit...", ch, NULL, NULL, TO_ROOM );
 	return;
@@ -1655,7 +1638,6 @@ void do_dig( CHAR_DATA *ch, char *argument )
     {
 	send_to_char( "Your dig uncovered nothing.\n", ch );
 	act( AT_PLAIN, "$n's dig uncovered nothing.", ch, NULL, NULL, TO_ROOM );
-	learn_from_failure( ch, gsn_dig );
 	return;
     }
 
@@ -1763,7 +1745,6 @@ void do_search( CHAR_DATA *ch, char *argument )
     if ( (!startobj && door == -1) || IS_NPC(ch) )
     {
 	send_to_char( "You find nothing.\n", ch );
-	learn_from_failure( ch, gsn_search );
 	return;
     }
 
@@ -1799,7 +1780,6 @@ void do_search( CHAR_DATA *ch, char *argument )
     if ( !found )
     {
        send_to_char( "You find nothing.\n", ch );
-       learn_from_failure( ch, gsn_search );
        return;
     }
 
@@ -1890,7 +1870,6 @@ void do_steal( CHAR_DATA *ch, char *argument )
 	  do_yell( victim, buf );
 	}
 
-	learn_from_failure( ch, gsn_steal );
 	if ( !IS_NPC(ch) )
 	{
 	    if ( legal_loot( ch, victim ) )
@@ -1930,7 +1909,6 @@ void do_steal( CHAR_DATA *ch, char *argument )
 	if ( amount <= 0 )
 	{
 	    send_to_char( "You couldn't get any credits.\n", ch );
-	    learn_from_failure( ch, gsn_steal );
 	    return;
 	}
 
@@ -1960,7 +1938,6 @@ void do_steal( CHAR_DATA *ch, char *argument )
              {
 	       ch_printf( ch, "They are wearing %s on top of %s.\n", obj_next->short_descr, obj->short_descr);
 	       send_to_char( "You'll have to steal that first.\n", ch );	
-	       learn_from_failure( ch, gsn_steal );
 	       return;
              }
              else
@@ -1969,7 +1946,6 @@ void do_steal( CHAR_DATA *ch, char *argument )
         }
            
 	send_to_char( "You can't seem to find it.\n", ch );
-	learn_from_failure( ch, gsn_steal );
 	return;
     }
 
@@ -1978,21 +1954,18 @@ void do_steal( CHAR_DATA *ch, char *argument )
     ||	 IS_OBJ_STAT(obj, ITEM_PROTOTYPE))
     {
 	send_to_char( "You can't manage to pry it away.\n", ch );
-	learn_from_failure( ch, gsn_steal );
 	return;
     }
 
     if ( ch->carry_number + (get_obj_number(obj)/obj->count) > can_carry_n( ch ) )
     {
 	send_to_char( "You have your hands full.\n", ch );
-	learn_from_failure( ch, gsn_steal );
 	return;
     }
 
     if ( ch->carry_weight + (get_obj_weight(obj)/obj->count) > can_carry_w( ch ) )
     {
 	send_to_char( "You can't carry that much weight.\n", ch );
-	learn_from_failure( ch, gsn_steal );
 	return;
     }
 
@@ -2094,7 +2067,6 @@ void do_backstab( CHAR_DATA *ch, char *argument )
     }
     else
     {
-	learn_from_failure( ch, gsn_backstab );
 	global_retcode = damage( ch, victim, 0, gsn_backstab );
     }
     return;
@@ -2173,7 +2145,6 @@ void do_rescue( CHAR_DATA *ch, char *argument )
 	send_to_char( "You fail the rescue.\n", ch );
 	act( AT_SKILL, "$n tries to rescue you!", ch, NULL, victim, TO_VICT   );
 	act( AT_SKILL, "$n tries to rescue $N!", ch, NULL, victim, TO_NOTVICT );
-	learn_from_failure( ch, gsn_rescue );
 	gmcp_evt_char_stats(ch);
 	return;
     }
@@ -2230,7 +2201,6 @@ void do_kick( CHAR_DATA *ch, char *argument )
     }
     else
     {
-	learn_from_failure( ch, gsn_kick );
 	global_retcode = damage( ch, victim, 0, gsn_kick );
     }
     return;
@@ -2306,7 +2276,6 @@ void do_punch( CHAR_DATA *ch, char *argument )
     }
     else
     {
-	learn_from_failure( ch, gsn_punch );
 	global_retcode = damage( ch, victim, 0, gsn_punch );
     }
     gmcp_evt_char_stats(ch);	
@@ -2359,7 +2328,6 @@ void do_bash( CHAR_DATA *ch, char *argument )
     else
     {
 	WAIT_STATE( ch,     2 * PULSE_VIOLENCE );
-	learn_from_failure( ch, gsn_bash );
 	global_retcode = damage( ch, victim, 0, gsn_bash );
     }
     return;
@@ -2443,7 +2411,6 @@ void do_stun( CHAR_DATA *ch, char *argument )
     {
 	WAIT_STATE( ch,     2 * PULSE_VIOLENCE );
 	ch->move -= 5;
-	learn_from_failure( ch, gsn_stun );
 	gmcp_evt_char_vitals(ch);
 	act( AT_SKILL, "$N charges at you screaming, but you dodge out of the way.", victim, NULL, ch, TO_CHAR );
 	act( AT_SKILL, "Your attempt to stun $N leaves you racing past $E as $e laughs.", ch, NULL, victim, TO_CHAR );
@@ -2471,19 +2438,16 @@ void disarm( CHAR_DATA *ch, CHAR_DATA *victim )
 
     if ( get_eq_char( ch, WEAR_WIELD ) == NULL && number_bits( 1 ) == 0 )
     {
-	learn_from_failure( ch, gsn_disarm );
 	return;
     }
 
     if ( IS_NPC( ch ) && !can_see_obj( ch, obj ) && number_bits( 1 ) == 0)
     {
-	learn_from_failure( ch, gsn_disarm );
 	return;
     }
  
     if ( check_grip( ch, victim ) )
     {
-	learn_from_failure( ch, gsn_disarm );
 	return;
     }
 
@@ -2558,7 +2522,6 @@ void do_disarm( CHAR_DATA *ch, char *argument )
     else
     {
 	send_to_char( "You failed.\n", ch );
-	learn_from_failure( ch, gsn_disarm );
     }
     return;
 }
@@ -2663,7 +2626,6 @@ void do_pick( CHAR_DATA *ch, char *argument )
 	if ( IS_SET(pexit->exit_info, EX_PICKPROOF) )
 	{
 	   send_to_char( "You failed.\n", ch );
-	   learn_from_failure( ch, gsn_pick_lock );
 	   check_room_for_traps( ch, TRAP_PICK | trap_door[pexit->vdir] );
 	   return;
 	}
@@ -2671,7 +2633,6 @@ void do_pick( CHAR_DATA *ch, char *argument )
         if ( !IS_NPC(ch) && number_percent( ) > ch->pcdata->learned[gsn_pick_lock] )
         {
 	  send_to_char( "You failed.\n", ch);
-	  learn_from_failure( ch, gsn_pick_lock );
 	  return;
         }
 
@@ -2702,7 +2663,6 @@ void do_pick( CHAR_DATA *ch, char *argument )
 	if ( IS_SET(obj->value[1], CONT_PICKPROOF) )
 	{
 	   send_to_char( "You failed.\n", ch );
-	   learn_from_failure( ch, gsn_pick_lock );
 	   check_for_trap( ch, obj, TRAP_PICK );
 	   return;
 	}
@@ -2710,7 +2670,6 @@ void do_pick( CHAR_DATA *ch, char *argument )
         if ( !IS_NPC(ch) && number_percent( ) > ch->pcdata->learned[gsn_pick_lock] )
         {
 	  send_to_char( "You failed.\n", ch);
-	  learn_from_failure( ch, gsn_pick_lock );
 	  return;
         }
 
@@ -2744,7 +2703,6 @@ void do_pick( CHAR_DATA *ch, char *argument )
    	     if ( IS_NPC(ch) || !ch->pcdata || number_percent( ) > ch->pcdata->learned[gsn_pickshiplock] )
              {
 		send_to_char( "You failed.\n", ch);
-		learn_from_failure( ch, gsn_pickshiplock );
             if ( ship->alarm == 0 )
                 return;
 			if ( !str_cmp("Public",ship->owner) )
@@ -2900,8 +2858,6 @@ void do_sneak( CHAR_DATA *ch, char *argument )
 	affect_to_char( ch, &af );
 	learn_from_success( ch, gsn_sneak );
     }
-    else
-	learn_from_failure( ch, gsn_sneak );
 
     return;
 }
@@ -2932,8 +2888,6 @@ void do_hide( CHAR_DATA *ch, char *argument )
 		BV_SET_BIT(ch->affected_by, AFF_HIDE);
 		learn_from_success( ch, gsn_hide );
     }
-    else
-		learn_from_failure( ch, gsn_hide );
     return;
 }
 
@@ -3123,7 +3077,6 @@ void do_aid( CHAR_DATA *ch, char *argument )
     if ( !IS_NPC(ch) && percent > ch->pcdata->learned[gsn_aid] )
     {
 	send_to_char( "You fail.\n", ch );
-	learn_from_failure( ch, gsn_aid );
 	return;
     }
     
@@ -3209,7 +3162,6 @@ void do_mount( CHAR_DATA *ch, char *argument )
 	act( AT_SKILL, "You unsuccessfully try to mount $N.", ch, NULL, victim, TO_CHAR );
 	act( AT_SKILL, "$n unsuccessfully attempts to mount $N.", ch, NULL, victim, TO_NOTVICT );
 	act( AT_SKILL, "$n tries to mount you.", ch, NULL, victim, TO_VICT );
-	learn_from_failure( ch, gsn_mount );
     }
     return;
 }
@@ -3241,7 +3193,6 @@ void do_dismount( CHAR_DATA *ch, char *argument )
 	act( AT_SKILL, "You fall off while dismounting $N.  Ouch!", ch, NULL, victim, TO_CHAR );
 	act( AT_SKILL, "$n falls off of $N while dismounting.", ch, NULL, victim, TO_NOTVICT );
 	act( AT_SKILL, "$n falls off your back.", ch, NULL, victim, TO_VICT );
-	learn_from_failure( ch, gsn_mount );
 	BV_REMOVE_BIT( victim->act, ACT_MOUNTED );
 	ch->mount = NULL;
 	ch->position = POS_SITTING;
@@ -3288,10 +3239,7 @@ bool check_parry( CHAR_DATA *ch, CHAR_DATA *victim )
     chances = URANGE ( 10 , chances , 90 );
  
     if ( number_range( 1, 100 ) > chances )
-    {
-	learn_from_failure( victim, gsn_parry );
 	return FALSE;
-    }
     if ( !IS_NPC(victim)
          && !BV_IS_SET( victim->pcdata->flags, PCFLAG_GAG) ) /*SB*/
     act( AT_SKILL, "You parry $n's attack.",  ch, NULL, victim, TO_VICT    );
@@ -3327,10 +3275,7 @@ bool check_dodge( CHAR_DATA *ch, CHAR_DATA *victim )
     chances += 5*(get_curr_dex(victim) - 20);
 
     if ( number_range( 1, 100 ) > chances )
-    {
-	learn_from_failure( victim, gsn_dodge );
         return FALSE;
-    }
 
     if ( !IS_NPC(victim) && !BV_IS_SET( victim->pcdata->flags, PCFLAG_GAG) )    
     act( AT_SKILL, "You dodge $n's attack.", ch, NULL, victim, TO_VICT    );
@@ -3445,7 +3390,6 @@ void do_poison_weapon( CHAR_DATA *ch, char *argument )
 	    extract_obj( pobj );
 	if ( !obj_extracted( wobj ) )
 	    extract_obj( wobj );
-	learn_from_failure( ch, gsn_poison_weapon );
 	return;
     }
     separate_obj( obj );
@@ -3623,20 +3567,6 @@ void do_scribe( CHAR_DATA *ch, char *argument )
 
  
 
-     if ( !process_spell_components( ch, sn ) )
-
-     {
-
-        learn_from_failure( ch, gsn_scribe );
-
-        ch->mana -= (mana / 2);
-
-        return;
-
-     }
-
- 
-
      if ( obj_extracted(scroll) )
        return;
 
@@ -3648,8 +3578,6 @@ void do_scribe( CHAR_DATA *ch, char *argument )
        set_char_color ( AT_MAGIC, ch );
 
        send_to_char("The magic surges outof control and destroys the scroll!.\n", ch);
-
-       learn_from_failure( ch, gsn_scribe );
 
        ch->mana -= (mana / 2);
 
@@ -3717,8 +3645,6 @@ void do_scribe( CHAR_DATA *ch, char *argument )
 
         send_to_char("The magic surges out of control and destroys the book!.\n", ch);
 
-        learn_from_failure( ch, gsn_scribe );
-
         ch->mana -= (mana / 2);
 
         extract_obj(scroll);
@@ -3764,8 +3690,6 @@ void do_scribe( CHAR_DATA *ch, char *argument )
         set_char_color ( AT_MAGIC, ch );
 
         send_to_char("The magic surges outof control and destroys the scroll!.\n", ch);
-
-        learn_from_failure( ch, gsn_scribe );
 
         ch->mana -= (mana / 2);
 
@@ -3820,10 +3744,7 @@ bool check_grip( CHAR_DATA *ch, CHAR_DATA *victim )
     chance += (2 * (get_curr_lck(victim) - 13 ) );
 
     if ( number_percent( ) >= chance + victim->top_level - ch->top_level )
-    {
-	learn_from_failure( victim, gsn_grip );
         return FALSE;
-    }
     act( AT_SKILL, "You evade $n's attempt to disarm you.", ch, NULL, victim, TO_VICT    );
     act( AT_SKILL, "$N holds $S weapon strongly, and is not disarmed.", 
   	 ch, NULL, victim, TO_CHAR    );
@@ -3911,7 +3832,6 @@ void do_circle( CHAR_DATA *ch, char *argument )
     }
     else
     {
-	learn_from_failure( ch, gsn_circle );
 	global_retcode = damage( ch, victim, 0, gsn_circle );
     }
     return;
@@ -3940,7 +3860,6 @@ void do_berserk( CHAR_DATA *ch, char *argument )
   if ( !chance(ch, percent) )
   {
     send_to_char( "You couldn't build up enough rage.\n", ch);
-    learn_from_failure(ch, gsn_berserk);
     return;
   }
   af.type = gsn_berserk;
@@ -4015,8 +3934,6 @@ void do_hitall( CHAR_DATA *ch, char *argument )
   ch->move = UMAX(0, ch->move-nvict*3+nhit);
   if ( nhit )
     learn_from_success(ch, gsn_hitall);
-  else
-    learn_from_failure(ch, gsn_hitall);
 	gmcp_evt_char_vitals(ch);
   return;
 }
@@ -4065,7 +3982,6 @@ void do_scan( CHAR_DATA *ch, char *argument )
   {
     act( AT_GREY, "You stop scanning $t as your vision blurs.", ch,
 	dir_name[dir], NULL, TO_CHAR );
-    learn_from_failure( ch, gsn_scan );
     return;
   }
 
@@ -4294,7 +4210,6 @@ void do_study( CHAR_DATA *ch, char *argument ) /* study by Absalom */
 	if ( number_percent() >= 55 + ch->pcdata->learned[gsn_study] * 4/5)
 	{
 	  send_to_char("You cannot glean any knowledge from it.\n",ch);
-	  learn_from_failure( ch, gsn_study );
 	  return;
 	}
 	if( ch->pcdata->learned[sn] <= 0 )
@@ -4323,7 +4238,6 @@ void do_study( CHAR_DATA *ch, char *argument ) /* study by Absalom */
 	if ( number_percent() >= 15 + ch->pcdata->learned[gsn_study] * 4/5)
 	{
 	  send_to_char("You cannot glean any knowledge from it.\n",ch);
-	  learn_from_failure( ch, gsn_study );
 	  act( AT_FIRE, "$p burns brightly and is gone.", ch, obj, NULL, TO_CHAR );
 	  separate_obj( obj );	
 	  extract_obj( obj );

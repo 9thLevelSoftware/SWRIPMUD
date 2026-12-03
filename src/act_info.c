@@ -803,9 +803,6 @@ void show_char_to_char_1( CHAR_DATA *victim, CHAR_DATA *ch )
 	show_list_to_char( victim->first_carrying, ch, TRUE, TRUE );
 	learn_from_success( ch, gsn_peek );
     }
-    else
-      if ( ch->pcdata->learned[gsn_peek] )
-        learn_from_failure( ch, gsn_peek );
 
     return;
 }

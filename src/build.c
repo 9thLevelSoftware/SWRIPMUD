@@ -183,7 +183,7 @@ const flag_name aff_flags[] =
     { AFF_FIRESHIELD,     "fireshield" },
     { AFF_SHOCKSHIELD,    "shockshield" },
     { AFF_BIND,           "bind" },
-    { AFF_ICESHIELD,      "iceshield" },
+    { _AFF_RESERVED_28,   "_reserved_28" },
     { AFF_POSSESS,        "possess" },
     { AFF_BERSERK,        "berserk" },
     { AFF_AQUA_BREATH,    "aqua_breath" },
@@ -395,7 +395,7 @@ const flag_name a_types[] =
     { APPLY_CLIMB,           "climb" },
     { APPLY_GRIP,            "grip" },
     { APPLY_SCRIBE,          "scribe" },
-    { APPLY_BREW,            "brew" },
+    { APPLY_BREW,            "_reserved_brew" },
     { APPLY_WEARSPELL,       "wearspell" },
     { APPLY_REMOVESPELL,     "removespell" },
     { APPLY_EMOTION,         "emotion" },
@@ -626,8 +626,8 @@ char *	const	part_flags [] =
 
 char *	const	attack_flags [] =
 {
-"bite", "claws", "tail", "sting", "punch", "kick", 
-"trip", "bash", "stun", "gouge", "backstab", "r11", "r12", "r13", "r14", "r15", "r16", "r17", 
+"r0", "r1", "r2", "r3", "punch", "kick", 
+"trip", "r7", "r8", "r9", "backstab", "r11", "r12", "r13", "r14", "r15", "r16", "r17", 
 "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29",
 "r30", "r31", nullptr
 };
@@ -979,11 +979,29 @@ int get_otype( const std::string& type )
 	return x->bit;
 }
 
+static bool is_reserved_flag_name( const char *name )
+{
+	if ( !name || name[0] == '\0' )
+		return false;
+	if ( !str_prefix( "_reserved_", name ) )
+		return true;
+	if ( (name[0] == 'r' || name[0] == 'R') && isdigit(static_cast<unsigned char>(name[1])) )
+	{
+		for ( size_t i = 2; name[i] != '\0'; ++i )
+		{
+			if ( !isdigit(static_cast<unsigned char>(name[i])) )
+				return false;
+		}
+		return true;
+	}
+	return false;
+}
+
 int get_aflag( const std::string& flag )
 {
 	const flag_name* x;
 	x = find_flag(aff_flags, flag);
-	if (!x)
+	if (!x || x->bit == _AFF_RESERVED_28 || is_reserved_flag_name(x->name))
 		return -1;
 	return x->bit;		
 }
@@ -1010,7 +1028,7 @@ int get_atype( const std::string& type )
 {
 	const flag_name* x;
 	x = find_flag(a_types, type);
-	if (!x)
+	if (!x || x->bit == APPLY_BREW || is_reserved_flag_name(x->name))
 		return -1;
 	return x->bit;
 }
@@ -1184,12 +1202,8 @@ int get_partflag( const std::string& flag )
 size_t get_attackflag( const std::string& flag )
 {
     for ( size_t x = 0; x < 32 && attack_flags[x] != nullptr; ++x )
-      if ( !str_cmp( flag, attack_flags[x] ) )
+      if ( !is_reserved_flag_name( attack_flags[x] ) && !str_cmp( flag, attack_flags[x] ) )
         return x;
-    if ( !str_cmp( flag, "r7" ) )
-      return 7;
-    if ( !str_cmp( flag, "r9" ) )
-      return 9;
     return BIT_NOTFOUND;
 }
 
@@ -1198,7 +1212,7 @@ int get_defenseflag( const std::string& flag )
     int x;
 
     for ( x = 0; x < 32 && defense_flags[x] != nullptr; x++ )
-      if ( !str_cmp( flag, defense_flags[x] ) )
+      if ( !is_reserved_flag_name( defense_flags[x] ) && !str_cmp( flag, defense_flags[x] ) )
         return x;
     return -1;
 }
@@ -3138,8 +3152,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	if ( argstr.empty() )
 	{
 	    send_to_char( "Usage: mset <victim> attack <flag> [flag]...\n", ch );
-	    send_to_char( "bite          claws        tail        sting      punch        kick\n", ch );
-	    send_to_char( "trip          bash         stun        gouge      backstab\n", ch );
+	    send_to_char( "punch        kick         trip         backstab\n", ch );
 	    return;
 	}
 	while ( !argstr.empty() )
@@ -3168,7 +3181,7 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	if ( argstr.empty() )
 	{
 	    send_to_char( "Usage: mset <victim> defense <flag> [flag]...\n", ch );
-	    send_to_char( "parry        dodge\n",ch );
+	    send_to_char( "parry        dodge        disarm       grip\n",ch );
 	    return;
 	}
 	while ( !argstr.empty() )
@@ -4137,7 +4150,7 @@ void do_oset( CHAR_DATA *ch, char *argument )
 			send_to_char( "backstab    pick        track       steal         sneak        hide\n", ch );
 			send_to_char( "detrap      dodge       peek        scan          gouge        search\n", ch );
 			send_to_char( "mount       disarm      kick        parry         bash         stun\n", ch );
-			send_to_char( "punch       climb       grip        scribe        brew\n", ch );
+			send_to_char( "punch       climb       grip        scribe\n", ch );
 			return;
 		}
 		loc = get_atype( arg2 );

@@ -130,6 +130,7 @@ bool olc_mobile_set_level(CHAR_DATA* mob, const std::string& value);
 bool olc_mobile_set_speaking(CHAR_DATA* mob, const std::string& value);
 bool olc_mobile_set_ris_field(CHAR_DATA* mob, int CHAR_DATA::*member, const std::string& value);
 std::string olc_mobile_get_ris_field(CHAR_DATA* mob, int CHAR_DATA::*member);
+bool olc_mobile_set_affected_field(CHAR_DATA* mob, const std::string& value);
 bool olc_mobile_set_legacy_bits_field(CHAR_DATA* mob, int CHAR_DATA::*member, const std::string& value, const char* const* table);
 std::string olc_mobile_get_legacy_bits_field(CHAR_DATA* mob, int CHAR_DATA::*member, const char* const* table);
 bool olc_mobile_set_spec(CHAR_DATA* mob, const std::string& value);
@@ -475,7 +476,10 @@ static std::vector<OlcField<CHAR_DATA>> mob_fields =
     make_olc_int_field<CHAR_DATA>( "sav4", &CHAR_DATA::saving_breath, "+/-perc Save vs breath - only used on breath attacks, so not used in SWRIP", -30, 30 ),
     make_olc_int_field<CHAR_DATA>( "sav5", &CHAR_DATA::saving_spell_staff, "+/-perc Save vs spell/staff - generic save against most spells, so I'd call it general force resistance", -30, 30 ),
     make_olc_flag_field<CHAR_DATA>( "flags", &CHAR_DATA::act, act_flags, "NPC specific flags" ),
-    make_olc_flag_field<CHAR_DATA>( "affected", &CHAR_DATA::affected_by, aff_flags, "What the mob is affected by by default." ),
+    OlcField<CHAR_DATA>{ "affected", OlcValueType::FLAG, (const void*)aff_flags, OlcMetaType::FLAG_TABLE, nullptr,
+        [](CHAR_DATA* mob, const std::string& value) -> bool { return olc_mobile_set_affected_field(mob, value); },
+        [](CHAR_DATA* mob) -> std::string { return get_flag_field(mob->affected_by, aff_flags); },
+        nullptr, nullptr, 0, "What the mob is affected by by default.", INT_MIN, INT_MAX, false },
     make_olc_flag_field<CHAR_DATA>( "vip", &CHAR_DATA::vip_flags, planet_flags, "What planet the mob is a citizen of - determines if there's a wanted flag applied on being killed" ),
     make_olc_int_field<CHAR_DATA>( "force", &CHAR_DATA::max_mana, "Force points - overall mana (yes, I said it) pool" ),
     make_olc_int_field<CHAR_DATA>( "move", &CHAR_DATA::max_move, "Movement points - basically?  Stamina - you need it to move and do some other physical skills" ),
@@ -5099,6 +5103,50 @@ bool olc_mobile_set_spec2(CHAR_DATA* mob, const std::string& value)
     return true;
 }
 
+static bool olc_is_reserved_legacy_token(const char* name)
+{
+    if (!name || name[0] == '\0')
+        return false;
+    if (!str_prefix("_reserved_", name))
+        return true;
+    if ((name[0] == 'r' || name[0] == 'R') && isdigit(static_cast<unsigned char>(name[1])))
+    {
+        for (size_t i = 2; name[i] != '\0'; ++i)
+        {
+            if (!isdigit(static_cast<unsigned char>(name[i])))
+                return false;
+        }
+        return true;
+    }
+    return false;
+}
+
+bool olc_mobile_set_affected_field(CHAR_DATA* mob, const std::string& value)
+{
+    if (!mob)
+        return false;
+
+    std::istringstream iss(value);
+    std::string token;
+    while (iss >> token)
+    {
+        char op = 0;
+        if (!token.empty() && (token[0] == '+' || token[0] == '-' || token[0] == '!'))
+        {
+            op = token[0];
+            token.erase(0, 1);
+        }
+        if (token.empty())
+            continue;
+
+        const flag_name* flag = find_flag(aff_flags, token);
+        if (flag && op != '-' && (flag->bit == _AFF_RESERVED_28 || olc_is_reserved_legacy_token(flag->name)))
+            return false;
+    }
+
+    return set_flag_field(mob->affected_by, value, aff_flags);
+}
+
 bool olc_mobile_set_legacy_bits_field(CHAR_DATA* mob, int CHAR_DATA::*member,
                                           const std::string& value,
                                           const char* const* table)
@@ -5137,6 +5185,9 @@ bool olc_mobile_set_legacy_bits_field(CHAR_DATA* mob, int CHAR_DATA::*member,
         }
 
         if (flag < 0 || flag > 31)
+            return false;
+
+        if (op != '-' && olc_is_reserved_legacy_token(table[flag]))
             return false;
 
         switch (op)
@@ -7727,7 +7778,7 @@ static void olc_craft_show_affect_location_choices( CHAR_DATA *ch )
 
     for ( int i = 0; i < MAX_APPLY_TYPE; ++i )
     {
-        if ( !a_types[i].name || a_types[i].name[0] == '\0' )
+        if ( !a_types[i].name || a_types[i].name[0] == '\0' || !str_prefix("_reserved_", a_types[i].name) )
             continue;
 
         ch_printf(ch, "  %-2d %s\n", i, a_types[i].name);
@@ -7915,7 +7966,7 @@ static bool olc_craft_edit_affects_field( CHAR_DATA *ch, CraftRecipe *recipe )
             }
 
             const flag_name *flag = find_flag( aff_flags, value );
-            if ( !flag || flag->bit >= AFF_MAX )
+            if ( !flag || flag->bit >= AFF_MAX || flag->bit == _AFF_RESERVED_28 || !str_prefix("_reserved_", flag->name) )
             {
                 send_to_char("Unknown affect bitvector.\n", ch);
                 return false;

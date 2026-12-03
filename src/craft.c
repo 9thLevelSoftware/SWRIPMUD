@@ -137,12 +137,6 @@ static bool craft_knows_recipe( CHAR_DATA *ch, const CraftRecipe *recipe )
           && ch->pcdata->learned[recipe->gsn] > 0 ) );
 }
 
-static void craft_learn_failure( CHAR_DATA *ch, int gsn )
-{
-    if ( gsn >= 0 && gsn < top_sn && gsn < MAX_SKILL && skill_table[gsn] )
-        learn_from_failure( ch, gsn );
-}
-
 static void craft_learn_success( CHAR_DATA *ch, int gsn )
 {
     if ( gsn >= 0 && gsn < top_sn && gsn < MAX_SKILL && skill_table[gsn] )
@@ -3114,7 +3108,6 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
     {
         send_to_char( err, ch );
         send_to_char( "\n", ch );
-        craft_learn_failure( ch, recipe->gsn );
         craft_show_session( ch );
         return;
     }
@@ -3161,7 +3154,6 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
         send_to_char( err, ch );
         send_to_char( "\n", ch );
         craft_discard_failed_result( sess, result );
-        craft_learn_failure( ch, recipe->gsn );
         craft_show_session( ch );
         return;
     }
@@ -3171,7 +3163,6 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
     {
         send_to_char( "Your work falls apart at the last moment.\n", ch );
         craft_discard_failed_result( sess, result );
-        craft_learn_failure( ch, recipe->gsn );
         craft_show_session( ch );
         return;
     }
@@ -3182,7 +3173,6 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
         {
             send_to_char( err, ch );
             send_to_char( "\n", ch );
-            craft_learn_failure( ch, recipe->gsn );
             craft_show_session( ch );
             return;
         }
@@ -3192,7 +3182,6 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
             send_to_char( err, ch );
             send_to_char( "\n", ch );
             craft_discard_failed_result( sess, result );
-            craft_learn_failure( ch, recipe->gsn );
             craft_show_session( ch );
             return;
         }
@@ -3202,7 +3191,6 @@ void do_craft_build( CHAR_DATA *ch, char *argument )
             send_to_char( err, ch );
             send_to_char( "\n", ch );
             craft_discard_failed_result( sess, result );
-            craft_learn_failure( ch, recipe->gsn );
             craft_show_session( ch );
             return;
         }
@@ -3258,7 +3246,6 @@ static void craft_begin_build( CHAR_DATA *ch )
     if ( recipe->gsn != -1 && number_percent() >= chance )
     {
         send_to_char( "You cannot figure out how to fit the parts together.\n", ch );
-        craft_learn_failure( ch, recipe->gsn );
         return;
     }
 

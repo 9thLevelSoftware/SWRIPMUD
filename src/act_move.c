@@ -874,7 +874,6 @@ ch_ret move_char( CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool voluntary )
 		 if( !ch_rope )
 		 {
 		   send_to_char( "You start to climb... but lose your grip and fall!\n", ch);
-		   learn_from_failure( ch, gsn_climb );
 		   if ( pexit->vdir == DIR_DOWN )
 		   {
 			retcode = move_char( ch, pexit, 1 );
@@ -1863,8 +1862,6 @@ void do_bashdoor( CHAR_DATA *ch, char *argument )
 		act(AT_SKILL, "WHAAAAM!!!  $n bashes against the $d, but it holds strong.",
 			ch, NULL, keyword, TO_ROOM );
 		damage( ch, ch, ( ch->max_hit / 20 ) + 10, gsn_bashdoor ); //Damage is already done here - DV 3-13-26
-		if ( !char_died(ch) )
-		    learn_from_failure(ch, gsn_bashdoor);
 	    }
 	}    
 	else
@@ -1874,8 +1871,6 @@ void do_bashdoor( CHAR_DATA *ch, char *argument )
 	    act(AT_SKILL, "WHAAAAM!!!  $n bashes against the wall, but it holds strong.",
 		ch, NULL, NULL, TO_ROOM );
 	    damage( ch, ch, ( ch->max_hit / 20 ) + 10, gsn_bashdoor );
-	    if ( !char_died(ch) )
-	        learn_from_failure(ch, gsn_bashdoor);
 	}
 /*	FUSS adjustment - unnecessary chance to kill themselves (damage is done above already) - DV 3-13-26
 	if ( !char_died( ch ) )

@@ -606,7 +606,6 @@ Code         spell_smaug
 Dammsg       spiritual wrath~
 Dice         44*W~
 Participants 3
-Components   V@43~
 Teachers     605~
 AffectEx       '6' 0 '' 0
 Alignment   -1001
@@ -1148,7 +1147,6 @@ Dammsg       ~
 Hitvict      A warm feeling flows through you.~
 Hitroom      A warm feeling flows through $N.~
 Participants 2
-Components   V@43~
 Teachers     50~
 AffectEx       '' 13 '200' -1
 Alignment   1001
@@ -1819,19 +1817,6 @@ Wearoff      !!~
 Difficulty   4
 Teachers     32011 10104 10504~
 Minlevel     100
-End
-
-#SKILL
-Name         gemcutting~
-Type         Skill
-Flags        0
-Minpos       5
-Guild        2
-Code         spell_null
-Dammsg       ~
-Wearoff      !done!~
-Teachers     32010 206~
-Minlevel     50
 End
 
 #SKILL
@@ -3276,56 +3261,6 @@ Flags        0
 Code         spell_null
 Dammsg       ~
 Minlevel     0
-End
-
-#SKILL
-Name         bite~
-Type         Skill
-Flags        0
-Minpos       7
-Code         spell_null
-Dammsg       bite~
-Minlevel     105
-End
-
-#SKILL
-Name         claw~
-Type         Skill
-Flags        0
-Minpos       7
-Code         spell_null
-Dammsg       claw~
-Minlevel     105
-End
-
-#SKILL
-Name         sting~
-Type         Skill
-Flags        0
-Minpos       7
-Code         spell_null
-Dammsg       sting~
-Minlevel     105
-End
-
-#SKILL
-Name         tail~
-Type         Skill
-Flags        0
-Minpos       7
-Code         spell_null
-Dammsg       tail~
-Minlevel     105
-End
-
-#SKILL
-Name         brew~
-Type         Skill
-Flags        0
-Minpos       5
-Code         spell_null
-Dammsg       ~
-Minlevel     105
 End
 
 #SKILL

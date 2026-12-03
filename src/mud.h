@@ -2292,7 +2292,7 @@ typedef enum
     AFF_FIRESHIELD     = 25,
     AFF_SHOCKSHIELD    = 26,
     AFF_BIND           = 27,
-    AFF_ICESHIELD      = 28,
+    _AFF_RESERVED_28   = 28,
     AFF_POSSESS        = 29,
     AFF_BERSERK        = 30,
     AFF_AQUA_BREATH    = 31,
@@ -2333,66 +2333,20 @@ enum ris_types
 };
 
 /*
- * Attack types
+ * Attack types (retired bits 0-3, 7-9, 11-31 preserved; do not reuse)
  */
-#define ATCK_BITE		  BV00
-#define ATCK_CLAWS		  BV01
-#define ATCK_TAIL		  BV02
-#define ATCK_STING		  BV03
 #define ATCK_PUNCH		  BV04
 #define ATCK_KICK		  BV05
 #define ATCK_TRIP		  BV06
-#define ATCK_BASH		  BV07
-#define ATCK_STUN		  BV08
-#define ATCK_GOUGE		  BV09
 #define ATCK_BACKSTAB		  BV10
-#define ATCK_FEED		  BV11
-#define ATCK_DRAIN		  BV12
-#define ATCK_FIREBREATH		  BV13
-#define ATCK_FROSTBREATH	  BV14
-#define ATCK_ACIDBREATH		  BV15
-#define ATCK_LIGHTNBREATH	  BV16
-#define ATCK_GASBREATH		  BV17
-#define ATCK_POISON		  BV18
-#define ATCK_NASTYPOISON	  BV19
-#define ATCK_GAZE		  BV20
-#define ATCK_BLINDNESS		  BV21
-#define ATCK_CAUSESERIOUS	  BV22
-#define ATCK_EARTHQUAKE		  BV23
-#define ATCK_CAUSECRITICAL	  BV24
-#define ATCK_CURSE		  BV25
-#define ATCK_FLAMESTRIKE	  BV26
-#define ATCK_HARM		  BV27
-#define ATCK_FIREBALL		  BV28
-#define ATCK_COLORSPRAY		  BV29
-#define ATCK_WEAKEN		  BV30
-#define ATCK_SPIRALBLAST	  BV31
 /* 32 USED! DO NOT ADD MORE! SB */
 
 /*
- * Defense types
+ * Defense types (retired bits 2-18, 20 preserved; do not reuse)
  */
 #define DFND_PARRY		  BV00
 #define DFND_DODGE		  BV01
-#define DFND_HEAL		  BV02
-#define DFND_CURELIGHT		  BV03
-#define DFND_CURESERIOUS	  BV04
-#define DFND_CURECRITICAL	  BV05
-#define DFND_DISPELMAGIC	  BV06
-#define DFND_DISPELEVIL		  BV07
-#define DFND_SANCTUARY		  BV08
-#define DFND_FIRESHIELD		  BV09
-#define DFND_SHOCKSHIELD	  BV10
-#define DFND_SHIELD		  BV11
-#define DFND_BLESS		  BV12
-#define DFND_STONESKIN		  BV13
-#define DFND_TELEPORT		  BV14
-#define DFND_MONSUM1		  BV15
-#define DFND_MONSUM2		  BV16
-#define DFND_MONSUM3		  BV17
-#define DFND_MONSUM4		  BV18
 #define DFND_DISARM		  BV19
-#define DFND_ICESHIELD 		  BV20
 #define DFND_GRIP		  BV21
 /* 21 def's */
 
@@ -3018,7 +2972,7 @@ typedef enum
   APPLY_WEAPONSPELL, APPLY_LCK, APPLY_BACKSTAB, APPLY_PICK, APPLY_TRACK,
   APPLY_STEAL, APPLY_SNEAK, APPLY_HIDE, APPLY_PALM, APPLY_DETRAP, APPLY_DODGE,
   APPLY_PEEK, APPLY_SCAN, APPLY_GOUGE, APPLY_SEARCH, APPLY_MOUNT, APPLY_DISARM,   APPLY_KICK, APPLY_PARRY, APPLY_BASH, APPLY_STUN, APPLY_PUNCH, APPLY_CLIMB,
-  APPLY_GRIP, APPLY_SCRIBE, APPLY_BREW, APPLY_WEARSPELL, APPLY_REMOVESPELL,
+  APPLY_GRIP, APPLY_SCRIBE, APPLY_BREW = 55, APPLY_WEARSPELL = 56, APPLY_REMOVESPELL,
   APPLY_EMOTION, APPLY_MENTALSTATE, APPLY_STRIPSN, APPLY_REMOVE, APPLY_DIG,
   APPLY_FULL, APPLY_THIRST, APPLY_DRUNK, APPLY_BLOOD, APPLY_SNIPE, MAX_APPLY_TYPE
 } apply_types;
@@ -4237,7 +4191,6 @@ extern sh_int   gsn_makearmor;
 extern sh_int   gsn_makeshield;
 extern sh_int   gsn_makecontainer;
 extern sh_int	gsn_makemedpac;
-extern sh_int   gsn_gemcutting;
 extern sh_int   gsn_lightsaber_crafting;
 extern sh_int   gsn_spice_refining;
 extern sh_int   gsn_fake_signal;
@@ -4275,10 +4228,6 @@ extern	sh_int	gsn_hijack;
 extern	sh_int	gsn_disarm;
 extern	sh_int	gsn_enhanced_damage;
 extern	sh_int	gsn_kick;
-extern	sh_int	gsn_bite;
-extern	sh_int	gsn_claw;
-extern	sh_int	gsn_sting;
-extern	sh_int	gsn_tail;
 extern	sh_int	gsn_parry;
 extern	sh_int	gsn_rescue;
 extern	sh_int	gsn_second_attack;
@@ -5900,50 +5849,29 @@ DECLARE_DO_FUN( do_mpcourier	);
  */
 DECLARE_SPELL_FUN(	spell_null		);
 DECLARE_SPELL_FUN(	spell_notfound		);
-DECLARE_SPELL_FUN(	spell_acid_blast	);
-DECLARE_SPELL_FUN(	spell_animate_dead	);
 DECLARE_SPELL_FUN(	spell_blindness		);
-DECLARE_SPELL_FUN(	spell_burning_hands	);
-DECLARE_SPELL_FUN(	spell_call_lightning	);
-DECLARE_SPELL_FUN(	spell_cause_critical	);
 DECLARE_SPELL_FUN(	spell_cause_critical_no_fighting);
 DECLARE_SPELL_FUN(	spell_cause_light	);
 DECLARE_SPELL_FUN(	spell_cause_serious	);
-DECLARE_SPELL_FUN(	spell_change_sex	);
 DECLARE_SPELL_FUN(	spell_charm_person	);
-DECLARE_SPELL_FUN(	spell_chill_touch	);
-DECLARE_SPELL_FUN(	spell_colour_spray	);
-DECLARE_SPELL_FUN(	spell_control_weather	);
-DECLARE_SPELL_FUN(	spell_create_food	);
-DECLARE_SPELL_FUN(	spell_create_water	);
 DECLARE_SPELL_FUN(	spell_cure_blindness	);
 DECLARE_SPELL_FUN(	spell_cure_poison	);
-DECLARE_SPELL_FUN(	spell_curse		);
 DECLARE_SPELL_FUN(	spell_detect_poison	);
 DECLARE_SPELL_FUN(	spell_dispel_evil	);
 DECLARE_SPELL_FUN(	spell_dispel_magic	);
 DECLARE_SPELL_FUN(      spell_dream             );
 DECLARE_SPELL_FUN(	spell_earthquake	);
-DECLARE_SPELL_FUN(	spell_enchant_weapon	);
 DECLARE_SPELL_FUN(	spell_energy_drain	);
-DECLARE_SPELL_FUN(	spell_faerie_fire	);
-DECLARE_SPELL_FUN(	spell_faerie_fog	);
 DECLARE_SPELL_FUN(	spell_farsight		);
 DECLARE_SPELL_FUN(	spell_fireball		);
 DECLARE_SPELL_FUN(	spell_flamestrike	);
-DECLARE_SPELL_FUN(      spell_knock             );
 DECLARE_SPELL_FUN(	spell_harm		);
 DECLARE_SPELL_FUN(	spell_identify		);
 DECLARE_SPELL_FUN(	spell_invis		);
 DECLARE_SPELL_FUN(	spell_know_alignment	);
 DECLARE_SPELL_FUN(	spell_lightning_bolt	);
-DECLARE_SPELL_FUN(	spell_locate_object	);
-DECLARE_SPELL_FUN(	spell_magic_missile	);
-DECLARE_SPELL_FUN(	spell_pass_door		);
 DECLARE_SPELL_FUN(	spell_poison		);
-DECLARE_SPELL_FUN(	spell_polymorph		);
 DECLARE_SPELL_FUN(	spell_possess		);
-DECLARE_SPELL_FUN(	spell_recharge		);
 DECLARE_SPELL_FUN(	spell_remove_invis	);
 DECLARE_SPELL_FUN(	spell_remove_trap	);
 DECLARE_SPELL_FUN(	spell_shocking_grasp	);
@@ -5951,33 +5879,10 @@ DECLARE_SPELL_FUN(	spell_sleep		);
 DECLARE_SPELL_FUN(	spell_smaug		);
 DECLARE_SPELL_FUN(	spell_ventriloquate	);
 DECLARE_SPELL_FUN(	spell_weaken		);
-DECLARE_SPELL_FUN(	spell_word_of_recall	);
-DECLARE_SPELL_FUN(	spell_acid_breath	);
-DECLARE_SPELL_FUN(	spell_fire_breath	);
-DECLARE_SPELL_FUN(	spell_frost_breath	);
-DECLARE_SPELL_FUN(	spell_gas_breath	);
-DECLARE_SPELL_FUN(	spell_lightning_breath	);
-DECLARE_SPELL_FUN(	spell_spiral_blast	);
 DECLARE_SPELL_FUN(	spell_scorching_surge	);
 
-DECLARE_SPELL_FUN(      spell_ethereal_fist                 );
-DECLARE_SPELL_FUN(      spell_spectral_furor                );
 DECLARE_SPELL_FUN(      spell_hand_of_chaos                 );
-DECLARE_SPELL_FUN(      spell_disruption                    );
-DECLARE_SPELL_FUN(      spell_sonic_resonance               );
-DECLARE_SPELL_FUN(      spell_mind_wrack                    );
-DECLARE_SPELL_FUN(      spell_mind_wrench                   );
-DECLARE_SPELL_FUN(      spell_revive                        );
-DECLARE_SPELL_FUN(      spell_sulfurous_spray               );
-DECLARE_SPELL_FUN(      spell_caustic_fount                 );
-DECLARE_SPELL_FUN(      spell_acetum_primus                 );
-DECLARE_SPELL_FUN(      spell_galvanic_whip                 );
-DECLARE_SPELL_FUN(      spell_magnetic_thrust               );
-DECLARE_SPELL_FUN(      spell_quantum_spike                 );
-DECLARE_SPELL_FUN(      spell_black_hand                    );
-DECLARE_SPELL_FUN(      spell_black_fist                    );
 DECLARE_SPELL_FUN(      spell_black_lightning               );
-DECLARE_SPELL_FUN(      spell_midas_touch                   );
 
 
 /*
@@ -6521,7 +6426,6 @@ void	free_fight	args( ( CHAR_DATA *ch ) );
 CD *	who_fighting	args( ( CHAR_DATA *ch ) );
 void	check_killer	args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
 void	check_attacker	args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
-void	death_cry	args( ( CHAR_DATA *ch ) );
 void	stop_hunting	args( ( CHAR_DATA *ch ) );
 void	stop_hating	args( ( CHAR_DATA *ch ) );
 void	stop_fearing	args( ( CHAR_DATA *ch ) );
@@ -6593,7 +6497,6 @@ char *  get_race 	args( (CHAR_DATA *ch) );
 /* skills.c */
 bool	check_skill		args( ( CHAR_DATA *ch, const std::string& command, const std::string& argument ) );
 void	learn_from_success	args( ( CHAR_DATA *ch, int sn ) );
-void	learn_from_failure	args( ( CHAR_DATA *ch, int sn ) );
 bool	check_parry		args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
 bool	check_dodge		args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
 bool 	check_grip		args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
@@ -6749,7 +6652,6 @@ void	update_userec	args( ( struct timeval *time_used,
 				struct timerset *userec ) );
 
 /* magic.c */
-bool	process_spell_components args( ( CHAR_DATA *ch, int sn ) );
 int	ch_slookup	args( ( CHAR_DATA *ch, const std::string& name ) );
 int	find_spell	args( ( CHAR_DATA *ch, const std::string& name, bool know ) );
 int	find_skill	args( ( CHAR_DATA *ch, const std::string& name, bool know ) );
@@ -6757,7 +6659,6 @@ int	find_weapon	args( ( CHAR_DATA *ch, const std::string& name, bool know ) );
 int	find_tongue	args( ( CHAR_DATA *ch, const std::string& name, bool know ) );
 int	skill_lookup	args( ( const std::string& name ) );
 int	herb_lookup	args( ( const std::string& name ) );
-int	personal_lookup	args( ( CHAR_DATA *ch, const std::string& name ) );
 int	slot_lookup	args( ( int slot ) );
 int	bsearch_skill	args( ( const std::string& name, int first, int top ) );
 int	bsearch_skill_exact args( ( const std::string& name, int first, int top ) );

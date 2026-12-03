@@ -40,7 +40,6 @@ int ris_save( CHAR_DATA *ch, int chance, int ris );
  */
 void	dam_message	args( ( CHAR_DATA *ch, CHAR_DATA *victim, int dam,
 			    int dt ) );
-void	death_cry	args( ( CHAR_DATA *ch ) );
 void	group_gain	args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
 int	xp_compute	args( ( CHAR_DATA *gch, CHAR_DATA *victim ) );
 int	align_compute	args( ( CHAR_DATA *gch, CHAR_DATA *victim ) );
@@ -499,8 +498,6 @@ ch_ret multi_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
 	if ( retcode != rNONE || who_fighting( ch ) != victim )
 	    return retcode;
       }
-      else
-	learn_from_failure( ch, gsn_dual_wield );
     }
     else
       dual_bonus = 0;
@@ -531,8 +528,6 @@ ch_ret multi_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
 	if ( retcode != rNONE || who_fighting( ch ) != victim )
 	    return retcode;
     }
-    else
-	learn_from_failure( ch, gsn_second_attack );
 
     chance = IS_NPC(ch) ? ch->top_level
 	   : (int) ((ch->pcdata->learned[gsn_third_attack]+(dual_bonus*1.5))/2);
@@ -543,8 +538,6 @@ ch_ret multi_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
 	if ( retcode != rNONE || who_fighting( ch ) != victim )
 	    return retcode;
     }
-    else
-	learn_from_failure( ch, gsn_third_attack );
 
     chance = IS_NPC(ch) ? ch->top_level
 	   : (int) ((ch->pcdata->learned[gsn_fourth_attack]+(dual_bonus*1.5))/2);
@@ -555,8 +548,6 @@ ch_ret multi_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
 	if ( retcode != rNONE || who_fighting( ch ) != victim )
 	    return retcode;
     }
-    else
-	learn_from_failure( ch, gsn_fourth_attack );
 
     chance = IS_NPC(ch) ? ch->top_level
 	   : (int) ((ch->pcdata->learned[gsn_fifth_attack]+(dual_bonus*1.5))/2);
@@ -567,8 +558,6 @@ ch_ret multi_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
 	if ( retcode != rNONE || who_fighting( ch ) != victim )
 	    return retcode;
     }
-    else
-	learn_from_failure( ch, gsn_fifth_attack );
 
     retcode = rNONE;
 
@@ -872,8 +861,6 @@ ch_ret one_hit( CHAR_DATA *ch, CHAR_DATA *victim, int dt )
     || ( diceroll < 20 && diceroll < thac0 - victim_ac ) )
     {
 	/* Miss. */
-	if ( prof_gsn != -1 )
-	  learn_from_failure( ch, prof_gsn );
 	damage( ch, victim, 0, dt );
 	return rNONE;
     }
@@ -1729,13 +1716,8 @@ ch_ret damage_optional_fighting( CHAR_DATA *ch, CHAR_DATA *victim, int dam, int 
     if ( victim->position == POS_DEAD )
     {
 	group_gain( ch, victim );
-        
-	if ( !npcvict )
-	{
 
-	}
-	else
-      if( !IS_NPC( ch ) && IS_NPC( victim ) )		/* keep track of mob vnum killed */
+	if ( !IS_NPC( ch ) && npcvict )		/* keep track of mob vnum killed */
 	    add_kill( ch, victim );
     /*
     * Add to kill tracker for grouped chars, as well. -Halcyon/FUSS (DV added 3-13-26)
@@ -2158,14 +2140,6 @@ void stop_fighting( CHAR_DATA *ch, bool fBoth )
 
 
 
-void death_cry( CHAR_DATA *ch )
-{
-
-    return;
-}
-
-
-
 void raw_kill( CHAR_DATA *ch, CHAR_DATA *victim )
 {
     raw_kill(ch, victim, false);
@@ -2391,25 +2365,11 @@ else
        clan->members = UMAX( 0, clan->members - 1 );
     }
 
-  if ( !victim )
-  {
-    DESCRIPTOR_DATA *d;
-    
-    /* Make sure they aren't halfway logged in. */
-    for ( d = first_descriptor; d; d = d->next )
-      if ( (victim = d->character) && !IS_NPC(victim)  )
-        break;
-    if ( d )
-      close_socket( d, TRUE );
-  }
-  else        
-  {
-    quitting_char = victim;
-    save_char_obj( victim );
-    saving_char = NULL;
-    extract_char( victim, TRUE );
-    victim = NULL;
-  }
+  quitting_char = victim;
+  save_char_obj( victim );
+  saving_char = NULL;
+  extract_char( victim, TRUE );
+  victim = NULL;
 
   if ( !arg.empty() )
   {
@@ -2450,49 +2410,6 @@ else
   }
   
   return;
-
-
-/* original player kill started here
-    
-    extract_char( victim, FALSE );
-    if ( !victim )
-    {
-      bug( "oops! raw_kill: extract_char destroyed pc char" );
-      return;
-    }
-    while ( victim->first_affect )
-	affect_remove( victim, victim->first_affect );
-    victim->resistant   = 0;
-    victim->susceptible = 0;
-    victim->immune      = 0;
-    victim->carry_weight= 0;
-    victim->armor	= 100;
-    victim->mod_str	= 0;
-    victim->mod_dex	= 0;
-    victim->mod_wis	= 0;
-    victim->mod_int	= 0;
-    victim->mod_con	= 0;
-    victim->mod_cha	= 0;
-    victim->mod_lck   	= 0;
-    victim->damroll	= 0;
-    victim->hitroll	= 0;
-    victim->mental_state = -10;
-    victim->alignment	= URANGE( -1000, victim->alignment, 1000 );
-    victim->saving_spell_staff = 0;
-    victim->position	= POS_RESTING;
-    victim->hit		= UMAX( 1, victim->hit  );
-    victim->mana	= UMAX( 1, victim->mana );
-    victim->move	= UMAX( 1, victim->move );
-    
-    victim->pcdata->condition[COND_FULL]   = 12;
-    victim->pcdata->condition[COND_THIRST] = 12;
-    
-    if ( BV_IS_SET( ch->game->get_sysdata()->save_flags, SV_DEATH ) )
-	save_char_obj( victim );
-    return;
-
-*/
-
 }
 
 

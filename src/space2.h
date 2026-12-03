@@ -749,28 +749,11 @@ inline void space_learn_from_success( CHAR_DATA *ch, SHIP_DATA *ship )
         learn_from_success( ch , gsn_capitalships );
 }
 
-inline void space_learn_from_failure( CHAR_DATA *ch, SHIP_DATA *ship )
-{
-    if ( ship->shipclass <= FIGHTER_SHIP )
-        learn_from_failure( ch , gsn_starfighters );
-    else if ( ship->shipclass == MIDSIZE_SHIP )
-        learn_from_failure( ch , gsn_midships );
-    else if ( ship->shipclass == CAPITAL_SHIP )
-        learn_from_failure( ch , gsn_capitalships );
-}
-
 inline void space_learn_combat_from_success( CHAR_DATA *ch )
 {
     learn_from_success( ch , gsn_spacecombat );
     learn_from_success( ch , gsn_spacecombat2 );
     learn_from_success( ch , gsn_spacecombat3 );
-}
-
-inline void space_learn_combat_from_failure( CHAR_DATA *ch )
-{
-    learn_from_failure( ch , gsn_spacecombat );
-    learn_from_failure( ch , gsn_spacecombat2 );
-    learn_from_failure( ch , gsn_spacecombat3 );
 }
 
 inline void space_show_landing_choices( CHAR_DATA *ch, SHIP_DATA *ship )
