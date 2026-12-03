@@ -251,7 +251,7 @@ Captain Harlef~
 Captain Harlef stands supervising the bridge.
 ~
 ~
-1107296259 0 0 Z
+33554435 0 0 Z
 85 0 -112 17d10+850 8d4+2
 600 0
 8 8 1
@@ -559,7 +559,7 @@ tattoo ~
 A Clan Tattoo~
 A Clan Tattoo~
 ~
-13 1073741824 129
+13 0 129
 0 0 0 0
 1 0 0
 E
@@ -578,7 +578,7 @@ The Imperial Star Destroyer Darkhand~
 The Imperial Star Destroyer Darkhand~
 A lift leading to The Imperial Star Destroyer Darkhand is here.~
 ~
-81 1073741824 0
+81 0 0
 0 0 0 0
 1 0 0
 #696
@@ -625,10 +625,20 @@ to separate and open, allowing large ships to enter and leave. There are
 also smaller launch tunnels that can be used by smaller ships.
 ~
 0 536870912 1
+D2
+A heavy imperial docking gantry leads south to Kuat Shipyard.
+~
+~
+0 -1 32050
 D4
 ~
 ~
 0 -1 601
+D9
+A boarding gantry connects southwest to Coruscant Shipyard's shuttle stop.
+~
+~
+0 -1 32015
 S
 #601
 Balcony Overlooking The Main Hanger~
@@ -1259,7 +1269,7 @@ D0
 D1
 ~
 ~
-8388647 -1 630
+8388643 -1 630
 D2
 ~
 ~
@@ -1267,7 +1277,7 @@ D2
 D3
 ~
 ~
-8388647 -1 630
+8388643 -1 630
 S
 #631
 Detention Level Corridor~
@@ -1279,7 +1289,7 @@ doors are spaced evenly down the hall in each direction
 D1
 ~
 ~
-8388647 -1 631
+8388643 -1 631
 D2
 ~
 ~
@@ -1287,7 +1297,7 @@ D2
 D3
 ~
 ~
-8388647 -1 631
+8388643 -1 631
 S
 #632
 Detention Level Corridor~
@@ -1299,7 +1309,7 @@ Locked cell doors are spaced evenly out down the hall.
 D0
 ~
 ~
-8388647 -1 632
+8388643 -1 632
 D1
 ~
 ~
@@ -1307,7 +1317,7 @@ D1
 D2
 ~
 ~
-8388647 -1 632
+8388643 -1 632
 D3
 ~
 ~
@@ -1323,11 +1333,11 @@ Locked cell doors are spaced evenly out down the hall.
 D0
 ~
 ~
-8388647 -1 633
+8388643 -1 633
 D2
 ~
 ~
-8388647 -1 633
+8388643 -1 633
 D3
 ~
 ~
@@ -1343,7 +1353,7 @@ doors are spaced evenly down the hall in each direction
 D0
 ~
 ~
-8388647 -1 634
+8388643 -1 634
 D1
 ~
 ~
@@ -1351,7 +1361,7 @@ D1
 D2
 ~
 ~
-8388647 -1 634
+8388643 -1 634
 D3
 ~
 ~
@@ -1367,7 +1377,7 @@ Locked cell doors are spaced evenly out down the hall.
 D0
 ~
 ~
-8388647 -1 635
+8388643 -1 635
 D1
 ~
 ~
@@ -1375,7 +1385,7 @@ D1
 D2
 ~
 ~
-8388647 -1 635
+8388643 -1 635
 S
 #636
 The Drill Hall~
@@ -2013,7 +2023,7 @@ D0
 D1
 ~
 ~
-8388647 -1 670
+8388643 -1 670
 D2
 ~
 ~
@@ -2021,7 +2031,7 @@ D2
 D3
 ~
 ~
-8388647 -1 670
+8388643 -1 670
 S
 #671
 A Hallway~
@@ -2038,7 +2048,7 @@ D0
 D1
 ~
 ~
-8388647 -1 671
+8388643 -1 671
 D2
 ~
 ~
@@ -2046,7 +2056,7 @@ D2
 D3
 ~
 ~
-8388647 -1 671
+8388643 -1 671
 S
 #672
 A Hallway~
@@ -2063,7 +2073,7 @@ D0
 D1
 ~
 ~
-8388647 -1 672
+8388643 -1 672
 D2
 ~
 ~
@@ -2071,7 +2081,7 @@ D2
 D3
 ~
 ~
-8388647 -1 672
+8388643 -1 672
 S
 #673
 Navigators Station~

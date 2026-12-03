@@ -20,7 +20,7 @@ the detention overseer~
 The Detention Overseer watches his security board here.
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 74 0 -85 14d10+740 7d4+2
 0 0
 8 8 0
@@ -41,7 +41,7 @@ and fearless. They have been conditioned with unquestioning loyalty
 to their superiors and will always execute their orders precisly and
 without question.
 ~
-1073741825 0 -500 Z
+1 0 -500 Z
 33 0 25 0d0+0 4d4+0
 0 0
 8 8 0
@@ -56,7 +56,7 @@ an imperial engineer~
 An imperial engineer labors to keep the engines in peak condition.
 ~
 ~
-1073741825 0 0 Z
+1 0 0 Z
 100 0 -150 20d10+1000 10d4+2
 0 0
 8 8 0
@@ -82,7 +82,7 @@ The Detention board~
 a The Detention board~
 The Detention Board~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #11602
@@ -90,7 +90,7 @@ Turbolift list~
 A destination list~
 A list of destinations .~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 E
@@ -845,7 +845,7 @@ Detention Cell~
 D3
 ~
 ~
-6 -1 11534
+2 -1 11534
 > speech_prog ration food~
 mpoload 10313
 drop ration

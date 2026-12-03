@@ -20,7 +20,7 @@ the complex landlord~
 The Complex Landlord works on a mound of paperwork here.
 ~
 ~
-1073741825 0 0 Z
+1 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -58,7 +58,7 @@ a complex guard~
 A Complex guard watches the streets here.
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 50 0 -25 10d10+500 5d4+2
 0 0
 8 8 0
@@ -148,7 +148,7 @@ A food dispenser~
 a food dispensor~
 A food dispensor has been installed on the wall here.~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 1 0 0
 #11691
@@ -198,7 +198,7 @@ D0
 D3
 ~
 ~
-4 -1 32035
+0 -1 32035
 S
 #11651
 Bedroom~
@@ -274,7 +274,7 @@ Bedroom~
 D3
 ~
 ~
-4 -1 11655
+0 -1 11655
 S
 #11657
 Kitchen~
@@ -288,7 +288,7 @@ S
 #11658
 An Empty Apartment~
 ~
-0 1621099524 1
+0 547357700 1
 D1
 ~
 ~
@@ -403,7 +403,7 @@ Amirt's Abode~
 D1
 ~
 ~
-4 -1 32036
+0 -1 32036
 D2
 ~
 ~
@@ -429,7 +429,7 @@ D2
 D3
 ~
 ~
-4 -1 32036
+0 -1 32036
 S
 #11670
 Bedroom~
@@ -483,7 +483,7 @@ Bedroom~
 D3
 ~
 ~
-4 -1 11672
+0 -1 11672
 S
 #11674
 Kitchen~
@@ -501,7 +501,7 @@ An Empty Apartment~
 D2
 ~
 ~
-4 -1 32037
+0 -1 32037
 D3
 ~
 ~
@@ -523,7 +523,7 @@ An Empty Apartment~
 D0
 ~
 ~
-4 -1 32037
+0 -1 32037
 D3
 ~
 ~
@@ -585,7 +585,7 @@ Bedroom~
 D0
 ~
 ~
-4 -1 11680
+0 -1 11680
 S
 #11682
 Kitchen~

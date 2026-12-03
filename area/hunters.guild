@@ -24,7 +24,7 @@ A young bounty hunter stands here taking your applications.
 This bounty hunter is fairly young and doing his part to get into guild
 management. Offering to take care of the registraiton of new members.
 ~
-1073741825 0 0 Z
+1 0 0 Z
 30 0 25 6d10+300 3d9+2
 0 0
 8 8 0
@@ -106,7 +106,7 @@ record runner~
 A plebe is here running for records
 ~
 ~
-1073741825 0 0 Z
+1 0 0 Z
 20 0 50 4d10+200 2d4+2
 0 0
 8 8 0
@@ -123,7 +123,7 @@ A receptionist is here accepting your bounty's.
 She looks as tough as nails but what do you expect she works here after
 all.
 ~
-1073741825 32 0 Z
+1 32 0 Z
 90 0 -125 18d10+900 9d10+2
 0 0
 8 8 0
@@ -143,18 +143,27 @@ mpat 10299 mppurge
 endif
 ~
 > act_prog Willard~
-if rand(0)
+if name($n) == Willard
+mpwithdraw 15000
+give 15000 credits $r
+say Well, Commander Willard...
+mpecho Two guards escort Willard through a door.
+say Good job.
+mpgain $r 3 15000
+mppurge willard
+else
+if ovnuminv(11113) >= 1
 nod $n
 say This one has eluded us for a while now.  Thank you. 
 mpwithdraw 10000
 give 10000 credits $n
 mpgain $n 3 5000
-drop 10000 credits
 else
 say That's not Commander Willard!
 endif
 mpat 10299 drop all
 mpat 10299 mppurge
+endif
 ~
 > act_prog Zuggs~
 if ovnuminv(21812) >= 1
@@ -169,20 +178,6 @@ say That's not Commodor Zuggs!
 endif
 mpat 10299 drop all
 mpat 10299 mppurge
-~
-> act_prog Hasti~
-~
-> act_prog Willard~
-if name($n) == Willard
-mpwithdraw 15000
-give $n 15000 credits
-drop 15000 credits
-say Well, Commander Willard...
-mpecho Two guards escort Willard through a door.
-say Good job.
-mpgain $r 3 15000
-mppurge willard
-endif
 ~
 > act_prog sleejat~
 if name($n) == Sleejat
@@ -219,17 +214,15 @@ give 20000 credits $n
 mpgain $n 3 20000
 drop 20000 credits
 endif
-if rand(0)
+if ovnuminv(3202) >= 1
 nod $n
 say This one has eluded us for a while now.  Thank you. 
 mpwithdraw 15000
 give 15000 credits $n
 mpgain $n 3 16000
-drop 20000 credits
 endif
 mpat 10299 drop all
 mpat 10299 purge
-drop 100000000 credits
 ~
 |
 #6603
@@ -241,7 +234,7 @@ As fast as new products become available to Bounty Hunters, this salesman
 somehow gets them. Of course they can be a little pricy. But that what you
 pay to get the best i guess. 
 ~
-1107296257 0 0 Z
+33554433 0 0 Z
 100 0 -150 20d10+1000 10d4+2
 0 0
 8 8 0
@@ -290,7 +283,7 @@ between the often egotistical hunters. Armist was once a reknowned
 Imperial Commando leader, having more than a hundred successful missions
 under his belt, and only a handful of failures.
 ~
-1073741825 0 0 Z
+1 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -308,7 +301,7 @@ terminal board message~
 a terminal~
 A galactic net message terminal is installed on the wall here.~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 1 0 0
 E
@@ -322,7 +315,7 @@ guildmasters desk~
 guildmasters desk~
 A giant wooden desk.~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 E
@@ -360,7 +353,7 @@ small table~
 small table~
 A small table is here acting as a desk.~
 ~
-12 1073741824 0
+12 0 0
 3 0 1 0
 100 0 0
 E
@@ -373,7 +366,7 @@ Small Desk~
 small desk~
 A small desk sits here.~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 1 0 0
 E
@@ -492,7 +485,7 @@ a plaque~
 a plaque~
 A plaque is tacked to the wall.~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 1 0 0
 E
@@ -506,7 +499,7 @@ Assassins Guild Board~
 a Hunter's Guild Board~
 The Assassins Guild Board~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 1000 0 0
 #6616
@@ -514,7 +507,7 @@ list~
 a list~
 &z:|: A list of goods :|:~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 E
@@ -533,7 +526,7 @@ list~
 a list~
 A list of bounties~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 E
@@ -570,6 +563,70 @@ A small key was dropped here~
 13 0 5
 0 0 0 0
 1 1 0
+#6620
+kintyre poison dart vial~
+a vial of Kintyre poison~
+A sealed vial of Kintyre poison sits here.~
+~
+73 0 1
+20 0 0 0
+1 450 45
+#6621
+medical cabinet durasteel~
+a medical cabinet~
+A white durasteel medical cabinet stands against the wall.~
+~
+12 0 0
+0 0 0 0
+50 0 0
+#6622
+bar counter polished~
+a polished bar counter~
+A long polished bar counter stretches across the room.~
+~
+12 0 0
+0 0 0 0
+100 0 0
+#6623
+corellian ale mug~
+a mug of Corellian ale~
+A frothy mug of Corellian ale sits here.~
+~
+17 0 16385
+2 2 2 0
+1 20 2
+#6624
+merenzane gold glass~
+a glass of Merenzane Gold~
+A crystal glass of Merenzane Gold shimmers here.~
+~
+17 0 16385
+2 2 2 0
+1 35 3
+#6625
+lum ale flagon~
+a flagon of lum~
+A heavy flagon of Corellian lum sits here.~
+~
+17 0 16385
+2 2 2 0
+1 15 1
+#6626
+jawa juice glass~
+a glass of Jawa juice~
+A tall glass of Jawa juice sits here.~
+~
+17 0 16385
+2 2 1 0
+1 15 1
+#6627
+whyren reserve brandy~
+a glass of Whyren's Reserve~
+A snifter of aged Whyren's Reserve sits here.~
+~
+17 0 16385
+2 2 2 0
+1 50 5
 #0
 
 
@@ -592,6 +649,10 @@ D0
 ~
 ~
 1 -1 6601
+D2
+~
+~
+0 -1 310
 S
 #6601
 Security Checkpoint~
@@ -663,7 +724,7 @@ S
 #6605
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #6606
 &W&zCentral Turbolift&W~
@@ -883,6 +944,7 @@ D3
 S
 #6617
 An Empty Apartment~
+A bare, utilitarian suite reserved for visiting bounty hunters, furnished with a bunk and weapons locker.
 ~
 0 10485772 1
 D3
@@ -892,6 +954,7 @@ D3
 S
 #6618
 An Empty Apartment~
+A compact quarters chamber with plain durasteel walls and an unused personal storage locker.
 ~
 0 10485772 1
 D1
@@ -901,6 +964,7 @@ D1
 S
 #6619
 &B7~
+A dim, narrow service corridor connecting the residential suites of the guild.
 ~
 0 9437196 1
 D3
@@ -910,6 +974,7 @@ D3
 S
 #6620
 &YVarssk's &Rplacid retreat&w~
+Trophies from distant hunts hang beside dim amber wall sconces in Varssk's quiet retreat.
 ~
 0 11534340 1
 D1
@@ -935,6 +1000,7 @@ D4
 S
 #6622
 &W&w&rJourneyman Protector Outpost &RD43Z&W-&RCF2A&W&w~
+Armored bulkheads and bounty relay consoles line this fortified Journeyman Protector outpost.
 ~
 0 9437196 1
 D3
@@ -1013,6 +1079,7 @@ Relay~
 S
 #6626
 Communications Relay~
+Humming subspace transceivers and encrypted holo-arrays crowd this guild communications relay.
 ~
 0 12 1
 D2
@@ -1098,6 +1165,7 @@ mpecho &OThere is a flurry of motion behind the desk as the chair turns..
 S
 #6632
 Bacta Tank~
+Warm, turquoise bacta fluid surrounds you inside this pressurized medical recovery cylinder.
 ~
 0 12 1
 D3
@@ -1117,7 +1185,7 @@ Security box~
 This room monitor's the landing pad and those that walk through
 it.
 ~
-0 1073741828 1
+0 4 1
 D0
 ~
 ~
@@ -1129,6 +1197,7 @@ D1
 S
 #6634
 Large Roof~
+A broad duracrete rooftop overlooking the surrounding skyline and landing approaches.
 ~
 0 0 1
 D0
@@ -1162,6 +1231,7 @@ endif
 S
 #6635
 Guild Private Landing Pad~
+Reinforced landing markings and blast shields frame the Bounty Hunters' Guild private landing pad.
 ~
 0 48 1
 D0
@@ -1189,7 +1259,7 @@ S
 Security Box~
 This room monitor's the landing pad and those that walk through it.
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1197,6 +1267,7 @@ D1
 S
 #6637
 Large Roof~
+A windswept section of the guild rooftop bordered by sensor dishes and perimeter fencing.
 ~
 0 0 1
 D1
@@ -1218,7 +1289,7 @@ chiseled to make the floor, leaving the possibility of tripping  sentients
 unfamiliar with the hallway.  A steel door leads north,  with a control
 pad to the right.
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1246,7 +1317,7 @@ Pitted durasteel forms the walls and ceiling above.  Rough stone  is
 chiseled to make the floor, leaving the possibility of tripping  sentients
 unfamiliar with the hallway.  The corridor ends to the north  at 3 doors.
 ~
-0 1073741952 1
+0 128 1
 D0
 ~
 ~
@@ -1285,7 +1356,7 @@ carved out of the stone forming the foundation of  the building above.  A
 ledge carved to form a stone bed lines one wall,  while a quarter metre
 hole, a hand deep, forms the privy. 
 ~
-0 1082130561 1
+0 8388737 1
 D3
 ~
 ~
@@ -1293,8 +1364,9 @@ D3
 S
 #6641
 A dark cell~
+Cold, unlit durasteel walls enclose this cramped holding cell beneath the guild.
 ~
-0 1082130561 1
+0 8388737 1
 D1
 ~
 ~
@@ -1306,7 +1378,7 @@ The dark cell was carved out of the stone forming the foundation of  the
 building above.  A ledge carved to form a stone bed lines one wall,  while
 a quarter metre hole, a hand deep, forms the privy.   
 ~
-0 1082130561 1
+0 8388737 1
 D2
 ~
 ~
@@ -1315,12 +1387,12 @@ S
 #6643
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #6650
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #0
 
@@ -1335,10 +1407,10 @@ O 0 6606 1 6613
 M 0 6600 1 6616
 M 0 6601 1 6615
 D 0 6637 2 2
-* Unavailable prototype: M 1 204 60 6635
-* Unavailable prototype: M 1 204 60 6635
-* Unavailable prototype: M 1 204 60 6635
-* Unavailable prototype: M 1 204 60 6635
+M 1 204 60 6635
+M 1 204 60 6635
+M 1 204 60 6635
+M 1 204 60 6635
 O 1 6601 1 6612
 O 1 6602 1 6612
 O 1 6603 1 6612
@@ -1352,7 +1424,7 @@ D 0 6639 1 1
 D 0 6639 2 2
 D 0 6639 3 1
 M 1 6603 2 6629
-* Unavailable prototype: G 1 5652 1
+G 1 6620 1
 G 1 10313 1
 G 1 10314 1
 G 1 32254 1
@@ -1364,15 +1436,15 @@ O 1 6616 1 6629
 M 1 6602 1 6604
 O 1 6617 1 6604
 M 1 6604 1 6631
-* Unavailable prototype: O 1 2205 1 6631
+O 1 6621 1 6631
 O 1 38 1 6626
 M 1 6605 1 6628
-* Unavailable prototype: G 1 2222 1
-* Unavailable prototype: G 1 9551 1
-* Unavailable prototype: G 1 2218 1
-* Unavailable prototype: G 1 2214 1
-* Unavailable prototype: G 1 2220 1
-* Unavailable prototype: O 1 2213 1 6628
+G 1 6623 1
+G 1 6624 1
+G 1 6625 1
+G 1 6626 1
+G 1 6627 1
+O 1 6622 1 6628
 S
 
 

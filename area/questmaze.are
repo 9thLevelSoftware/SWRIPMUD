@@ -2601,6 +2601,11 @@ D2
 ~
 ~
 3 -1 23500
+D4
+A maintenance shaft ascends back to the Coruscant city streets.
+~
+~
+0 -1 336
 S
 #23600
 The Labryinth~
@@ -5077,7 +5082,7 @@ goal. To get out, just say 'igiveup'.&R&W
 D2
 ~
 ~
-6 -1 23698
+2 -1 23698
 > speech_prog igiveup~
 if isimmort($n)
 else

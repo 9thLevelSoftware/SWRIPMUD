@@ -26,7 +26,7 @@ long life and many experiences in these Realms. He is looked on
 with awe and unquestioned respect. That respect is well deserved.
 Do not attempt to kill him, for you shall surely die.
 ~
-1073742851 4194472 1000 Z
+1027 4194472 1000 Z
 1 0 94 1d1+1000 0d0+0
 100 0
 8 8 1
@@ -52,7 +52,7 @@ a student~
 An acadamy student is here taking a break from his studies.
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -84,7 +84,7 @@ a small child~
 A young child is sitting here.
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 1
@@ -181,7 +181,7 @@ long life and many experiences in these Realms. He is looked on
 with awe and unquestioned respect. That respect is well deserved.
 Do not attempt to kill him, for you shall surely die.
 ~
-1073741827 4194472 1000 Z
+3 4194472 1000 Z
 1 0 94 1d1+1000 0d0+0
 100 0
 8 8 1
@@ -339,7 +339,7 @@ a sad student~
 A sad student leans against the wall.
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -747,7 +747,7 @@ generic armor~
 a newly created generic armor~
 Some god dropped a newly created generic armor here.~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #10427
@@ -1653,7 +1653,7 @@ from the beginning.   To exit, open the door north of you by using the
 command open north. This can be used any place doors are located. Simply
 use 'open' and then the direction. 
 ~
-0 1073741836 1
+0 12 1
 D0
 ~
 ~
@@ -1666,12 +1666,12 @@ S
 #10340
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10342
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10399
 This Room is used by a Mob program do not delete.~
@@ -1691,7 +1691,7 @@ S
 #10429
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #10430
 Student Lounge~

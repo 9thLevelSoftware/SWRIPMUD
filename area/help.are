@@ -8,8 +8,8 @@
 &c! repeats the last command you typed.
 ~
 
-1 "ACUTE AWARENESS" ACUTE_AWARENESS~
-&CSyntax &R&W: &YAcute_awarness
+1 "ACUTE AWARENESS" ACUTE_AWARENESS ACUTE_AWARNESS~
+&CSyntax &R&W: &Yacute_awarness
  
 &cThis skill adds the ability to detect those who are stealthed for a short
 period of time.
@@ -175,11 +175,11 @@ User gains HP.
 a period of time.  During this time, you can carry more, and hit harder.
 ~
 
-1 "FORCE BLAST"~
-Syntax : feel "force blast"
+1 "FORCE BLAST" "FORCE BLAST WRATH"~
+&CSyntax &W:&Y feel "force blast wrath"
 
-Require THREE people and causes heavy damage to all in the room,
-and then blinds everyone, including casters.
+&cRequires three Dark-aligned Force users and causes heavy damage to all in
+the room, blinding everyone present.
 ~
 
 1 "FORCE BOLT"~
@@ -250,13 +250,6 @@ Syntax : feel "heightened awareness"
 Allows user to detect characters sneaking around.
 ~
 
-1 "HEIGHTENED STRENGTH"~
-.
-Syntax : Heightened accuracy
- 
- Increase your hitroll for a short time.
-~
-
 1 "INNER FORTRESS"~
 Syntax : feel "inner fortress"
 
@@ -277,6 +270,12 @@ Causes damage to victim.
 ~
 
 1 "JEDI MASTER"~
+&CJedi Master:&c
+To be eligible for Jedi Master, you must reach level 75 Force and max out
+combat, leadership, and piloting, then complete an approved roleplay quest
+tied to the Force.
+
+&RSee also&W: &PJEDI, FORCERS, JEDI_COUNCIL
 ~
 
 1 "KNOW ESSENCE"~
@@ -415,9 +414,6 @@ Be sure you get a reason for an ordered pk before you do it.
 &RSee also&W: &PHelp IC
 ~
 
-105 '104.REMOVE'~
-~
-
 105 911~
 Pray for the many who died this day.
 Tuesday, September 11th, 2001.
@@ -490,20 +486,35 @@ if not used.
 ~
 
 101 ACTFLAGS~
-sentinel       Mobile always stays at its post.
+npc            Mobile is an NPC (set automatically).
+sentinel       Mobile stays at its post.
 scavenger      Mobile picks up items of value.
 aggressive     Mobile attacks players.
-stayarea       Mobile does not leave its home area.
-wimpy          Mobile flees when low in hits.
-practice       Players can "practice" at this mobile.
-immortal       Mobile is immortal (not implemented).
-deadly         Mobile has a deadly poison (not implemented).
-meta_aggr      Mobile is VERY aggressive (not implemented).
-nowander       Mobile doesn't wander unless attacked.
+stay_area      Mobile does not leave its home area.
+wimpy          Mobile flees when low on hit points.
+pet            Mobile is a pet.
+train          Players can train stats at this mobile.
+practice       Players can practice skills at this mobile.
+immortal       Mobile cannot be killed.
+deadly         Legacy poison flag (unused).
+polyself       Mobile is a polymorphed form.
+meta_aggr      Mobile is aggressive toward non-aggressive good mobs.
+guardian       Mobile protects its master.
+running        Mobile is running.
+nowander       Mobile does not wander unless attacked.
 mountable      Mobile can be mounted.
-prototype      Mobile is under construction.
+mounted        Mobile is currently mounted.
+scholar        Mobile can teach languages.
+secretive      Mobile acts are hidden from room observers.
+polymorphed    Mobile is currently polymorphed.
+mobinvis       Mobile is invisible to lower-level mortals.
+noassist       Mobile will not assist allies in combat.
+nokill         Named mob flees instead of leaving a corpse on death.
+droid          Mobile is a droid.
+nocorpse       Mobile leaves no corpse upon death.
+prototype      Mobile is a prototype (not yet finalized).
 
-See MSET.
+See MSET and OLC MOBILE.
 ~
 
 1 ACUTE_AWARNESS~
@@ -568,19 +579,15 @@ location.  These guards act like posted guards, but will walk around.
 &RSee also&W: &Phelp guard_posting
 ~
 
-1 ADJUSTTRACTOR~
+1 ADJUSTTRACTOR ADJUSTTRACTORBEAM~
 &cYour tractorbeam has several settings.
  
-&CSyntax: &Yadjusttractor land 
-                      dock 
-                      undock 
-                      pull/none 
+&CSyntax: &Yadjusttractorbeam <pull|dock|land|undock|abort|none>
 &c
-Undocking a ship with adjusttractor will damage the
-docking ring of both the target and the ship it is
-docked to, including if it is yours! 
+Undocking a ship with adjusttractorbeam will damage the docking ring of
+both the target and the ship it is docked to, including if it is yours!
  
-&RSee also&W: &Phelp TRACTOR
+&RSee also&W: &PTRACTORBEAM, DOCKING
 ~
 
 101 ADVANCE~
@@ -933,23 +940,19 @@ can hold 8 chaff.  Launchers can be purchased on KSY.
 &RSEE ALSO: &Pmodules, install_module, remove_module, show_module
 ~
 
-104 AMOT~
-~
-
 0 AMOTD~
 &r.:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:.
  
-&WA new cargo system is being worked on at this very moment.
-moment. Please pardon our dust and bear with us as we
-make the necessary changes.
+&WThe galactic cargo system is active! Use &YCARGO&W, &YLOADCARGO&W,
+&YUNLOADCARGO&W, &YCHECKCARGO&W, and &YTRANSFERCARGO&W to trade goods.
  
 &r.:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:.
  
-&zPlease see the new "&wRP_Points&z" Helpfile. 
+&zPlease see the "&wRP_Points&z" Helpfile.
  
 &r.:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:.
  
-&zPlease see the new rule, number 29, &Whelp Log_yourself&r
+&zPlease see rule number 29, &Whelp Log_yourself&r
  
 .:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:.
  
@@ -959,12 +962,8 @@ owning a clan only ship WILL lose said ship.
  
 &r.:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:.
  
-&wBe Aware: &WA gamewide quest is in the infancy stages and 
-will begin to see rumors in game leading to a large prize.
-The more of you that participate will make the prize larger.
- 
-&RDouble RP Points will be handed out for RP that is a part of
-this story. 
+&wBe Aware: &WSpeak with questmasters using &YAQUEST&W for missions and
+quest point rewards!
  
 &r.:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:..:|:.
 ~
@@ -985,7 +984,13 @@ In your travels you may come across various ointments and salves, use
 'apply' to rub them into your skin.
 ~
 
-102 APPOINT PROMOTE~
+1 APPOINT PROMOTE~
+&CSyntax&W: &Yappoint <player> <first|second>
+
+&cAllows a clan leader to appoint a member as First Officer or Second Officer.
+To remove an officer from their post first, use &YDEMOTE&c.
+
+&RSee also&W: &PDEMOTE, INDUCT, OUTCAST, EMPOWER
 ~
 
 1 APPRAISE~
@@ -1007,7 +1012,19 @@ force a mob to follow you.
 ~
 
 1 AQUEST~
-&CSee &PHelp Quest&R&W
+&CSyntax&W: &Yaquest <command>
+&c
+When standing in the room with a Questmaster mobile, use the following
+subcommands:
+
+  &YINFO&c           - Show information about your current quest.
+  &YPOINTS&c         - Show your total quest points.
+  &YREQUEST&c        - Ask the questmaster to assign you a quest.
+  &YCOMPLETE&c       - Turn in a completed quest for rewards.
+  &YLIST&c           - List items available for purchase with quest points.
+  &YBUY <number>&c   - Purchase a listed quest item.
+
+&RSee also&W: &PQUEST, QUESTMASTER
 ~
 
 0 AREAS COMMANDS SOCIALS~
@@ -1115,20 +1132,20 @@ Syntax:  astat <filename of area>   (area stats for specified area)
 Astat displays the vital stats of an area, including the following:
 Name:            title of the area
 Filename:        filename of the area
-Prototype:       If the area is prototype or under construction, will be 'yes'
+Prototype:       If the area is a prototype (not yet installed), will be 'yes'
 Max_players:     max # of players in the area as of last reboot
 IllegalPks:      number of illegal pkills in the area since last reboot
 Gold looted:     total amount of gold looted from the area since last reboot
 Area Economy:    current pool of gold for the area (not including player gold)
-Mdeaths:         number of players mobs killed in the area since last reboot
+Mdeaths:         number of player deaths to mobs in the area since last reboot
 Mkills:          number of mobs killed in the area since last reboot
 Pdeaths/Pkills:  number of players killed by players in area since reboot
 Author:          name of the area's author
 Number Players:  current number of players in the area
 Area flags:      area-wide flags (such as nopkill)
 Low/hi_room:     first/last room vnum of the area
-Low/hi_obj       first/last object vnum of the area
-Low/hi_mob       first/last mob vnum of the area
+Low/hi_obj:      first/last object vnum of the area
+Low/hi_mob:      first/last mob vnum of the area
 Soft range:      level range recommended for the area
 Hard range:      level range enforced for area (outside range cannot enter)
 Resetmsg:        current reset message for the area at repop
@@ -1161,14 +1178,12 @@ location).
 ~
 
 101 ATTACKS~
-bite          claws        tail        sting      punch        kick
-trip          bash         stun        gouge      backstab     feed
-drain         firebreath   frostbreath acidbreath lightnbreath gasbreath
-poison        nastypoison  gaze        blindness  causeserious earthquake
-causecritical curse        flamestrike harm       fireball     colorspray
-weaken
+punch         kick         trip         backstab
 
-See MSET and DEFENSES  (Some are not implemented).
+These are the active mob attack flags configurable via MSET or OLC MOBILE
+('attack' field).
+
+See MSET, MEDIT, and DEFENSES.
 ~
 
 0 AUCTION~
@@ -1214,13 +1229,14 @@ Authorize <player> no -- denies a player's name and also forces them to
 leave the game.
 ~
 
-5 AUTOPILOT~
-&CSyntax &W:&Y Autopilot
+1 AUTOPILOT~
+&CSyntax &W: &YAutopilot <on|off>
 &c
-&YAUTOPILOT&c allows the owner or designated pilots to toggle the ship's
-autopilot system on or off.  While in autopilot mode, the ship "locks
-down" and does not move or respond to controls.  It will also
-automatically respond to combat situations on it's own.
+Turns a ship's autopilot on or off from the pilot seat. While autopilot is on,
+an astromech/autopilot system handles routine flight, blocking manual pilot
+and copilot maneuvers.
+
+&RSee also&W: &PLAUNCH, LAND, COURSE, CALCULATE
 ~
 
 1 AUTORECHARGE~
@@ -1244,9 +1260,6 @@ to keep you firing on a targeted ship.
 &c
 These are players that have shown enough devotion to the mud to
 attain level 100 in at least one skill area.  
-~
-
-104 AVT~
 ~
 
 100 AVTALK IMMTALK :~
@@ -1647,10 +1660,7 @@ HELP BUILD2 - OLC Introduction and Building Basics
 HELP BUILD3 - Room Building Basics
 HELP BUILD4 - Mob Building Basics
 HELP BUILD5 - Object Building Basics
-HELP BUILD6 - Other objects handled through OLC.
-HELP BUILD7 -
-HELP BUILD8 -
-HELP BUILD9 -
+HELP BUILD6 - Shops and Craft Recipes in OLC
 
 ***************************************************************************
 
@@ -1689,29 +1699,27 @@ SW:RIP Building Pg 2:
                           OLC SYSTEM BASICS
 ***************************************************************************
 
-The OLC command provides a unified interface for editing rooms,
-objects, mobiles, and more. It acts as a front-end to the new OLC
-rwalk, oedit, and medit commands while preserving permissions.
+The OLC command provides a unified schema-driven interface for editing the
+5 supported OLC2 entity types: rooms, objects, mobiles, shops, and craft
+recipes.
 
 Entering an editor:
-    olc r(oom) edits your current room
-    olc o(bject) edits an object in room or world
-    olc m(obile) edits a mobile in room or world
+    olc r(oom)               - edits your current room (or redit2 / rwalk)
+    olc o(bject) <object>    - edits an object in room/inv/world (or oedit)
+    olc m(obile) <mobile>    - edits a mobile in room/world (or medit)
+    olc s(hop) <mob vnum>    - edits a keeper's shop (or shopset)
+    olc c(raft) <recipe>     - edits a craft recipe (or cfedit / cfcreate)
 
-
-You can also use direct edit commands, such as rwalk, medit, or oedit
-You can even use the legacy commands, mset oset and redit, although they
-are less newbie friendly.
-
-Note that changes are only in a temporary buffer until you commit or save.
-
-Once you 'save' out of the OLC system, remembering to savearea.
-Because save within OLC does not save the area, it just sends the changes
-to the real object instead of the temporary one.
+While inside an OLC session, use 'olcset <field> <value>' (or type the field
+name directly), 'olcshow [field]' ('show'), 'commit', 'revert', and
+'stop save' / 'stop abort'. Remember to run SAVEAREA to persist area edits
+to disk; CFEDIT saves recipes via 'stop save'. Legacy commands (redit, mset,
+oset, reset, mpedit, opedit, rpedit) also remain available for areas, resets,
+and mudprogs.
 
 ***************************************************************************
 
-see HELP BUILD3 OLC RWALK MEDIT OEDIT
+See HELP BUILD3, OLC, OLCSET, OLCSHOW, REDIT2, OEDIT, MEDIT, SHOPSET, CFEDIT
 ~
 
 1 BUILD3~
@@ -1719,20 +1727,20 @@ SW:RIP Building Pg 3:
                           ROOM BUILDING BASICS
 ***************************************************************************
 
-GOTO <vnum>                     You need to use this to goto the vnum where
-                                you wish to create the new room.
+GOTO <vnum>                     Go to the vnum where you wish to create or
+                                edit a room.
 
-RSTAT                           Gives you the current room statistics.
+RSTAT                           Display current room statistics.
 
-RLIST                           Gives you a list of rooms in your area.
+RLIST                           List rooms in your area.
 
-OLC roomPuts you into the room editing state.
+OLC r(oom)                      Put you into the room editing state (redit2).
 
-SAVEAREA  Saves your area .. do this alot :)
+SAVEAREA                        Save your area to disk .. do this often :)
 
 ***************************************************************************
 
-SEE ALSO : HELP BUILD4 OLC RWALK
+SEE ALSO : HELP BUILD4, OLC, REDIT2
 ~
 
 1 BUILD4~
@@ -1751,18 +1759,17 @@ MLIST <lowvnum> <hivnum>        Lists mobs between those numbers.
 
 MFIND <name>                    Returns a list of all mobs with that name.
 
-
-OLC <mob>                       Puts you into a mob editing state.
+OLC m(obile) <mob>              Puts you into the mobile editing state (medit).
 Important values to set:
 HP, ALIGN, HITROLL, DAMROLL, LEVEL, SHORT, LONG, DESCRIPTION,
 HITNUMDIE, HITSIZEDIE, DAMNUMDIE, DAMSIZEDIE
 
 MINVOKE <vnum>                  Loads a previously created mob.
 
-SAVEAREA                        Do this alot.
+SAVEAREA                        Do this often.
 
 ***************************************************************************
-SEE ALSO : HELP BUILD5 OLC MEDIT
+SEE ALSO : HELP BUILD5, OLC, MEDIT
 ~
 
 101 BUILDING_CARGO_ITEMS~
@@ -2082,9 +2089,8 @@ Astroarray now determines how close your hyperjump will put you to your
 calculated coordinates.
 Makecomlink now accepts wearlocs!!
 hail will now take two arguements to 'hail' a ship in space.
-Upgradeship, buzz and invite (for visitors to homes) and sellhome added.
-New ship alarm system added (upgradeship installalarm to install one at
-space garage, costs 500k).
+Ship upgrades (via install_module/improve_module), buzz, invite, and sellhome added.
+New ship alarm system added (installed as an Alarm System module via install_module).
 Bay doors on cap ships are closed on reboot.
 Safe rooms have been removed from the game.
 You can no longer run into the sun. The ship will automatically evade. 
@@ -2508,13 +2514,6 @@ Lists all of the commands in the game, and how many times they have been used
 since the last startup.
 ~
 
-102 CMENU~
-Syntax:  cmenu
- 
-Invokes an online menu to ease entering 'cset' arguments.  May not be
-fully functional at this time.
-~
-
 102 CODETEST~
 void do_openbay( CHAR_DATA *ch, char *argument )
 { 
@@ -2543,18 +2542,6 @@ void do_openbay( CHAR_DATA *ch, char *argument )
 Using loops or bugs in the code to avoid a restriction is illegal.  This
 Includes, for example, resigning from a clan in order to bypass code 
 restrictions of members in that clan. &R&w
-~
-
-101 COINDUCT COOUTCAST~
-'Syntax:  coinduct  <player>
-Syntax:  cooutcast <player>
- 
-Coinduct and cooutcast are similar to the 'clan' commands of induct and
-outcast, but function to induct or outcast members from councils.
- 
-Coinduct will bring a new player into the council.
-Cooutcast will remove them from the council.
- 
 ~
 
 0 COLOUR COLOR COLOURS COLORS PCOLORS~
@@ -2605,7 +2592,13 @@ can be done by using &YFLEE&c.
 &RSEE ALSO&W: &PKILL, MURDER, WIMPY, RESCUE, AID 
 ~
 
-102 COMBAT_CLASS~
+1 COMBAT_CLASS~
+&CCombat Class:&c
+The Combat ability governs melee and ranged weapon mastery, hit points,
+and tactical fighting skills (including second/third/fourth attack, parry,
+dodge, disarm, stun, and enhanced damage).
+
+&RSee also&W: &PSOLDIER, CLASSES, SKILLS
 ~
 
 1 COMMANDO CLASS~
@@ -2806,7 +2799,7 @@ illegal goods from planet to planet.
 
 1 COORDINATES~
 .
-Syntax : Calculate (x) (y) (z)
+Use: calculate <x> <y> <z> (see HELP CALCULATE)
  
 Cordinates are used for Hyperspace jumps into systems
 Below is a list of last know posistions of planets in 
@@ -2942,7 +2935,14 @@ If you know how to skin a corpse, you can take its skin and leave bones
 behind as a warning.
 ~
 
-102 CORPSES~
+1 CORPSES~
+&CCorpses:&c
+When a player or mobile dies, a corpse containing their carried items is
+left behind (unless the mobile has the NOCORPSE or NOKILL flag). Player
+corpses persist longer than NPC corpses and can be retrieved before decay.
+Looting another player's corpse may be restricted by game rules.
+
+&RSee also&W: &PSAVE, DEATH
 ~
 
 1 CORULAG~
@@ -3053,84 +3053,62 @@ the Cradle Law.
 &YCrafting System&w
 
 Syntax:
-craft (recipe)
+  craft [recipe]
 
 Description:
 The craft command allows you to create items using learned recipes.
-Each recipe requires specific materials and tools.
+Each recipe requires specific materials and tools. Entering 'craft' displays
+available recipes and starts crafting mode; 'craft <recipe>' opens that
+recipe directly.
 
-Entering 'craft' will display your available recipes and place you
-into crafting mode. You may also directly enter a recipe by typing
-'craft (recipe)'.
-
-Commands:
-list               - Show all recipes you currently know.
-select             - Show all available recipes.
-
-select (recipe)    - Begin working on a specific recipe.
-select autoselect  - Automatically assigns valid items from
-                     your inventory to all required slots.
-
-show               - Display your current crafting session,
-                     including selected materials and derived values.
-use                - Assign an item from your inventory to a slot.
-unuse              - Remove an assigned item from a slot.
-base               - Select the base material for recipes that transform an
-item.
-name               - Set the name of the crafted item (if allowed).
-set                - Set a recipe-specific option (such as wear location).
-build              - Begin crafting the item.
-pause              - Exit crafting mode without losing your progress.
-cancel             - Abandon the current crafting session.
+Session Commands:
+  list               - Show all recipes you currently know.
+  select             - Show all available recipes.
+  select <recipe>    - Begin working on a specific recipe.
+  select autoselect  - Automatically fill required slots from inventory.
+  show               - Display your current crafting session and values.
+  use <slot> <item>  - Assign an item from your inventory to a slot.
+  unuse <slot>       - Remove an assigned item from a slot.
+  base <item>        - Select the base item for transform_base recipes.
+  name <name>        - Set the custom name of the crafted item.
+  set <opt> <val>    - Set a recipe-specific option (such as wear location).
+  build              - Begin crafting the item.
+  pause              - Exit crafting mode without losing progress.
+  cancel             - Abandon the current crafting session.
 
 Notes:
+  You must possess all required materials in your inventory.
+  Some recipes require specific locations (such as factories).
+  'select autoselect' fills required slots; optional slots are added manually.
 
-You must possess all required materials in your inventory.
-Some recipes require specific locations (such as factories).
-'select autoselect' will only fill required slots; optional
-materials must be added manually.
-
-See also: CRAFT OLC, ENGINEERING
+See also: CFEDIT, CFCREATE, OLC, ENGINEERING
 ~
 
 101 CRAFTEXPRESSIONS~
 &YCraft Expression System&c
-Description:  Craft expressions are used in OLC crafting recipes to
+Description:  Craft expressions are used in CFEDIT crafting recipes to
 calculate values dynamically based on skill level, selected materials,
 and derived variables. Expressions are written in a functional format
 and evaluated when the item is created.
 &YBasic Forms:&c
 const(<number>)    - A fixed constant value.  Example: const(10)
 skill              - The player's skill level for the recipe.
-
 var(<name>)        - A previously defined variable.  Example: var(power)
 
 &YArithmetic:&c
 add(a,b)   - addition            - sub(a,b)   - subtraction
 mul(a,b)   - multiplication      - div(a,b)   - division
-Example:   - add(skill,const(10))- mul(var(power),const(2))
 
 &YComparison / Logic:&c  iflt(a,b,c,d)
 If a < b, return c, otherwise return d.
-Example:  iflt(skill,const(50),const(10),const(20))
-    - if skill is less than 50, then 10, else 20
+Min / Max:  min(a,b)  - smaller value.   max(a,b)  - larger value.
 
-Min / Max:  min(a,b)  - Returns the smaller value.
-            max(a,b)  - Returns the larger value.
-&YEvaluation Rules: &c- Expressions are evaluated recursively.
-                  - All values are integers.
-                  - Invalid or malformed expressions default to 0.
-                  - Division by zero returns 0.
-Common Targets:  Expressions are commonly assigned to:
-value0 - value5, weight, cost, level
-Example:   - value1 = add(div(skill,const(10)),const(25))
-           - value2 = add(var(power),const(5))
-           - weight = add(const(2),div(skill,const(7)))
-&YNotes:&c
-* Use derived variables to avoid repetition.
-* Clamp logic should be handled in derived vars when possible.
+&YEvaluation Rules:&c
+- Expressions are evaluated recursively; all values are integers.
+- Invalid expressions or division by zero evaluate to 0.
+Common Targets: value0 - value5, weight, cost, level.
 
-&RSee also: &WCRAFT OLC, DERIVEDVAR
+&RSee also: &WCFEDIT, CFCREATE, CRAFT
 ~
 
 1 CREATING HELPFILES~
@@ -3403,23 +3381,12 @@ assassins due to their shadowy forms.
 ~
 
 101 DEFENSES~
-parry        dodge      heal       curelight   cureserious   curecritical
-dispelmagic  dispelevil sanctuary  fireshield  shockshield   shield
-bless        stoneskin  teleport   monsum1     monsum2       monsum3
-monsum4      disarm
+parry        dodge      disarm     grip
 
-See MSET and ATTACKS  (Some are not implemented).
-~
+These are the active mob defense flags configurable via MSET or OLC MOBILE
+('defense' field).
 
-10 DEITIES DEITY~
-Syntax:  deities
-Syntax:  deities <deity>
- 
-The deities command displays all the deities of the world.  Using an
-argument will display the target deity's description.
- 
-SEE ALSO:  supplicate, favor, devote.
- 
+See MSET, MEDIT, and ATTACKS.
 ~
 
 101 DENY DISCONNECT FREEZE~
@@ -3780,9 +3747,6 @@ Lead.&Y      106     56       56        56      56      106     150&g
  
 ~
 
-104 DROID_UPGRADED~
-~
-
 1 DROID_UPGRADES~
 &BYou are now able to upgrade your droid player for the price of 1
 million credits per level. There is a maximum of 25 levels able to be
@@ -4044,18 +4008,15 @@ use it. If however you want to roleplay with a mob, or want to place
 background things in, then have at it. Thank you.&R&W 
 ~
 
-1 EMOTE SOCIAL ,~
-&CSyntax&W:&Y emote <action>
-&CExample&W:&Y emote leans forward and glares at Silphion
-&COutput&W:&Y Darrik leans forward and glares at Silphion.
- 
-EMOTE &cis used to express emotions or actions.  Besides &YEMOTE&c,there
-are several dozen built-in social commands, such as &YCACKLE&c, &YHUG&c,
-And &YTHANK&c.  The acronym for &YEMOTE&c is &Y, <action>&c
-
-&CExample&W: &Y, leans forward and glares at Silphion
- 
-&RAlso type&W: &Ysocials
+0 EMOTE SOCIAL , :~
+&CSyntax &W:&Y emote <action>
+&CSyntax &W:&Y , <action>
+&CSyntax &W:&Y : <action>
+&CSyntax &W:&Y social <social> [target]
+&c
+&YEMOTE&c (and its shortcuts '&Y,&c' and '&Y:&c') expresses an action to
+others in the room.  Use &YSOCIAL&c or type a social name directly to
+perform built-in emotes.
 ~
 
 0 EMPTY~
@@ -4381,9 +4342,6 @@ Syntax : feel fireball <victim>
 Sends a fireball at victim.
 ~
 
-102 FIRRERRE~
-~
-
 1 FIRRERREO~
 &COrigin&W:&Y Firrerre
 &c
@@ -4514,16 +4472,14 @@ begin losing hps <hitpoints>, you should cast float immediately.
 ~
 
 0 FLY~
-Syntax:  cast 'fly' <character>
- 
-This power enables the target character to fly.  It is useful in saving
-mv (movement points), preventing a character from falling when in the
-air, moving over water or through the air, and in preventing an opponent
-from tripping you.
- 
-Some water areas require the use of fly to prevent damage from drowning.
-If you are in an area and your movement suddenly begins to drop, then you
-begin losing hps <hitpoints>, you should cast fly immediately.
+&CSyntax &W:&Y launch / autopilot / course / land
+&c
+Spacecraft flight is controlled from a ship's pilot/copilot seats using
+&YLAUNCH&c, &YCOURSE&c, &YSPEED&c, &YCALCULATE&c, &YLIGHTSPEED&c, and
+&YLAND&c. You also need the appropriate piloting skill (&YSTARFIGHTERS&c,
+&YMIDSHIPS&c, or &YCAPITAL SHIPS&c) to maneuver a vessel.
+
+&RSee also&W: &PSHIPS, PILOT, LAUNCH, LAND, LIGHTSPEED
 ~
 
 101 FOLDAREA~
@@ -4535,12 +4491,11 @@ it has been modified.  It should be used with extreme care.
 See ASET, UNFOLDAREA and INSTALLAREA.
 ~
 
-105 FOLLOW~
+0 FOLLOW~
 &CSyntax: &Yfollow &W<&YCharacter/NPC&W>
 &c
 'Follow' starts you following another character.  
 To stop following, type 'follow self'. 
- 
  
 &RSee Also: &WGROUP
 ~
@@ -4770,9 +4725,6 @@ CLANTALK &cchannel for members of your clan
 &RAlso see&W:&P LANGUAGES, NOTES, and MAIL 
 ~
 
-102 GAMMOREAN~
-~
-
 1 GAMORR~
 &CSystem &W:&Y Opoku
 &CInhabitants &W:&W Gamorrean
@@ -4827,9 +4779,6 @@ the Gand have certain regenerative properties.
 &RAlso Type&W:&Y SHOWSTAT GAND
 ~
 
-102 GATHER_INT~
-~
-
 1 GATHER_INT GATHER_INTELLIGENCE 'GATHER INTELLIGENCE'~
 &CSyntax &W: &YGather <Player> 
  
@@ -4842,12 +4791,11 @@ the player's name. Abuse of this skill will result in
 punishment deemed appropriate by the ADMIN.
 ~
 
-102 GETCREDITS~
+1 GETCREDITS~
 &CSyntax &W:&Y getcredits
 &c
-After a vendor has sold your items, you can claim the money earned by
-typing the &YGETCREDITS&c command.  Keep in mind, this only works if
-someone has actually bought something. 
+After a player vendor has sold your items, you can claim the credits earned
+by typing &YGETCREDITS&c at your vendor.
 ~
 
 0 GILES~
@@ -5053,25 +5001,16 @@ following  and are ungrouped).
 &RSee Also&W: &PFOLLOW 
 ~
 
-0 GTELL ; REPLY SAY TELL '~
+0 GTELL ; REPLY SAY TELL "'" WHISPER~
 &CSyntax &W:&Y gtell <message>
-&CSyntax &W:&Y say   <message>
+&CSyntax &W:&Y say   <message>   (shortcut: ')
 &CSyntax &W:&Y tell  <character> <message>
+&CSyntax &W:&Y whisper <character> <message>
 &c
-All of these commands send messages to other players. &YGTELL&c sends a
-message 
-to all of the characters in your group, wherever they are, even if they are
-sleeping or stunned or dying.  '&Y;&c' is a synonym for &YGTELL&c. 
- 
-&YSAY&c sends a message to all awake players in your room.  The single
-quote '&Y'&c' is a synonym for &YSAY&c. 
- 
-&YTELL&c sends a message to one awake player anywhere in the world. 
- 
-&YREPLY&c sends a message to the last player who sent you a &YTELL&c.
-&YREPLY&c will work even if you can't see the player, and without revealing
-their identity.  This is handy for talking to invisible or switched
-immortal players. 
+All of these commands send messages to other players. &YGTELL&c (or '&Y;&c')
+sends a message to all characters in your group.  &YSAY&c (or '&Y'&c') sends
+a message to awake players in your room.  &YTELL&c and &YWHISPER&c send a
+message to a player (&YREPLY&c responds to the last tell received).
 ~
 
 1 GUARD~
@@ -5160,9 +5099,6 @@ Dark Jedi Spell
 Syntax : feel harm <victim>
 
 Causes damage to victim.
-~
-
-105 HCANGES~
 ~
 
 101 HEDIT~
@@ -5278,10 +5214,15 @@ SEE ALSO : OLC OEDIT OSET
 ~
 
 1 HELP BUILD6~
-SWreality Building Pg 6
-Other available commands through OLC:
+SW:RIP Building Pg 6:
+                   SHOPS & CRAFT RECIPES IN OLC
+***************************************************************************
 
-    olc s(hop) - Edits a shop.  Use a mob's vnum who will be the keeper.
+    olc s(hop) <mob vnum>  - Edits a keeper's shop (alias: shopset).
+    olc c(raft) <recipe>   - Edits a craft recipe (alias: cfedit).
+    cfcreate <new_recipe>  - Creates a new craft recipe.
+
+See also: OLC, SHOPSET, CFEDIT, CFCREATE
 ~
 
 1 HELP BUILD7~
@@ -5294,9 +5235,6 @@ SWreality Building Pg 8
 
 1 HELP BUILD9~
 SWreality Building Pg 9
-~
-
-102 HELP PILOT~
 ~
 
 100 HELPFILE FILE HELPFILES~
@@ -5490,6 +5428,14 @@ See also: HEDIT
 ~
 
 101 HSET HEDIT~
+Syntax:  hedit <keyword>
+Syntax:  hset <level|keyword|remove|save> [value] [help page]
+
+HEDIT opens the text editor to create or edit a help entry's body text.
+HSET modifies a help entry's trust level, keyword string, removes an entry,
+or writes all help entries back to area/help.are via 'hset save'.
+
+See also: NOHELPS
 ~
 
 0 HUMAN HUMANS~
@@ -5701,37 +5647,31 @@ VALUE CHECKS                          TRUE/FALSE CHECKS
 (If check == #/string/vnum)
 Ifcheck   Question                    Ifcheck       Question
 --------- --------------------------- ----------    ------------------------
-Hitprcnt  Percentage of hit/max_hit?  Isnpc         Mob?                       
-Inroom    Room #?                     Ispc          Player character?          
-Sex       Sex #?                      Isgood        Align +350 or higher?      
-Position  Position #?                 Isneutral     Align < 350 and > -350?    
-Level     Experience level?           Isevil        Align -350 or lower?       
-Objtype   Type of Object?             Ispkill       Pkill?                     
-Objval#   Value# equal to this?       Isfight       Fighting?                  
-Number    Is its vnum equal to this?  Isimmort      Immortal?                  
-Name      Name?  (STRING)             Ischarmed     Charmed?                   
-Clan      Clan name?  (STRING)        Isfollow      Follow master in room?     
-Race      Race name?  (STRING)        Rand (#)      Equal to or less?          
-Mobinroom How many of mob? (VNUM)     Isaffected    Affected_by name?          
-Guild     Guild name? (STRING)        Canpkill      Pkill >lev 5,18 or older?
-Goldamt   How much gold ya got?       Ismounted     Mounted?
-Class     Class name? (STRING)        Ismobinvis    Mobinvis? (versus invis)
-Str       What's your strength?       Mobinvislevel Level of invis?
-Int       What's your intelligence?   economy       if economy >=< xxx
-Wis       What's your wisdom?
-Dex       What's your dexterity?
-Con       What's your constitution?
-Cha       What's your charisma?
-Lck       What's your luck?            Not implemented: DOING_QUEST
-Deity     What's your deity?          Favor         What's your favor?
- 
-*    New ifchecks :  see HELP IFCHECKS2
-** - Value checks can use == (equals), > (greater than), < (less than) and
-     ! (not).  Combine for:  != (not equal), >= (greater than or equal).
- 
+Hitprcnt  Percentage of hit/max_hit?  Isnpc         Mob?
+Inroom    Room #?                     Ispc          Player character?
+Wasinroom Previous room #?            Isgood        Align +350 or higher?
+Sex       Sex #?                      Isneutral     Align < 350 and > -350?
+Position  Position #?                 Isevil        Align -350 or lower?
+Level     Experience level?           Ispkill       Pkill?
+Objtype   Type of Object?             Isfight       Fighting?
+Objval0-5 Value 0..5 equal to this?   Isimmort      Immortal?
+Number    Is its vnum equal to this?  Ischarmed     Charmed?
+Name      Name? (STRING)              Isfollow      Follow master in room?
+Clan      Clan name? (STRING)         Rand (#)      Equal to or less?
+Clantype  Clan type?                  Isaffected    Affected_by name?
+Race      Race name? (STRING)         Ismounted     Mounted?
+Droid     Is droid race?              Ismobinvis    Mobinvis?
+Mobinroom How many of mob? (VNUM)     Mobinvislevel Level of invis?
+Goldamt   How many credits?           Doingquest    Has active quest?
+Class     Class name? (STRING)        Ishelled      Currently helled?
+Str/Int/Wis/Dex/Con/Cha/Lck           Questmob / Questobj / Questpoints
+Economy   Area economy >=< xxx        Iscarrying / Iswearing
+
+* New ifchecks: see HELP IFCHECKS2
+** Value checks support ==, !=, >, <, >=, <=.
+
 Also: MPSTAT, RPSTAT, OPSTAT, MPEDIT, RPEDIT, OPEDIT, TRIGGER, MPTRIGGERS,
-      RPTRIGGERS, OPTRIGGERS, MPCOMMANDS, RPCOMMANDS, OPCOMMANDS, VARIABLES,
-      AFFECTEDBY (for a list of affect types)
+      RPTRIGGERS, OPTRIGGERS, MPCOMMANDS, RPCOMMANDS, OPCOMMANDS, VARIABLES
 ~
 
 101 IFCHECKS 2~
@@ -5813,9 +5753,6 @@ mud. Anyone continuing to do this will be dealth with properly.
 &RCont in IMMD2&R&w
 ~
 
-105 IMMD1 LEVEL 0~
-~
-
 0 IMMD2~
 We allow mortal's here on RiP for two reasons. The first, the 
 obvious, is that the immortals here mostly came to play, and 
@@ -5850,9 +5787,6 @@ Siteban.  However, this works both ways.  Immortals are required to
 Show respect to mortals unless it is no longer deserved.  Any disobeying 
 Of this rule can result right up to and including slaying and siteban.
 &R&w
-~
-
-104 IMMT~
 ~
 
 101 IMOTD~
@@ -5932,14 +5866,14 @@ HC-1                                                 General
 Non-Military ranks you may access via &WHELP CIVIMPRANKS &R&w 
 ~
 
-101 INDUCT OUTCAST~
-&CSyntax &W:&Y induct  <player>
-         outcast <player>
+1 INDUCT OUTCAST~
+&CSyntax &W:&Y induct <character>
+&CSyntax &W:&Y outcast <character>
 &c
-Induct and outcast are clan commands.  The leader and number 1 of the
-clan receive the induct commands, while the deity, leader, number 1 and
-number 2 all receive outcast.  Induct will bring a new player into the
-clan, while outcast will remove them. 
+Induct brings a character into your clan/organization, and outcast removes
+them.  Used by clan leaders and empowered officers.
+
+&RSee also&W: &PENLIST, RESIGN, EMPOWER, APPOINT, DEMOTE
 ~
 
 1 INFILTRATE INFILTRATION~
@@ -5976,16 +5910,6 @@ DESC    - &cYou may set up a personal description, type DESC to edit.
  
 &RSee Also&W: &PEXPERIENCE LEVEL TITLE WEATHER NOTE BUG IDEA TYPO MAIL
           PRACTICE SCORE CHANNELS
-~
-
-0 INFRAVISION~
-Syntax: feel infravision <character>
-
-This power enables the target character to see other players and mobiles
-that are in the room with them.  This power will also allow you to get
-items from a corpse, but will not allow you to see the corpse.  You
-must have a light source to see items, room descriptions, or "exits" in
-a dark room.
 ~
 
 101 INSTALLAREA~
@@ -6307,12 +6231,6 @@ to save money; he felt that since the prisoners worked underground, an
 above-ground atmosphere was a frivolous waste of money. 
 ~
 
-102 KEYWORD 'ACCELERATE VELOCITY' VELOCITY~
-~
-
-105 KEYWORD DELETE~
-~
-
 0 KICK~
 &R&CSyntax &R&W: &YKick 
 
@@ -6471,33 +6389,6 @@ areas such as combat and piloting, and stronger in diplomacy.
           Help Gather_intelligence
 ~
 
-105 LEVEL 1 IMMD1~
-~
-
-105 LEVEL 1 JEDI~
-Apprentice:
-A jedi apprentice must have a max force of 25+ and must be inducted
-by
-a master.
- 
-Jedi Knight:
-A jedi knight must be skilled in combat (Thats 75%), and must be at
-least
-level 10 in leadership.  A knight must be maxed out in at least two
-specialties,
-one being force, which must be at least 25.  Your stats must be maxed. 
-You must also have created your first lightsaber.
- 
-Jedi Master:
-You must be level 75 Force, maxed out combat, leadership, and
-piloting.
-The only way you can be advanced to Master is to complete a quest,
-which
-will be roleplay related in that it will have something to do with
-the
-force.
-~
-
 101 LEVERFLAGS SWITCHFLAGS BUTTONFLAGS PULLCHAINFLAGS DIALFLAGS~
 FLAG NAME     |  BITVECTOR  |  DESCRIPTION
 ----------------------------------------------------------------------
@@ -6537,15 +6428,15 @@ See OSET and ITEMVALUES.  * = not yet implemented.
 &YSteal&c attempts to steal credits, or an object, from a mob or player.
 ~
 
-108 LIGHTSABER CRAFTING " MAKELIGHTSABER "~
-Syntax&w:&Y makelightsaber &w<&Yname&w>&C
+1 "LIGHTSABER CRAFTING" LIGHTSABER~
+&CSyntax&W: &Ycraft lightsaber
+&c
+The &Ylightsaber crafting&c skill allows a Force user to construct a custom
+lightsaber inside a factory using the crafting menu (&Ycraft lightsaber&c).
+Requires a toolkit, oven, duraplast, battery, superconductor, circuit, lens,
+mirror, and 1-3 crystals.
 
-This skill allows a forcer to create his/her very own
-lightsaber.  The proper items needed need to be found
-by the forcer.
-~
-
-108 LIGHTSABER CRAFTING "MAKESABER"~
+&RSee also&W: &PCRAFT, JEDI
 ~
 
 1 LIMBER~
@@ -6652,19 +6543,6 @@ unaltered.  There is no exception to this rule.
 &YTo Be Clear&W: &RYou will NOT be restored without a log.&R&W
 ~
 
-101 LOOP~
-syntax &R&W&YLoop&R&W&g (Command) (StartNum) (EndNum) (Parameters) 
-example "loop mset 22000 22100 flags prototype"
- 
-The loop command allows you to perform a building command multiple times
-until the EndNum has been reached. The Command field accepts any building
-command, like mset, redit, oset, and will perform the Parameters provided
-on the vnums between and including the StartNum and the EndNum. It can 
-help speed up your building if used properly.
- 
- &R&W&YALSO: &R&WMSET, OSET, REDIT&R&W
-~
-
 1 LUCK LCK~
 &CLuck &Y(LCK)&C represents your character's chance, and basically how
 lucky he/she is.  You cannot train this statistic at any trainer.
@@ -6725,37 +6603,12 @@ See SETCLAN, SHOWCLAN
 ~
 
 1 MAKECONTAINER "MAKE CONTAINER"~
-&CSyntax &R&W: &YMakecontainer &R&W<&YLocation&R&W> <&YName&R&W> 
- 
-&cThis skill is used to make containers that can be worn all over the body.
- The better you skill, the better the containers.
+&CSyntax&W: &Ycraft container
+&c
+The &Ymakecontainer&c skill allows you to craft backpacks, pouches, and other
+containers from fabric and thread using &Ycraft container&c in a factory.
 
-&CRequirements&w : &Y Needle and Thread, Material
- 
-&RNote:&r Different fabrics are worn on different layers.  There are four
-layers. 
- 
-&R&WAlso see:&P Help Wearlocs
-~
-
-101 MAKECOUNCIL~
-Syntax:  makecouncil <council name>
-Example: makecouncil Newbie Council
- 
-Used to create a new council, which can then de defined using 'setcouncil'.
- 
-See SETCOUNCIL
-~
-
-101 MAKEREPAIR~
-Syntax:  makerepair (depreciated)
- 
-Automatically gives the mobile the ability to repair damaged equipment.
-Use 'repairset' to set the parameters by which the shop will function.
- 
-This command has been eliminated as repairshops
-have been combined with shops.
-SEE : MAKESHOP
+&RSee also&W: &PCRAFT
 ~
 
 101 MAKESHOP~
@@ -6832,17 +6685,6 @@ whether you can move the ship or not, that ship is considered
 manned. &R&w
 ~
 
-1 MARKET~
-&W&wSyntax:&Y Market&y <Planet Name>&R&W
-&R&gExample: Market Coruscant
- 
-The market command will show you a the production, depletion, and current
-supply values of any given planet.  The information can then be used with
-the cargo system to gain valuable profits.
- 
-&R&YALSO:&W CARGO&R&W
-~
-
 1 MASK~
 &CSyntax &W:&Y feel mask
  
@@ -6855,9 +6697,6 @@ the cargo system to gain valuable profits.
 &cThis allows you to spread propeganda to all the citizens on a planet
 through one citizen.  The actual number for this is +/-&R&W(Number of
 citizens on the planet)&Y*&c2.5.
-~
-
-103 MASTRO~
 ~
 
 101 MCREATE OCREATE~
@@ -7089,26 +6928,12 @@ mobs including and after the argument, and when used with two arguments,
 it will list all mobs including and between the two. 
 ~
 
-101 MMENU~
-Syntax: mmenu <mob name> [menu page] (defaults to 'a' if none given)
-
-Mmenu will bring you into a menu system of editing mobiles.  To use mmenu,
-the mobile that you are editing should be in the same room as you.  To
-choose an option in the menu, type the number of the section followed by the
-desired letter, and any variables that may follow.
-
-See MENU for generic menu commands.
-~
-
 1 MOBDEATH~
 One of our more whiney morts has suggested a helpfile depicting what
 happens when you go near aggressive mobs. I call it
 mobdeath.
 If you attack a mob, or if it attacks you, you can die. Deal with
 it.
-~
-
-110 MOBDEATH LEVEL 1~
 ~
 
 -1 MOBPROG MOBPROGRAMS OBJPROG ROOMPROG MUDPROG~
@@ -7549,16 +7374,6 @@ characters WILL be slayed.
 &R&W
 ~
 
-101 MUSE~
-Syntax:  muse <message>
- 
-Allows you to use the 'muse' channel, which functions the same as all
-other channels and can only be seen by those of high enough level.
-The level for access to muse can be controlled with 'cset'.
- 
-See CSET
-~
-
 -1 M_ADVHERO_~
 Well done!
 
@@ -7839,30 +7654,28 @@ so I wont explain it here.
  
 ~
 
-101 NEWZONES~
-Syntax: newzones [low] [high]
-Lists the vnum range for rooms/mobs/objects in prototype areas that have been
-loaded.
-~
+101 NEW_BUILDING_RULES~
+SW:RIP Building Guidelines:
+1. Work only within your assigned VNUM range (see ZONES / AASSIGN).
+2. Remove PROTOTYPE flags before installing finalized areas (INSTALLAREA).
+3. Ensure all exits, resets, shops, and mudprogs reference valid VNUMs.
+4. Keep room descriptions Star Wars themed and consistent with world lore.
 
-107 NEW_BUILDING_RULES~
+See also: BUILD, OLC, INSTALLAREA
 ~
 
 -1 NMOTD~
 Please read the motd.
 ~
 
-100 NOKILL KILL NO~
+100 NOKILL~
 A 'nokill' flag has been added for NAMED mobs. It doesn't make sense
-for some mobs to die and then suddenly be back alive again ( the ones
-with names as opposed to ones like anonymous stormtroopers etc ).
-This flag will cause the mob that has it to appear to flee before it
-dies... It will still give experience but won't leave a corpse lying
-around. 
- 
- 
-use: mset <mob#> flags
-nokill
+for some mobs to die and then suddenly be back alive again (the ones
+with names as opposed to ones like anonymous stormtroopers etc).
+This flag causes the mob to flee before it dies, still awarding
+experience without leaving a corpse.
+
+Use: mset <mob#> flags nokill
 ~
 
 1 NONMUD_INFORMATION NON-MUD_INFORMATION RULE_11~
@@ -7895,13 +7708,10 @@ Toggles resolution of incoming player ip's into names.
 Use these commands to walk in a particular direction.
 ~
 
-1 NORTHEAST NORTHWEST SOUTHEAST SOUTHWEST~
-&CSyntax &W:&Y northeast or ne
-&CSyntax &W:&Y northwest or nw
-&CSyntax &W:&Y southeast or se
-&CSyntax &W:&Y southwest or sw
-&c 
-Use these commands to walk in a particular direction.
+0 NORTHEAST NORTHWEST SOUTHEAST SOUTHWEST NE NW SE SW~
+&CSyntax &W:&Y northeast (ne), northwest (nw), southeast (se), southwest (sw)
+&c
+Use these commands to move diagonally in the specified direction.
 ~
 
 0 NOTE MESSAGE BOARD BOARDS TERMINALS TERMINAL BOARD~
@@ -8121,6 +7931,12 @@ SEE ALSO : OSET RWALK MEDIT
 ~
 
 1 OFFICER~
+&COfficer / Leadership:&c
+The Leadership ability represents command, diplomacy, tactics, and fleet
+coordination. Officers excel at leading squads, inspiring allies, and
+managing clan/planetary operations.
+
+&RSee also&W: &PCLASSES, APPOINT, EMPOWER, INDUCT
 ~
 
 105 OGRUB~
@@ -8211,24 +8027,22 @@ See also: HELP OGRUB
 ~
 
 101 OLC~
-Syntax: olc
+Syntax: olc <room|object|mobile|shop|craft> [target]
 
-The OLC command provides a unified interface for editing rooms,
-objects, and mobiles. It acts as a front-end to the new OLC
-rwalk, oedit, and medit commands while preserving permissions.
+The OLC command provides a unified schema-driven interface for the 5 active
+OLC2 editors:
+  olc r(oom)               - edits your current room (redit2 / rwalk)
+  olc o(bject) <object>    - edits an object in room/world (oedit)
+  olc m(obile) <mobile>    - edits a mobile in room/world (medit)
+  olc s(hop) <mob vnum>    - edits a keeper's shop (shopset)
+  olc c(raft) <recipe>     - edits a craft recipe (cfedit / cfcreate)
 
-Entering an editor:
-olc r(oom) edits your current room
-olc o(bject) edits an object in room or world
-olc m(obile) edits a mobile in room or world
-olc s(hop) #vnum edits the supplied keeper's shop.
-olc c(raft) [recipe] edits a crafting recipe.
+Inside an editor use 'olcset <field> <value>' (or <field> <value>),
+'olcshow [field]' ('show'), 'commit', 'revert', and 'stop save'/'stop abort'.
+Legacy commands (redit, mset, oset, reset, mpedit, opedit, rpedit) handle
+areas, resets, and mudprogs.
 
-The new OLC uses a schema-driven system. Available fields, valid values,
-and help text are determined automatically by the editor type.
-This allows consistent editing across all supported data types.
-
-SEE ALSO : RWALK OEDIT MEDIT
+SEE ALSO : OLCSET, OLCSHOW, REDIT2, OEDIT, MEDIT, SHOPSET, CFEDIT, CFCREATE
 ~
 
 1 OLDCHANGES3~
@@ -8338,17 +8152,6 @@ This command will list all of the prototype objects in your area, when used
 with no arguments.  When used with a single argument it will list all 
 objects including and after the argument, and when used with two arguments, 
 it will list all objects including and between the two. 
-~
-
-101 OMENU~
-Syntax: omenu <object name> [menu page] (defaults to 'a' if none given)
-
-Omenu will bring you into a menu system of editing objects.  To use omenu,
-you must be holding the object that you are editing in your inventory.  To
-choose an option in the menu, type the number of the section followed by the
-desired letter, and any variables that may follow.
-
-See MENU for generic menu commands.
 ~
 
 1 OOCGAIN~
@@ -8592,21 +8395,11 @@ Mwhere displays the location of all instance of the specified mobile.
 See VSEARCH
 ~
 
-102 PAGELEGNTH~
-~
-
 0 PAGELENGTH~
 &CSyntax &W:&Y pagelength <number of lines>
 &c
 This command sets your screen to only display a certain amount of lines.
 After setting pagelength, type clear to reinitialize your screen.
-~
-
-101 PARDON~
-Syntax: pardon <character> killer
-Syntax: pardon <character> thief
-
-PARDON pardons a player for their crimes.
 ~
 
 0 PARRY~
@@ -8734,16 +8527,6 @@ When standing in an empty player shop, you can type this to place your
 vendor.
 ~
 
-0 'PLANT PASS'~
-Syntax:  cast 'plant pass' <victim>
- 
-This power allows the caster to merge with nearby foliage, and flow though
-it to emerge near the victim.
- 
-Obviously this power requires a good deal of natural foliage in both the
-caster's and the victim's location.
-~
-
 1 PLAYERSHOPS~
 &c
 In certain rooms of the game, you can buy a shop.  Using 4 commands,
@@ -8753,7 +8536,14 @@ give them.
 &RSee Also&W:&P BUYVENDOR, PRICEVENDOR, PLACEVENDOR, GETCREDITS
 ~
 
-102 PLUOGUS~
+0 PLUOGUS~
+&CSyntax&W: &Ypluogus [ship]
+&c
+Locates the Serin shuttle (defaulting to the Pluogus, or another named
+Serin shuttle such as Cassia or Siego) when you are carrying a comlink,
+reporting its current location or hyperspace ETA.
+
+&RSee also&W: &PFINDSERIN, COMLINK
 ~
 
 0 POISON~
@@ -8793,9 +8583,6 @@ Dragged  11
 Syntax:  cast 'possess' <mob>
  
 This power enables you to switch into a mob for a short amount of time.
-~
-
-102 POSTGUARD~
 ~
 
 1 PRACTICE~
@@ -8929,16 +8716,6 @@ character from anywhere in the world.
 PURGE will not get rid of PC's.
 ~
 
-101 QPSET~
-This command is used for giving/taking Glory from players.  The syntax 
-is as follows:
- 
-      qpset <player>  <give|take>  <amount>
- 
-Where one of give or take is used, and the amount is always a positive
-integer.
-~
-
 0 QUAFF~
 Syntax:  quaff  <potion>                (to quaff potions)
          quaff  <potion> <container>    (quaff directly from container)
@@ -8978,25 +8755,14 @@ slavers, crime lords, smugglers, and other unsavory sorts.
 ~
 
 0 QUEST~
-&CSyntax: &YQUEST &Y<&Wmessage&Y> 
+&CSyntax: &Yquest <message>
  
-&cThis is a channel, typically used when a quest is being held, to notify
-players who are involved as to new updates.
- 
-&CQuestmaster Sub-Help
-&Y-&C*&W Code edited by Darrik&C *&Y- 
-&cIf you're lucky enough to find a questmaster, there are a few commands
-you can use.
- 
-&CAQUEST &Y<&WCommand&Y> 
- 
-     &CINFO &W- &YGives you information about your current quest. 
-     &CPOINTS &W- &YTells you your total number of quest points. 
-     &CREQUEST &W-&Y Asks the questmaster to give you a quest. 
-     &CCOMPLETE &W-&Y Completes a quest once you have finished. 
-     &CLIST &W-&Y Gives a list of possible quest items. 
-     &CBUY &Y<&WNumber&Y> &W-&Y Buys an item. 
- 
+&cThis is a channel used during server events and quests to broadcast updates
+to participants.
+
+For automated Questmaster tasks and quest point rewards, type &YHELP AQUEST&c.
+
+&RSee also&W: &PAQUEST, QUESTMASTER
 ~
 
 1 QUESTMASTER~
@@ -9029,9 +8795,6 @@ Quitting the game, flagging yourself AFK, or otherwise using OOC
 commands to get out of an ic situation is highly illegal. If the immortal
 involved decides you would have died if you had not, you will be 
 slayed. There are no exceptions to this rule. &R&w
-~
-
-110 QUOTE~
 ~
 
 1 QUOTES~
@@ -9233,16 +8996,11 @@ Note: Put a '+' before the direction to force ADDing of that exit
 See EXITTYPES, EXFLAGS, EXITMAKING, SECTORTYPES and ROOMFLAGS.
 ~
 
-103 REDIT_FLAGS~
-~
+101 REDIT_FLAGS~
+Syntax:  redit flags <flag> [flag...]   (or inside OLC room: flags <flag>)
 
-101 REDRAW~
-Syntax: redraw
-
-This will redraw the whole screen, and update the menu that is being worked
-on if any.
-
-See REFRESH.
+Sets or toggles room flags on the current room.
+See &YHELP ROOMFLAGS&c for the complete list of supported room flags.
 ~
 
 1 REFRESH~
@@ -9267,9 +9025,6 @@ See GOTO
 &cThis skill allows you to call troops for you to command.
  
 &RAlso see:&P Help Order
-~
-
-104 REMOVE~
 ~
 
 1 REMOVE_MODULE~
@@ -9328,53 +9083,12 @@ the convenience of having all the equipment in your inventory repaired at
 once.
 ~
 
-101 REPAIRSET~
-Syntax:  repairset (depreciated)
- 
-This command allows you to set the following fields for repair shops:
- 
------------------------------------------------
-| Fields | Meaning                            |
------------------------------------------------
-| fix#   | Types of items the keeper will fix |
-|        |  - armor, weapon, wand, staff      |
-| profit | Profit on fixing items             |
-| type   | Repair shop type                   |
-|        |   type 1 = standard                |
-|        |   type 2 = recharge                |
-| open   | Hour shop opens                    |
-| close  | Hour shop closes                   |
-| keeper | Vnum of repair shop keeper         |
------------------------------------------------
- 
-This command has been eliminated as repairshops have been combined with
-shops.
-SEE : SHOPSET OLC
-~
-
 1 REPAIRSHIP~
 &CSyntax &R&W: &YRepairship &R&W<&YShip Part&R&W> 
  
 &cTo use this skill, you must have &Yship maintenance&c and be in the
 engine room of a ship.  With it, you can repair 6 areas of a damaged ship:
 &R&Whull, drive, launcher, laser, turret 1, or turret 2
-~
-
-101 REPAIRSHOPS~
-Syntax: repairshops (depreciated)
-
-Displays statistics on all the repair shops.
-This command has been eliminated as repairshops have been combined with
-shops.
-SEE : SHOPS
-~
-
-101 REPAIRSTAT~
-Syntax: repairstat <mobile vnum>
-
-Shows statistics on a mobile's repair shop.
-
-See MAKEREPAIR, REPAIRSET and REPAIRSHOPS.
 ~
 
 1 'REPORT' 'TIME' 'WEATHER'~
@@ -9548,25 +9262,11 @@ rooms including and after the argument, and when used with two arguments,
 it will list all rooms including and between the two. 
 ~
 
-101 RMENU~
-Syntax: rmenu [menu letter] (defaults to 'a' if none given)
-
-Rmenu will bring you into a menu system of editing rooms.  To use rmenu, you
-must be in the room that you are editing.  To choose an option in the menu,
-type the number of the section followed by the desired letter, and any
-variables that may follow.
-
-See MENU for generic menu commands.
-~
-
 1 ROBERT~
 I hate you. No, not all of you, just you in particular. Maybe if you had
 not undressed. Sadly it is too late.
 If you still need assistance...try arrogantbastard@drunkenbastards.com. It
 is the email I check most often.
-~
-
-104 ROBERT LEVEL 1~
 ~
 
 1 ROCHE~
@@ -9642,35 +9342,41 @@ it avoids information problems.  Consider this a rule.
 ~
 
 101 ROOMFLAGS~
-FLAG NAME     |  BITVECTOR  |  DESCRIPTION
-----------------------------------------------------------------------
-DARK          |          1  |  Room is always dark 
-DEATH         |          2  |  Room causes instant death
-NOMOB         |          4  |  Mobs cannot wander into this room
-INDOORS       |          8  |  Room is indoors - MUST also use sectortype 0
-LAWFUL        |         16  |  Room is oriented to those of lawful alignment
-NEUTRAL       |         32  |  Room is oriented to those of neutral alignment
-CHAOTIC       |         64  |  Room is oriented to those of chaotic alignment
-NOMAGIC       |        128  |  Magic cannot be used in this room
-TUNNEL        |        256  |  Room is a tunnel - x number of players allowed
-                               (use 'redit tunnel #' to  set the number)
-PRIVATE       |        512  |  Room is private (restricted to 2 people)
-SAFE          |       1024  |  Room is safe... no violence allowed
-SOLITARY      |       2048  |  Room is solitary (restricted to 1 person)
-PETSHOP       |       4096  |  Petshop (next vnum must be the storeroom)
-NORECALL      |       8192  |  Players cannot recall out of this room
-DONATION      |      16384  |  Donation room... cannot get all
-NODROPALL     |      32768  |  Cannot drop all in this room
-SILENCE       |      65536  |  Not a sound can be made or heard in this room
-LOGSPEECH     |     131072  |  All speech in this room is logged
-NODROP        |     262144  |  Nothing can be dropped in this room
-CLANSTOREROOM |     524288  |  Clan storage room
-NOSUMMON      |    1048576  |  Player cannot be summoned out of this room
-NOASTRAL      |    2097152  |  People cannot astral to this room
-TELEPORT      |    4194304  |  People in this room will be teleported out
-TELESHOWDESC  |    8388608  |  Players will see the room desc of the dest room
-NOFLOOR       |   16777216  |  Room has no floor: exit down + no fly = fall
-PROTOTYPE     | 1073741824  |  Room is a prototype, (under construction)
+Live Room Flags (BitSet names for redit / olc room / rset):
+  dark           - Room is always dark.
+  death          - Room causes instant death.
+  no_mob         - Mobs cannot wander into this room.
+  indoors        - Room is indoors.
+  can_land       - Spacecraft can land in this room.
+  can_fly        - Spacecraft can fly/hover here.
+  no_driving     - Ground/air vehicles cannot enter.
+  no_magic       - Force powers cannot be used here.
+  bank           - Room acts as a bank branch.
+  private        - Private room (max 2 people).
+  safe           - Safe room; no combat allowed.
+  solitary       - Solitary room (max 1 person).
+  pet_shop       - Pet shop (next vnum is storeroom).
+  arena          - Arena combat room.
+  donation       - Donation room (no get all).
+  nodropall      - Cannot drop all in this room.
+  silence        - No sound can be made or heard.
+  logspeech      - Speech in this room is logged.
+  nodrop         - Items cannot be dropped here.
+  clanstoreroom  - Persistent clan storage room.
+  plr_home       - Purchased player home.
+  empty_home     - Unclaimed buyable player home.
+  teleport       - Teleports occupants out on pulse.
+  hotel          - Safe room where players may quit/save.
+  nofloor        - Falling hazard without flight.
+  refinery       - Spice/ore refining room for crafting.
+  factory        - Crafting factory room.
+  recruit        - Faction enlistment/recruitment room.
+  plr_shop       - Player-owned shop room.
+  spacecraft     - Interior room of a spacecraft.
+  prototype      - Prototype room (not yet finalized).
+  auction        - Room with auction access.
+
+See REDIT, REDIT2, OLC.
 ~
 
 101 ROOMTRIGGERS RPTRIGGERS~
@@ -9970,10 +9676,12 @@ orbited by five, red-colored moons.
 ~
 
 1 SABOTAGE~
+&CSyntax&W: &Ysabotage <hull|drive|launcher|laser|docking|tractor>
 &c
-A level 120 engineering skill, sabotage works exactly  
-like repairship. Except for the fact that it damages 
-instead of repairs, of course. 
+A level 60 engineering skill used from inside a ship's engine room.
+Sabotage damages the targeted ship system instead of repairing it.
+
+&RSee also&W: &PREPAIRSHIP, REPAIR_MODULE
 ~
 
 1 SALARY~
@@ -10003,21 +9711,6 @@ Type SAVE immediately after recovering your corpse, gaining experience or
 a level in battle, getting new items, making purchases or repairs, etc.
  
 Some objects (such as keys) may not be saved.
-~
-
-103 SAVE AMOTD~
-~
-
-107 SAVE CIVILIANUPG2~
-~
-
-105 SAVE DOCK~
-~
-
-105 SAVE DUINUOGWUIN~
-~
-
-105 SAVE JEDI KINGHT~
 ~
 
 101 SAVEAREA LOADAREA~
@@ -10238,25 +9931,6 @@ code)
 See SHOWCLAN, MAKECLAN
 ~
 
-101 SETCOUNCIL~
-Syntax:  setcouncil <council> <field> <deity|leader|number1|number2> <player>
-Field being one of:
- name     - name of the council
- filename - filename in which to store the council data
- desc     - description of the council
- head     - leader of the council
- members  - manually set the number of members
- board    - roomvnum of the council's board
- meeting  - roomvnum in which the council meets
- powers   - commands all members will receive regardless of their level
-            (similiar to council-wide bestowments)
- 
-Used to define a council after it has been created with 'makecouncil'.  The
-filename must be specified before other fields can be set. 
- 
-See SHOWCOUNCIL, MAKECOUNCIL
-~
-
 0 SHIELD~
 Syntax: feel shield
 
@@ -10412,37 +10086,31 @@ See MAKESHOP, SHOPSET, SHOPS and SHOPVALUES
 ~
 
 101 SHOPVALUES~
-Syntax: shopset <mobile vnum> buy# <value>
- 
-1  - light               21 - pen                41 - rune
-2  - scroll              22 - boat               42 - runepouch
-3  - wand                23 - corpse             43 - match
-4  - staff               24 - corpse_pc          44 - trap
-5  - weapon              25 - fountain           45 - map
-6  - _fireweapon         26 - pill               46 - portal
-7  - _missile            27 - blood              47 - paper
-8  - treasure            28 - bloodstain         48 - tinder
-9  - armor               29 - scraps             49 - lockpick
-10 - potion              30 - pipe               50 - spike
-11 - _worn               31 - herbcon            51 - disease
-12 - furniture           32 - herb               52 - oil
-13 - trash               33 - incense            53 - fuel
-14 - _oldtrap            34 - fire               54 - shortbow
-15 - container           35 - book               55 - longbow
-16 - _note               36 - switch             56 - crossbow
-17 - drinkcon            37 - lever              57 - projectile
-18 - key                 38 - pullchain          58 - quiver
-19 - food                39 - button             59 - shovel
-20 - money               40 - dial               60 - salve
-61 - rawspice            62 - lens               63 - crystal
-64 - duraplast           64 - battery            65 - toolkit
-66 - durasteel           67 - oven               68 - mirror
-69 - circuit             70 - superconductor     71 - comlink
-72 - medpac              73 - fabric            74 - rare metal
-75 - magnet              76 - thread            77 - spice
-78 - smut              79 - device  
-THE LAST OF THESE ARE WRONG ... ADD 1 to FIX (I THINK ... YOU HAVE TO PLAY
-WITH IT))
+Syntax:  shopset <mob vnum> shoptype <buy|fix|recharge>
+Syntax:  shopset <mob vnum> itemtype <item type name or #>
+
+Shop Types (shop_types):
+  buy      - Buys/sells inventory items
+  fix      - Repairs damaged weapons/armor/gear
+  recharge - Recharges batteries/blasters/equipment
+
+Common Star Wars Item Types (o_types):
+  1  light         5  weapon        8  treasure      9  armor
+  12 furniture     15 container     17 drinkcon      18 key
+  19 food          20 money         25 fountain      35 book
+  45 map           47 paper         49 lockpick      53 fuel
+  57 ammo          60 salve         61 rawspice      62 lens
+  63 crystal       64 duraplast     65 battery       66 toolkit
+  67 durasteel     68 oven          69 mirror        70 circuit
+  71 superconductor 72 comlink      73 medpac        74 fabric
+  75 rare_metal    76 magnet        77 thread        78 spice
+  79 smut          80 device        81 spacecraft    82 grenade
+  83 landmine      84 government    86 bolt          87 scope
+  88 fightercomp   89 midcomp       90 capitalcomp   91 chemical
+  92 disguise      93 disguise_fabric 94 hair        95 stun_grenade
+  96 cargo
+
+See also: SHOPS, SHOPSET, SHOPSTAT, MAKESHOP
 ~
 
 0 SHOVE DRAG~
@@ -10468,12 +10136,6 @@ clans, Orders and guilds.
 See SETCLAN, MAKECLAN and CLANS
 ~
 
-101 SHOWGUILD~
-Syntax: showguild 'guild of <guild name>'
- 
-Displays the statistics on a guild.
-~
-
 1 SHOWSTAT SHOWSTATISTIC~
 &CSyntax &W:&Y showstat <race>
 &CSyntax &W:&Y showstat <profession>
@@ -10487,15 +10149,15 @@ profession, so the player can compare what is best for them.
 &RAlso see&W:&P help races, help classes
 ~
 
-1 SHOW_MODULE~
-&CSyntax: &YShow_module [ship]
+1 SHOW_MODULE SHOW_MODULES~
+&CSyntax: &Yshow_modules [ship] [module_type]
 &c 
-This will show a list of installed modules, and the amount of 
-space used. 
- 
-It can be used from outside the ship, which requires ownership 
-or from inside the engine room, where the [ship] is not needed. 
-&RSEE ALSO&W: &Pinstall_module, remove_module, upgrades&R&W 
+Displays the list of modules installed on a ship, their condition, size,
+modification level, and remaining internal/external module slots.
+Can be used inside a ship cockpit/cockpit-linked room or outside a ship you
+are authorized to pilot.
+
+&RSEE ALSO&W: &Pinstall_module, remove_module, repair_module, improve_module
 ~
 
 0 SIT~
@@ -10662,6 +10324,12 @@ Removes a character's inebriation and all affects of alcohol.
 ~
 
 1 SOLDIER SOLDIERS~
+&CSoldier / Combat Specialist:&c
+Soldiers focus on the Combat ability, gaining higher hit points, multiple
+attacks per round, and proficiency with blasters, vibroblades, heavy
+weapons, and armor.
+
+&RSee also&W: &PCOMBAT_CLASS, CLASSES
 ~
 
 1 SONJA~
@@ -10750,20 +10418,20 @@ have the unique ability to speak so that everyone can understand, by typing
 ~
 
 101 SPEC SPEC_PROC SPECIAL~
-The syntax for a spec proc is:
-mset <mob vnum> spec spec_<program desired>
-mset <mob vnum> spec_2 spec_<program desired>
+Syntax:  mset <mob vnum> spec <spec_name>
+         mset <mob vnum> spec_2 <spec_name>
 
-Here is a list of the spec programs:
+Active Special Procedures (spec_lookup):
+  spec_jedi                spec_jedi_healer        spec_dark_jedi
+  spec_fido                spec_janitor            spec_guardian
+  spec_poison              spec_thief              spec_questmaster
+  spec_auth                spec_stormtrooper       spec_rebel_trooper
+  spec_customs_smut        spec_customs_alcohol    spec_customs_weapons
+  spec_customs_spice       spec_police_attack      spec_police_jail
+  spec_police_fine         spec_police_undercover  spec_police
+  spec_clan_guard          spec_newbie_pilot
 
-spec_jedi, spec_jedi_healer, spec_dark_jedi,
-spec_fido, spec_janitor, spec_poison, spec_thief,
-spec_auth *DO NOT USE* its for one mob only in the academy,
-spec_stormtrooper, spec_new_republic_trooper, spec_guardian,
-spec_customs_smut, spec_customs_alcohol,
-spec_customs_weapons, spec_customs_spice,
-spec_police_attack, spec_police_fine,
-spec_police_jail, spec_police
+Note: spec_auth is reserved for the academy authorization mob.
 ~
 
 1 SPECIAL_FORCES 'SPECIAL FORCES'~
@@ -11002,6 +10670,10 @@ any problems you may have as his time allows.
 ~
 
 1 SWRIPC CHRONICLES~
+&CSWRIP Chronicles:&c
+The ongoing galactic history and player-driven roleplay events of
+Star Wars: Rise in Power. See &YHELP RP&c and &YHELP RULES&c for roleplay
+guidelines.
 ~
 
 1 TAKEDRUG DRUG DRUGS SPICE RHYLL~
@@ -11075,16 +10747,6 @@ there is an appeals process. Once they say "no" that is it.
 &GThere is no longer any excuse. When questioning an immortal decision,
 you will now be referred to this helpfile and be asked one simple
 question. &Y"What part of 'no' do you not understand?"
-~
-
-101 THINK~
-Syntax:  think <message>
- 
-Allows you to use the 'think' channel, which functions the same as all
-other channels and can only be seen by those of high enough level.
-The level for access to think can be controlled with 'cset'.
- 
-See CSET
 ~
 
 1 THROW~
@@ -11247,7 +10909,15 @@ There is a new command for that.
 SEE ALSO: &WOPENBAY ADJUSTTRACTOR 
 ~
 
-105 TRACTORBEAM~
+1 TRACTORBEAM~
+&CSyntax&W: &Ytractorbeam <target ship|none>
+&c
+Engages or disengages your ship's tractor beam from the copilot seat onto a
+target ship in the same star system (requiring an installed tractor beam
+module and disengaged docking port). Use &YADJUSTTRACTORBEAM&c to pull, dock,
+land, or release the captured vessel.
+
+&RSee also&W: &PADJUSTTRACTORBEAM, DOCKING
 ~
 
 1 TRAIN~
@@ -11764,27 +11434,6 @@ days of the Old Republic.
 &RAlso type&W:&Y SHOWSTAT VERPINE 
 ~
 
-101 VNUMS~
-Syntax: vnums [low] [high]
-
-Lists the vnum range for rooms/mobs/objects in all prototype areas.
-~
-
-1 VOTING VOTE VOTES~
-&CSyntax &W:&Y note vote <number> open/close/yes/no/abstain 
-&c
-Once a note has been posted on a bulletin board, the author may open voting
-with &YNOTE VOTE <number. OPEN&c.  All those who can read the board may
-then vote on the issue in the note with &YNOTE VOTE <number>
-YES/NO/ABSTAIN.&c The author may close the voting; the syntax for that
-should be clear enough.
- 
-&YNOTE LIST&c will show whether a note is not a voting note, open to
-voting, or closed to voting.  The character that seperates the author and
-the recipient in &YNOTE LIST&c will be a colon, a capital V or a capital C
-accordingly.
-~
-
 101 VSEARCH~
 Syntax:  vsearch <vnum of target object>
  
@@ -11804,21 +11453,6 @@ like what you're hearing.. by all means. Turn it off.
  
  
 &RNo matter what, RULE 14 (immortal respect), still applies.
-~
-
-2 WAR WARTALK~
-&CSyntax &W:&Y war <message>
-&c
-Wartalk is a channel created as a haven for those players who like to openly
-discuss their exploits in combat - and brag against their opponents.  It is
-most often used for those who declare war on other deadlies and is desirable
-for those who like to invite others to battles in player versus player
-whether it be in the arena or around the Realms.
- 
-Wartalk can be seen by all players in the game, and has the same
-rules as other channels.  No harassment, profanity, spamming, or
-inappropriate subject matter.
- 
 ~
 
 0 WEAKEN~
@@ -12051,6 +11685,864 @@ Syntax: zones [low] [high]
 
 Lists the name of the file, and room/mob/object vnum range for each
 non-prototype zone in the mud.
+~
+
+101 ALLSPEEDERS~
+Syntax: allspeeders
+
+Lists all formed land, sea, and air speeder/vehicle instances in the world.
+~
+
+1 ADDSALARY~
+&CSyntax&W: &Yaddsalary <member> <amount>
+&c
+Allows a clan leader (or empowered officer) to set a clan member's daily
+credit salary, paid from clan funds.
+~
+
+1 ALLCLANTALK~
+&CSyntax&W: &Yallclantalk <message>
+&c
+Broadcasts a message across allied/all clan channels where permitted.
+~
+
+103 I103 ADMIN~
+Syntax: i103 <message>   (or: admin <message>)
+
+Immortal communication channel for level 103+ / Admin staff.
+~
+
+104 I104 HEADADMIN~
+Syntax: i104 <message>   (or: headadmin <message>)
+
+Immortal communication channel for level 104+ / Head Admin staff.
+~
+
+105 I105 IMPLEMENTOR~
+Syntax: i105 <message>   (or: implementor <message>)
+
+Immortal communication channel for level 105+ / Implementor staff.
+~
+
+105 IMMCHANNEL~
+Syntax: immchannel <message>
+
+Sends a message over the immortal communication channel (alias for immtalk).
+~
+
+102 ALINKS~
+Syntax: alinks [area] [rev]
+
+Displays inter-area exit links into or out of the specified area.
+~
+
+1 BEEP~
+&CSyntax&W: &Ybeep <player>
+&c
+Sends a comlink beep/alert notification to another player.
+~
+
+0 BRANDISH~
+&CSyntax&W: &Ybrandish
+&c
+Activates a held staff item to trigger its stored power.
+~
+
+103 BADNAME~
+Syntax: badname <name>
+
+Adds a disallowed character name to the server badname filter list.
+~
+
+1 CAPTURE~
+&CSyntax&W: &Ycapture
+&c
+Attempts to capture the current planet for your clan when popular support
+is high enough and the planet is not marked permanent.
+~
+
+0 CHAFF~
+&CSyntax&W: &Ychaff
+&c
+Deploys chaff countermeasures from a ship's copilot/gunner station to evade
+incoming missiles.
+~
+
+0 OPENHATCH CLOSEHATCH~
+&CSyntax&W: &Yopenhatch [ship]
+&CSyntax&W: &Yclosehatch [ship]
+&c
+Opens or closes a spacecraft's entry hatch from inside or outside the ship.
+~
+
+105 COPYSHIP~
+Syntax: copyship <oldshipname> <filename> <newshipname>
+
+Duplicates an existing ship definition to a new ship file and name.
+~
+
+100 CLANBUYSHIP~
+&CSyntax&W: &Yclanbuyship <ship>
+&c
+Purchases a ship on behalf of your clan using clan funds.
+~
+
+1 CLANSELLSHIP~
+&CSyntax&W: &Yclansellship <ship>
+&c
+Sells a clan-owned ship at a shipyard and returns proceeds to clan funds.
+~
+
+101 CHAOS~
+Syntax: chaos <min_level> <max_level> <delay> <length> [purse]
+
+Starts an open arena combat event for players within the given level range.
+~
+
+105 MP_CHAOS~
+Syntax: mp_chaos <min_level> <max_level> <delay> <length> [purse]
+
+Mobprog-accessible command to start a chaos arena match.
+~
+
+1 CUTDOOR~
+&CSyntax&W: &Ycutdoor <direction>
+&c
+Uses a wielded lightsaber or force pike to cut through a locked door.
+~
+
+1 CLANFUNDS~
+&CSyntax&W: &Yclanfunds
+&c
+Displays your clan's current credit treasury balance (requires a comlink).
+~
+
+1 CHECKCARGO~
+&CSyntax&W: &Ycheckcargo
+&c
+Lists the cargo crates currently stored in your ship's hold and their market
+values.
+~
+
+1 LOADCARGO UNLOADCARGO UNLOAD TRANSFERCARGO~
+&CSyntax&W: &Yloadcargo <type #> <amount>
+&CSyntax&W: &Yunloadcargo <type #> <amount>   (or: unload)
+&CSyntax&W: &Ytransfercargo <type #> <amount> <target ship>
+&c
+Buys, sells, or transfers planetary trade cargo for a ship with cargo holds.
+~
+
+1 COMPRESS~
+&CSyntax&W: &Ycompress
+&c
+Toggles MCCP (Mud Client Compression Protocol) output compression for your
+connection.
+~
+
+0 MCCPSTAT~
+&CSyntax&W: &Ymccpstat
+&c
+Displays current MCCP compression status and byte savings for your session.
+~
+
+0 GMCP MCCP MSSP~
+&CProtocol Support (GMCP, MCCP, MSSP):&c
+This server supports Telnet GMCP (Generic Mud Communication Protocol) for
+structured Char/Room/Combat/Ship updates, MCCP2 zlib compression (see
+&YMCCPSTAT&c and &YCOMPRESS&c), and MSSP (Mud Server Status Protocol).
+~
+
+104 CFEDIT CFCREATE~
+Syntax:  cfedit <recipe>
+Syntax:  cfcreate <new_recipe> [copy <existing_recipe>]
+
+CFEDIT opens the schema-driven OLC2 editor for an existing craft recipe.
+CFCREATE creates a new craft recipe (optionally copying an existing one).
+Use 'olcset', 'olcshow', 'commit', 'revert', and 'stop save'/'stop abort'.
+
+See also: OLC, CRAFT, CRAFTEXPRESSIONS
+~
+
+101 OLCSET OLCSHOW~
+Syntax:  olcset <field> <value>
+Syntax:  olcshow [field]
+
+Used inside an active OLC2 session (redit2, oedit, medit, shopset, cfedit)
+to inspect or modify schema fields. Direct '<field> <value>' and 'show' are
+also accepted inside an OLC session.
+
+See also: OLC, CFEDIT
+~
+
+0 DONATE~
+&CSyntax&W: &Ydonate <amount>
+&c
+Donates credits from your pocket to your clan's funds.
+~
+
+0 DRIVE~
+&CSyntax&W: &Ydrive <direction>
+&c
+Drives a land or air speeder/vehicle in the specified direction.
+~
+
+0 DEMOTE~
+&CSyntax&W: &Ydemote <player>
+&c
+Removes a clan member from an appointed First or Second Officer rank.
+~
+
+103 DELAY~
+Syntax: delay <victim> <# of rounds>
+
+Applies a wait-state command delay to the target player.
+~
+
+104 DONTRESOLVE~
+Syntax: dontresolve <IP match>
+
+Adds an IP pattern to the hostname resolution skip list.
+~
+
+1 DISMISS~
+&CSyntax&W: &Ydismiss [target]
+&c
+Dismisses a charmed follower or pet under your control.
+~
+
+1 EMPOWER~
+&CSyntax&W: &Yempower <member> [ability]
+&c
+Grants or toggles clan leadership permissions (induct, outcast, etc.) for a
+clan member.
+~
+
+0 ENLIST~
+&CSyntax&W: &Yenlist
+&c
+Enlists your character into a faction/clan when standing in a recruitment
+room.
+~
+
+105 FORM_PASSWORD~
+Syntax: form_password <text>
+
+Generates a SHA-256 password hash string for staff administration.
+~
+
+105 FUEL REFUEL~
+Syntax: fuel <amount> <ship>   (or: refuel <amount> <ship>)
+
+Admin/docking command to refuel a docked ship with the specified amount.
+~
+
+1 FINDSERIN~
+&CSyntax&W: &Yfindserin [shuttle]
+&c
+Queries a Serin transit shuttle's current stop or transit countdown using
+your comlink.
+~
+
+1 FIRE~
+&CSyntax&W: &Yfire <target> [weapon]
+&c
+Fires your ship's lasers, ion cannons, missiles, torpedoes, or rockets at
+the targeted vessel.
+~
+
+5 GOSSIP~
+&CSyntax&W: &Ygossip <message>
+&c
+Out-of-character global chat channel (alias for &YOOC&c).
+~
+
+105 GRUB RGRUB~
+Syntax: grub <count> <sort> [keywords] [operands]
+Syntax: rgrub <count> <sort> [keywords] [operands]
+
+Graphical/batch object and room database query utilities for builders.
+~
+
+1 GRAVITYPROJECTOR~
+&CSyntax&W: &Ygravityprojector <on|off|amount>
+&c
+Controls a capital ship's gravity well projectors from the copilot seat to
+prevent nearby ships from jumping to hyperspace.
+~
+
+0 IDE~
+&CSyntax&W: &Yide
+&c
+Prefix guard for the &YIDEA&c command. Type &Yidea <text>&c in full to submit
+an idea.
+~
+
+0 INFO~
+&CSyntax&W: &Yinfo <ship>
+&c
+Displays public sensor and class information for a ship in your area or
+star system.
+~
+
+105 INSTMOD~
+Syntax: instmod <module> [ship]
+
+Installs a ship module (alias for &Yinstall_module&c).
+~
+
+101 IMPROVE_MODULE~
+&CSyntax&W: &Yimprove_module <module>
+&c
+Uses engineering skill and a toolkit to upgrade a ship module item in your
+inventory.
+~
+
+1 REPAIR_MODULE~
+&CSyntax&W: &Yrepair_module <module>
+&c
+Repairs (or overcharges past 100%) a ship module item (fightercomp, midcomp,
+or capitalcomp) in your inventory using the &Yrepair_module&c skill.
+~
+
+0 LOOKMAP~
+&CSyntax&W: &Ylookmap
+&c
+Displays the ASCII local area map centered on your current room.
+~
+
+0 LAND~
+&CSyntax&W: &Yland <location>
+&c
+Lands your spacecraft at an available docking bay or landing pad in the
+current star system.
+~
+
+0 LAUNCH~
+&CSyntax&W: &Ylaunch
+&c
+Launches your spacecraft from its landing pad or hangar into space.
+~
+
+0 LEAVESHIP~
+&CSyntax&W: &Yleaveship
+&c
+Exits a spacecraft through its open hatch onto the current dock or hangar.
+~
+
+0 LIGHT~
+&CSyntax&W: &Ylight <object>
+&CSyntax&W: &Ycraft light
+&c
+Lights a carried light source, or use &Ycraft light&c in a factory with
+&Ymakeflashlight&c to craft a new flashlight/glowrod.
+~
+
+0 LIGHTSPEED~
+&CSyntax&W: &Ylightspeed
+&c
+Engages hyperspace travel toward your calculated coordinates (alias for
+&Yhyperspace&c).
+~
+
+103 MAKESTARSYSTEM~
+Syntax: makestarsystem <name>
+
+Creates a new star system / space object (alias for makespaceobject).
+~
+
+103 MARENA~
+Syntax: marena <mobile>
+
+Enters a mobile into the arena combat queue.
+~
+
+103 MCHALLENGE~
+Syntax: mchallenge <mob> <player>
+
+Issues an arena challenge between a mobile and a player.
+~
+
+101 MEA MER MPNOTHING MPGAIN~
+Syntax: mea <target> <text>       (alias for mpechoat)
+Syntax: mer <target> <text>       (alias for mpechoaround)
+Syntax: mpnothing                 (no-op mobprog command)
+Syntax: mpgain <target> <amt>     (awards XP via mobprog)
+
+Mobprog utility commands for area scripts.
+~
+
+105 MAKESHIP~
+Syntax: makeship <filename> <ship name>
+
+Creates a new blank ship file and registers it in space/ship.lst.
+~
+
+105 MAKETEMPLATESHIP~
+Syntax: maketemplateship info
+Syntax: maketemplateship <templatetype> <filename> <newshipname>
+
+Builds a new ship from a starship interior template in the Limbo Shipyard.
+~
+
+1 MURDER MURDE~
+&CSyntax&W: &Ymurder <target>
+&c
+Initiates combat against another player character. Type &Ymurder&c in full;
+'murde' is a prefix safety guard.
+~
+
+1 MPCOURIER~
+Syntax: mpcourier <player>
+
+Mobprog command used by the Riiice representative to issue Captain Harlef's
+courier package.
+~
+
+105 MAKEPLANET~
+Syntax: makeplanet <planet name>
+
+Creates a new planet record in planets/.
+~
+
+103 MPFIND OPFIND RPFIND~
+Syntax: mpfind <limit> <low_vnum> <high_vnum> <text>
+Syntax: opfind <limit> <low_vnum> <high_vnum> <text>
+Syntax: rpfind <limit> <low_vnum> <high_vnum> <text>
+
+Searches mobile, object, and room mudprogs for matching text.
+~
+
+103 MEMBERS~
+Syntax: members show <clan|all> | create <clan> | delete <clan>
+
+Inspects or manages saved clan membership rosters.
+~
+
+0 NEWBIECHAT~
+&CSyntax&W: &Ynewbiechat <message>
+&c
+Global help channel for new players and Newbie Assistants.
+~
+
+1 NEWBIEASST OOC2~
+&CSyntax&W: &Ynewbieasst <message>
+&CSyntax&W: &Yooc2 <message>
+&c
+Communication channels for Newbie Assistants and secondary OOC/newbie chat.
+~
+
+110 NOHELPS~
+Syntax: nohelps [all|commands|skills|areas]
+
+Lists registered commands, skills/spells, and loaded areas that currently
+lack matching entries in area/help.are.
+~
+
+101 LOWPURGE~
+Syntax: lowpurge [target]
+
+Low-level builder purge command for clearing items or mobiles in a room.
+~
+
+1 PAGER~
+&CSyntax&W: &Ypager [lines]
+&c
+Toggles the output pager on/off or sets your page length.
+~
+
+1 PLANETS~
+&CSyntax&W: &Yplanets
+&c
+Lists all planets in the galaxy, their governing clans, and capture status.
+~
+
+0 QUI~
+&cIf you want to leave the game, type &Yquit&c in full.
+~
+
+0 RADAR~
+&CSyntax&W: &Yradar
+&c
+Scans your current star system from a ship station for nearby ships,
+planets, and space objects.
+~
+
+0 RECHARGE~
+&CSyntax&W: &Yrecharge
+&c
+Recharges ship energy/shields when docked or at a recharge facility.
+~
+
+0 RELOAD~
+&CSyntax&W: &Yreload [ship]
+&c
+Reloads missile, torpedo, rocket, and chaff magazines on a landed ship.
+~
+
+1 RESIGN~
+&CSyntax&W: &Yresign
+&c
+Resigns your membership from your current clan/organization.
+~
+
+103 REBOO~
+Syntax: reboot mud now | reboot nosave
+
+Type 'reboot' in full; 'reboo' is an accidental-execution guard.
+~
+
+105 SHUTDOW~
+Syntax: shutdown mud now | shutdown nosave
+
+Type 'shutdown' in full; 'shutdow' is an accidental-execution guard.
+~
+
+0 RECITE~
+&CSyntax&W: &Yrecite <scroll> [target]
+&c
+Reads and activates a scroll or datapad item.
+~
+
+0 RENT~
+&CSyntax&W: &Yrent
+&c
+Rents an available public shuttle or ship at a landing pad.
+~
+
+103 RESETSHIP~
+Syntax: resetship <ship>
+
+Resets a ship's damage, location, and flight state to its home dock.
+~
+
+0 REVERT~
+&CSyntax&W: &Yrevert
+&c
+Reverts a polymorphed character back to their original form.
+~
+
+105 REMBOUNTY~
+Syntax: rembounty <target>
+
+Removes an active bounty listing for the specified target.
+~
+
+101 RECALL~
+&CSyntax&W: &Yrecall
+&c
+Returns a builder or immortal directly to their assigned home room.
+~
+
+1 SACRIFICE~
+&CSyntax&W: &Ysacrifice <object>
+&c
+Destroys an item on the ground (junk).
+~
+
+0 SHIELDS~
+&CSyntax&W: &Yshields
+&c
+Toggles automatic shield recharging on your spacecraft (alias for
+&Yautorecharge&c).
+~
+
+1 SETBLASTER~
+&CSyntax&W: &Ysetblaster <full|high|normal|half|low|stun>
+&c
+Adjusts the power/stun setting of your wielded blaster.
+~
+
+103 SETSHIP~
+Syntax: setship <ship> <field> <value>
+
+Modifies ship attributes such as class, hull, shields, laser, or owner.
+~
+
+103 SETSTARSYSTEM~
+Syntax: setstarsystem <spaceobject> <field> <value>
+
+Modifies star system / space object properties (alias for setspaceobject).
+~
+
+102 SHOWSHIP~
+Syntax: showship <ship>
+
+Displays detailed internal statistics for the named ship.
+~
+
+103 SHOWSTARSYSTEM~
+Syntax: showstarsystem <spaceobject>
+
+Displays detailed statistics for a star system or space object.
+~
+
+105 SETPLANET SHOWPLANET~
+Syntax: setplanet <planet> <field> [value]
+Syntax: showplanet <planet>
+
+Modifies or displays planetary governance, support, taxes, and base value.
+~
+
+1 STUN~
+&CSyntax&W: &Ystun <target>
+&c
+Attempts to stun an opponent in combat using the &Ystun&c skill.
+~
+
+105 SHOWLAYERS~
+Syntax: showlayers [count]
+
+Displays armor/clothing layer usage across object prototypes.
+~
+
+105 SCATTER~
+Syntax: scatter <character>
+
+Randomly scatters a player to another room in the world.
+~
+
+105 SCRIBE~
+Syntax: scribe <spell>
+
+Staff/Force skill to scribe a power onto a scroll.
+~
+
+1 STUDY~
+&CSyntax&W: &Ystudy <book|item>
+&c
+Studies a tome or training item to learn skills or Force powers.
+~
+
+103 TRANSSHIP~
+Syntax: transship <ship> <room vnum>
+
+Transfers a non-mob fighter or midship directly to the specified room vnum.
+~
+
+105 TOPLEVEL~
+Syntax: toplevel <character> <level>
+
+Sets a character's top level.
+~
+
+0 TJOIN TANSWER TCHAT TSCORE TQUESTION TWINNER~
+&CSyntax&W: &Ytjoin
+&CSyntax&W: &Ytanswer <answer>
+&CSyntax&W: &Ytchat <message>
+&CSyntax&W: &Ytscore
+&CSyntax&W: &Ytquestion <question>   (asker/staff)
+&CSyntax&W: &Ytwinner <player>      (asker/staff)
+&c
+Participate in an active server Trivia game, submit answers, chat in the
+trivia channel, and check trivia standings.
+~
+
+101 TRIVIA~
+Syntax: trivia <start|end> [prize_vnum]
+
+Starts or ends a server-wide trivia event with an optional object prize.
+~
+
+103 TEACHES~
+Syntax: teaches <mob|room|all>
+
+Lists which skills or spells mobiles teach.
+~
+
+104 UNDEAD~
+Syntax: undead <dead char> <current char>
+
+Admin utility to restore a dead character's pfile backup.
+~
+
+105 VASSIGN~
+Syntax: vassign <builder> <low_vnum> <high_vnum>
+
+Assigns a builder area and VNUM range to an immortal.
+~
+
+105 VIEWSKILLS~
+Syntax: viewskills <player>
+
+Displays all skills, spells, and percentages learned by a player.
+~
+
+102 CHECKAREASHIPS~
+Syntax: checkareaships [area_filename]
+
+Reports any spacecraft currently docked or stored within an area.
+~
+
+101 DND~
+Syntax: dnd
+
+Toggles your Do Not Disturb (DND) immortal flag.
+~
+
+105 RESTORESHIP~
+Syntax: restoreship <filename>
+
+Restores a ship from its saved backup file.
+~
+
+105 SHIPDELETE~
+Syntax: shipdelete <ship>
+
+Permanently deletes a ship and removes its registration.
+~
+
+1 "AQUA BREATH"~
+&CSyntax&W: &Yfeel "aqua breath" [target]
+&c
+A Force power that allows the target to breathe underwater.
+~
+
+1 "FOURTH ATTACK"~
+&CFourth Attack:&c
+A passive combat skill granting an extra fourth attack per combat round.
+~
+
+1 SLICING~
+&CSlicing:&c
+Allows a skilled slicer to bypass ship cockpit ownership checks when using
+&Yaddpilot&c or &Yrempilot&c.
+~
+
+1 MAKEARMOR MAKEBLADE MAKEBLASTER MAKEBOWCASTER MAKECOMLINK MAKEFLASHLIGHT MAKEFURNITURE MAKEGRENADE MAKEJEWELRY MAKELANDMINE MAKEMEDPAC MAKESHIELD~
+&CCrafting Skills:&c
+These engineering/crafting skills determine your maximum level and item
+quality when using the &YCRAFT&c system:
+  makearmor, makeblade, makeblaster, makebowcaster, makecomlink,
+  makeflashlight, makefurniture, makegrenade, makejewelry, makelandmine,
+  makemedpac, makeshield.
+
+&RSee also&W: &PCRAFT
+~
+
+1 BLUDGEONS "FLEXIBLE ARMS" "TALONOUS ARMS"~
+&CWeapon Proficiencies:&c
+Combat proficiency skills governing blunt weapons (&Ybludgeons&c),
+whips/chains (&Yflexible arms&c), and claw/talon weapons (&Ytalonous arms&c).
+~
+
+0 COMMON BINARY BOTHESE DEVARONESE DOSH DURESE EWOKESE FIRRERREAN GAMORREAN GAMORRESE GOTALSE~
+&CLanguages (Part 1):&c
+Speakable/learnable tongues in the galaxy:
+  Common, Binary, Bothese, Devaronese, Dosh, Durese, Ewokese, Firrerrean,
+  Gamorrese, Gotalse.
+
+&RSee also&W: &PLANGUAGES, SPEAK, TONGUES
+~
+
+0 HONOGHRAN HUTTESE ITHORESE JAWAESE KUBAZIAN QUARRENESE RODESE RYL SHYRIIWOOK SULLUSTESE TOGORESE~
+&CLanguages (Part 2):&c
+Speakable/learnable tongues in the galaxy:
+  Honoghran, Huttese, Ithorese, Jawaese, Kubazian, Quarrenese, Rodese, Ryl,
+  Shyriiwook, Sullustese, Togorese.
+
+&RSee also&W: &PLANGUAGES, SPEAK, TONGUES
+~
+
+0 ANCIENT DIVINE DROIDSPEAK MAGICAL SPIRITUAL~
+&CLanguages (Special Tongues):&c
+Specialized or arcane tongues in the galaxy:
+  Ancient, Divine, Droidspeak, Magical, Spiritual.
+
+&RSee also&W: &PLANGUAGES, SPEAK, TONGUES
+~
+
+1 VIBROBLADE FORCEPIKE~
+&CSyntax&W: &Ycraft vibroblade
+&CSyntax&W: &Ycraft forcepike
+&c
+Craft melee weapons in a factory using the &Ymakeblade&c skill. Requires a
+toolkit, oven, durasteel, and battery (plus a staff for a forcepike).
+
+&RSee also&W: &PCRAFT
+~
+
+1 GRENADE LANDMINE~
+&CSyntax&W: &Ycraft grenade
+&CSyntax&W: &Ycraft landmine
+&c
+Craft explosives in a factory using &Ymakegrenade&c or &Ymakelandmine&c.
+Requires a toolkit, battery, chemical, circuit, and drink container.
+
+&RSee also&W: &PCRAFT
+~
+
+1 JEWELRY COMLINK CHAIR COUCH~
+&CSyntax&W: &Ycraft jewelry
+&CSyntax&W: &Ycraft comlink
+&CSyntax&W: &Ycraft chair
+&CSyntax&W: &Ycraft couch
+&c
+Factory crafting recipes: &Yjewelry&c (&Ymakejewelry&c, requires rare_metal +
+toolkit + oven + optional crystal), &Ycomlink&c (&Ymakecomlink&c), and
+&Ychair&c/&Ycouch&c (&Ymakefurniture&c). Use 'set wearloc <loc>' for jewelry
+and comlinks.
+
+&RSee also&W: &PCRAFT, LIGHT
+~
+
+101 "Help Index" Limbo "Omnipresent Complex" "The Jedi Teacher's Room" newfighters.are "Starship Interior Templates" "Byss Prison"~
+Immortal, template, and system index areas:
+  Help Index, Limbo, Omnipresent Complex, The Jedi Teacher's Room,
+  newfighters.are, Starship Interior Templates, Byss Prison.
+~
+
+0 "Coruscant Academy"~
+&CCoruscant Academy:&c
+The starting training academy for newly created characters, featuring
+combat simulations, crafting classes, and authorization.
+~
+
+1 "Spacecraft and Orbiting Shipyards" "Space Mall" "MC90 Calamari Starcruiser" "ISD Avenger" "SSD Executor" "Star Destroyer - Dark Hand" "VSD's Drebbin and Judicator" "Sorosuub Spacecraft" "Some Hunter Spacecraft" "Tech ships" "Landspeeders and Cloudcars etc" "Cloning Station"~
+&CSpacecraft, Shipyards, and Orbital Zones:&c
+Includes Spacecraft and Orbiting Shipyards (Kuat/Coruscant/Rebel Shipyards),
+Space Mall, Cloning Station, MC90 Calamari Starcruiser, ISD Avenger,
+SSD Executor, Star Destroyer - Dark Hand, VSD's Drebbin and Judicator,
+Sorosuub Spacecraft, Some Hunter Spacecraft, Tech ships, and
+Landspeeders and Cloudcars etc.
+~
+
+1 "Coruscant - Monument Plaza" "Coruscant - More of Government City" "Coruscant - The City Streets" "Coruscant Prison" "Grand Towers Appartments" "Suites at Grand Towers" "Imperial Shipyard Apartments"~
+&CCoruscant & Urban Zones:&c
+Coruscant sectors including Monument Plaza, More of Government City,
+The City Streets, Coruscant Prison, Grand Towers Appartments, Suites at
+Grand Towers, and Imperial Shipyard Apartments.
+~
+
+1 "Corulag Imperial Academy" "The ice world Hoth" "Hunters Guild" "Kuat City" "Mos Espa - Tatooine" "Quarren Mine City" "A labyrinth" "XFS Space Colony"~
+&CGalactic Worlds & Zones:&c
+Includes Corulag Imperial Academy, The ice world Hoth, Hunters Guild,
+Kuat City, Mos Espa - Tatooine, Quarren Mine City, A labyrinth, and
+XFS Space Colony.
+~
+
+0 KILL~
+&CSyntax&W: &Ykill <target>
+&c
+Initiates combat against a mobile or valid target in the same room.
+For player combat, see &YMURDER&c.
+~
+
+0 ZAP~
+&CSyntax&W: &Yzap [target]
+&c
+Discharges a held wand or device toward a target (or your current opponent).
+~
+
+101 NEWZONES~
+Syntax: newzones [low] [high]
+
+Lists the room/mob/object vnum ranges for loaded prototype areas.
+~
+
+101 VNUMS~
+Syntax: vnums [low] [high]
+
+Lists the room/mob/object vnum ranges for all prototype areas.
 ~
 
 -1 _DIEMSG_~

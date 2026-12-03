@@ -84,7 +84,7 @@ a tech shopkeeper~
 A tech shopkeeper sells items here.
 ~
 ~
-1107296259 0 0 Z
+33554435 0 0 Z
 50 0 -25 10d10+500 5d4+2
 0 0
 8 8 0
@@ -137,7 +137,7 @@ tech chef~
 A tech chef makes food here.
 ~
 ~
-1107296257 0 0 Z
+33554433 0 0 Z
 50 0 -25 10d10+500 5d4+2
 0 0
 8 8 1
@@ -152,7 +152,7 @@ Mr Kooos~
 Mr Kooos is looking for assitance
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 9 0 77 1d10+90 0d4+2
 0 0
 8 8 0
@@ -201,7 +201,7 @@ a freelance tech~
 A Freelance Tech will buy hand-crafted weapons here.
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 50 0 -25 10d10+500 5d4+2
 0 0
 8 8 0
@@ -241,7 +241,7 @@ Riiice~
 Riiice waits here for his agents.
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 25 0 37 5d10+250 2d4+2
 0 0
 8 8 0
@@ -299,7 +299,7 @@ As fast as new products become available to Bounty Hunters, this salesman
 somehow gets them. Of course they can be a little pricy. But that what you
 pay to get the best i guess. 
 ~
-1107296257 0 0 Z
+33554433 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -308,6 +308,28 @@ pay to get the best i guess.
 0 0 0 0 1 1 0
 0 0 0 0 1050624 0 0 0
 0 0 0 0 0 0 0 0
+#11113
+Commander Willard willard~
+Commander Willard~
+Commander Willard stands here scanning Imperial tactical reports.
+~
+Wanted dead or alive by the Bounty Hunters' Guild, Commander Willard
+wears battered Imperial officer fatigues and keeps a blaster close at hand.
+~
+3 0 -500 Z
+45 0 -20 9d10+450 5d4+2
+250 0
+8 8 1
+13 13 13 13 13 13 13
+0 0 0 0 0
+0 0 0 0 1 1 0
+9 9 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
+> death_prog 100~
+mpoload 11113
+drop willard
+~
+|
 #0
 
 
@@ -341,7 +363,7 @@ Sign~
 a sign~
 A sign is tacked to the wall here~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 E
@@ -365,6 +387,14 @@ The Outlaw Tech Idea Board~
 13 0 0
 0 0 0 0
 1 0 0
+#11113
+corpse commander willard~
+the corpse of Commander Willard~
+The corpse of Commander Willard lies here.~
+~
+13 0 1
+0 0 0 0
+100 0 0
 #0
 
 
@@ -902,7 +932,7 @@ S
 #11240
 BlackStar~
 ~
-0 1610612740 2
+0 536870916 2
 S
 #11241
 Lightning Bomber 11241~
@@ -961,7 +991,7 @@ S
 #11247
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 D4
 ~
 ~
@@ -974,7 +1004,7 @@ S
 #11248
 Ice Worm's Cave~
 ~
-0 1073741828 1
+0 4 1
 D4
 ~
 ~
@@ -987,7 +1017,7 @@ S
 #11249
 A Hidden Cavern~
 ~
-0 1073741828 2
+0 4 2
 D4
 ~
 ~
@@ -1009,6 +1039,7 @@ O 1 90 1 11209
 E 1 52 1 16
 E 1 52 1 18
 O 1 10493 1 11210
+M 1 11113 1 11208
 S
 
 

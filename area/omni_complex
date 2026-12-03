@@ -41,7 +41,7 @@ terminal quest galactic control blinking~
 the Terminal for Galactic Control~
 The Quest Board is here, and is blinking.~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #103
@@ -65,9 +65,17 @@ multiplay board~
 multiplay board~
 Multiplay Board~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
+#21016
+turkey roast meal~
+a delicious roast turkey~
+A delicious roast turkey sits steaming on a platter here.~
+~
+19 0 1
+50 0 0 0
+5 25 2
 #0
 
 
@@ -125,7 +133,7 @@ You become entranced in the bass guitar, and then..
 &xEverything fades to black.&w
 &W&w
 ~
-0 -963639504 0
+0 -2037383120 0
 D4
 ~
 ~
@@ -143,9 +151,9 @@ D9
 ~
 0 -1 19
 > speech_prog turkey~
-mpoload 10313
-drop ration
-mpecho A packaged ration drops from a dispenser.
+mpoload 21016
+drop turkey
+mpecho A turkey steps in, and is suddenly vaporized into a delicious meal.
 ~
 > speech_prog Gerard MacManus~
 if name($n) == Den
@@ -183,6 +191,7 @@ D3
 S
 #103
 An Empty Apartment~
+A sparsely furnished apartment inside the Omnipresent Complex, ready for an immortal resident.
 ~
 0 -2035809228 1
 D0
@@ -370,6 +379,7 @@ D1
 S
 #112
 Sonja's Chamber~
+A quiet private chamber inside the Omnipresent Complex.
 ~
 0 76546048 1
 D7
@@ -379,6 +389,7 @@ D7
 S
 #113
 Main Room of Darrik's Quarters~
+The central reception room of Darrik's quarters opens onto several adjoining rooms.
 ~
 0 512 1
 D1
@@ -404,6 +415,7 @@ D5
 S
 #114
 Mail Room~
+A tidy communications alcove equipped with a galactic mail terminal.
 ~
 0 512 1
 D3
@@ -413,6 +425,7 @@ D3
 S
 #115
 OOC Board room~
+A quiet conference room used for out-of-character announcements and notes.
 ~
 0 512 1
 D1
@@ -422,6 +435,7 @@ D1
 S
 #116
 Tech Board room~
+A clean administrative chamber lined with technical status terminals.
 ~
 0 512 1
 D0
@@ -435,6 +449,7 @@ D1
 S
 #117
 Tech Idea Board Room~
+A compact planning room reserved for reviewing technical proposals.
 ~
 0 512 1
 D3
@@ -444,8 +459,9 @@ D3
 S
 #118
 Living Room~
+A comfortable living quarters area with seating and warm ambient lighting.
 ~
-0 1073742336 1
+0 512 1
 D3
 ~
 ~
@@ -461,6 +477,7 @@ D5
 S
 #119
 Entrance to Darrik's Quarters~
+A secure foyer leading into Darrik's quarters.
 ~
 0 512 1
 D0
@@ -474,6 +491,7 @@ D5
 S
 #120
 Workshop~
+A tidy builder workshop stocked with holo-drafting tables and diagnostic tools.
 ~
 0 100664840 1
 D4
@@ -483,8 +501,9 @@ D4
 S
 #121
 Transport Room~
+A circular transit pad lined with shimmering teleportation relays.
 ~
-0 1073742340 1
+0 516 1
 S
 #122
 Darrik's Mortal Relation Room~
@@ -512,9 +531,6 @@ mpecho blood gushes all over the floor. Several droids come out of
 mpecho a panel and clean up the blood, while a large prison droid drags
 mpecho another ewok out and straps him to the table.
 ~
-> speech_prog goober123goober ~
-break
-~
 |
 S
 #123
@@ -525,7 +541,7 @@ freighters and fast starfighters are moved out in large numbers to various
 sites around the galaxy.  On occasion, a ship can be bought before it
 leaves this site. 
 ~
-0 1073741824 1
+0 0 1
 D2
 ~
 ~
@@ -538,7 +554,7 @@ structures support half-built frames and  innards of the hundreds of
 ships. Construction droids and maintenance workers cover each ship like a
 swarm of insects.
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -575,7 +591,7 @@ S
 #150
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #0
 

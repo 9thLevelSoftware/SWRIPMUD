@@ -2035,6 +2035,9 @@ HELP_DATA *get_help(CHAR_DATA *ch, const std::string& argument_in)
         argall += argone;
     }
 
+    if (argall.empty() && argument_in == "'")
+        argall = "'";
+
     for (pHelp = first_help; pHelp; pHelp = pHelp->next)
     {
         if (pHelp->level > get_trust(ch))
@@ -4792,8 +4795,8 @@ void do_nohelps(CHAR_DATA *ch, char *argument)
 	{
 	      	if(!get_help(ch, command->name) )
 	      	{
-	   	  ch_printf(ch, "&W%-15s", command->name);
-	   	  if ( ++col % 5 == 0 )
+	   	  ch_printf(ch, "&W%-19s ", command->name);
+	   	  if ( ++col % 4 == 0 )
 	   	      {
 			send_to_char( "\n", ch );
 		      }
@@ -4811,10 +4814,12 @@ void do_nohelps(CHAR_DATA *ch, char *argument)
    
      for ( sn = 0; sn < top_sn && skill_table[sn] && skill_table[sn]->name; sn++ )
      {
+   	if ( sn == 0 && !str_cmp(skill_table[sn]->name, "reserved") )
+   	   continue;
    	if(!get_help(ch, skill_table[sn]->name))
    	{
-   	   ch_printf(ch, "&W%-20s", skill_table[sn]->name);
-   	   if ( ++col % 4 == 0 )
+   	   ch_printf(ch, "&W%-22s ", skill_table[sn]->name);
+   	   if ( ++col % 3 == 0 )
    	     {
    	     	send_to_char("\n", ch);
    	     }
@@ -4833,7 +4838,7 @@ void do_nohelps(CHAR_DATA *ch, char *argument)
         {
     	  if(!get_help(ch, tArea->name) )
     	   {
-    	      ch_printf(ch, "&W%-35s", tArea->name);
+    	      ch_printf(ch, "&W%-38s ", tArea->name);
     	      if ( ++col % 2 == 0 )
     	       {
     	     	send_to_char("\n", ch);

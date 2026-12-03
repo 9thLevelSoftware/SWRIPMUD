@@ -105,7 +105,7 @@ Ralra~
 The wookiee Ralra is here.
 ~
 ~
-1073741827 0 0 Z
+3 0 0 Z
 90 0 -125 18d10+900 11d4+0
 450 0
 8 8 1
@@ -309,6 +309,14 @@ The corpse of Kueshlin lies here.~
 13 0 1
 0 0 0 0
 300 0 0
+#31522
+travel ration stew~
+a travel ration stew~
+A warm bowl of travel ration stew sits here.~
+~
+19 0 1
+24 0 0 0
+1 15 0
 #0
 
 
@@ -1029,7 +1037,7 @@ down from these traps. As you glance across the horizon you notice that
 Kashyyyk is an incredibly attractive planet. To bad (unless you find
 someone to let you down) you will spend the rest of your life here.
 ~
-0 1073741824 1
+0 0 1
 D5
 ~
 ~
@@ -1041,7 +1049,7 @@ You are standing on tree branches that have grown years and years toghther
 to create a rather strong branch floor. As you look up you can see a small
 rope prison left here apparently by the ruling force here.
 ~
-0 1073741824 1
+0 0 1
 D3
 ~
 ~
@@ -1059,7 +1067,7 @@ S
 #28640
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1068,7 +1076,7 @@ S
 #28641
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D3
 ~
 ~
@@ -1081,7 +1089,7 @@ S
 #28642
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D2
 ~
 ~
@@ -1111,7 +1119,7 @@ S
 #28644
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D3
 ~
 ~
@@ -1124,7 +1132,7 @@ S
 #28645
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1133,7 +1141,7 @@ S
 #28646
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D8
 ~
 ~
@@ -1146,7 +1154,7 @@ S
 #28647
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1167,7 +1175,7 @@ S
 #28648
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1188,7 +1196,7 @@ S
 #28649
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1205,7 +1213,7 @@ S
 #28650
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1230,7 +1238,7 @@ S
 #28651
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D7
 ~
 ~
@@ -1243,7 +1251,7 @@ S
 #28652
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D6
 ~
 ~
@@ -1256,7 +1264,7 @@ S
 #28653
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1265,7 +1273,7 @@ S
 #28654
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D3
 ~
 ~
@@ -1274,7 +1282,7 @@ S
 #28655
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1299,7 +1307,7 @@ S
 #28656
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D2
 ~
 ~
@@ -1312,7 +1320,7 @@ S
 #28657
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1325,7 +1333,7 @@ S
 #28658
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1338,7 +1346,7 @@ S
 #28659
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1355,7 +1363,7 @@ S
 #28660
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1376,7 +1384,7 @@ S
 #28661
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D2
 ~
 ~
@@ -1389,7 +1397,7 @@ S
 #28662
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1406,7 +1414,7 @@ S
 #28663
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1419,7 +1427,7 @@ S
 #28664
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1440,7 +1448,7 @@ S
 #28665
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1457,7 +1465,7 @@ S
 #28666
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1466,7 +1474,7 @@ S
 #28667
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1475,7 +1483,7 @@ S
 #28668
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1492,7 +1500,7 @@ S
 #28669
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D2
 ~
 ~
@@ -1501,7 +1509,7 @@ S
 #28670
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D9
 ~
 ~
@@ -1510,7 +1518,7 @@ S
 #28671
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D3
 ~
 ~
@@ -1527,7 +1535,7 @@ S
 #28672
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D9
 ~
 ~
@@ -1536,7 +1544,7 @@ S
 #28673
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D7
 ~
 ~
@@ -1545,7 +1553,7 @@ S
 #28674
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -1562,7 +1570,7 @@ S
 #28675
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D2
 ~
 ~
@@ -1571,7 +1579,7 @@ S
 #28676
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D3
 ~
 ~
@@ -1580,7 +1588,7 @@ S
 #28677
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D1
 ~
 ~
@@ -1593,7 +1601,7 @@ S
 #28678
 Floating in a void~
 ~
-0 1073741824 1
+0 0 1
 D4
 ~
 ~
@@ -1602,107 +1610,107 @@ S
 #28679
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28680
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28681
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28682
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28683
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28684
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28685
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28686
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28687
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28688
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28689
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28690
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28691
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28692
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28693
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28694
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28695
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28696
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28697
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28698
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #28699
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #0
 
@@ -1743,7 +1751,7 @@ M 1 28603 12 28611
 M 1 28608 1 28615
 G 1 305 1
 G 1 32261 1
-* Unavailable prototype: G 1 31522 1
+G 1 31522 1
 G 1 10314 1
 G 1 28605 1
 M 1 28600 1 28617

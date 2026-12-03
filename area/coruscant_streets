@@ -14,13 +14,30 @@ $
 #ECONOMY 0 21147544
 
 #MOBILES
+#204
+shipboard security trooper~
+a shipboard security trooper~
+A shipboard security trooper stands watch here.
+~
+Equipped with standard light armor and a blaster sidearm, this trooper
+keeps order aboard docked vessels and transit concourses.
+~
+3 0 0 Z
+15 0 62 3d10+150 2d4+2
+50 0
+8 8 1
+12 12 12 12 12 12 12
+0 0 0 0 0
+0 0 0 0 1 1 0
+3 3 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
 #299
 Roxie the receptionist~
 the receptionist~
 Roxie the receptionist sits behind a desk.
 ~
 ~
-1073741825 0 0 Z
+1 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 2
@@ -70,7 +87,7 @@ The waitress is an older human woman who doesn't look overly impressed with
 the thought of having to serve you. You imagine that she probably doesn't
 enjoy her job. 
 ~
-1107296259 0 0 Z
+33554435 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -437,7 +454,7 @@ a Hutt~
 A hutt is here looking over his profit reports.
 ~
 ~
-1073742851 0 0 Z
+1027 0 0 Z
 100 0 -150 20d10+1000 10d4+2
 400 0
 8 8 0
@@ -466,7 +483,7 @@ Toodan~
 A human tries to hide his face from you.
 ~
 ~
-1207959553 0 -1000 Z
+134217729 0 -1000 Z
 50 0 -25 10d10+500 5d4+2
 0 0
 8 8 0
@@ -554,7 +571,7 @@ a mouse droid~
 A mouse droid tries to avoid being crushed.
 ~
 ~
-1075838977 4194344 0 Z
+2097153 4194344 0 Z
 105 0 -162 21d10+1050 10d4+2
 0 0
 8 8 0
@@ -647,7 +664,7 @@ a young man~
 A young man is wearing only a g-string and a cutoff t-shirt.
 ~
 ~
-1107296259 0 0 Z
+33554435 0 0 Z
 40 0 0 8d10+400 4d4+2
 0 0
 8 8 2
@@ -1084,7 +1101,7 @@ Masoc is a short, ugly human with shifty eyes.
 He is sitting behind a small desk littered with papers
 He is wearing a cheap suit.
 ~
-1073741827 0 0 Z
+3 0 0 Z
 100 0 -150 20d10+1000 10d4+2
 0 0
 8 8 1
@@ -1101,7 +1118,7 @@ mpgain $n 4 40000
 mpwithdraw 10000
 give 10000 credits $n
 mpat 10299 drop all
-mpat 10299 purge package
+mpat 10299 mppurge
 else
 say This isn't for me
 frown
@@ -1576,6 +1593,14 @@ Some god dropped a newly created bookend here.~
 13 0 0
 0 0 0 0
 1 0 0
+#22502
+package masoc sealed~
+a sealed package for Masoc~
+A sealed courier package addressed to Masoc lies here.~
+~
+13 0 1
+0 0 0 0
+2 50 0
 #0
 
 
@@ -1604,117 +1629,117 @@ S
 #250
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #251
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #252
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #253
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #254
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #255
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #256
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #257
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #258
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #259
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #260
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #261
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #262
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #263
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #264
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #265
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #266
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #267
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #268
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #269
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #270
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #271
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #272
 A Shop~
 ~
-0 1073741828 1
+0 4 1
 S
 #273
 &BKera's Shop&R&W~
@@ -2133,7 +2158,7 @@ S
 #298
 A Turbolift~
 ~
-0 1073741828 1
+0 4 1
 > speech_prog 1 lobby~
 mpecho The turbolift moves quickly to the lobby.
 mpechoat $n The doors open and you step out.
@@ -2146,7 +2171,7 @@ S
 #299
 Blacksun HQ Lobby~
 ~
-0 1073741824 1
+0 0 1
 D0
 ~
 ~
@@ -2224,6 +2249,11 @@ D3
 ~
 ~
 0 -1 308 2
+D4
+A shuttle boarding ramp ascends to the Coruscant Shipyard orbital stop.
+~
+~
+0 -1 32015
 D7
 ~
 ~
@@ -2460,6 +2490,11 @@ road, you can see other simliar streets, many stories below and several
 more above. All around, the city is bustling with activity.
 ~
 0 0 1
+D0
+An obsidian security doorway leads into the Bounty Hunters' Guild.
+~
+~
+0 -1 6600
 D1
 ~
 ~
@@ -2990,6 +3025,11 @@ you can see other similar streets many stories bellow and several more up
 above. All around the city is bustling with activity.
 ~
 0 0 1
+D0
+Monument Plaza opens out to the north.
+~
+~
+0 -1 26020
 D1
 ~
 ~
@@ -3002,6 +3042,11 @@ D3
 ~
 ~
 0 -1 337 5
+D5
+An unguarded maintenance shaft descends into a subterranean durasteel labyrinth.
+~
+~
+0 -1 23599
 S
 #337
 A City Street~
@@ -5264,6 +5309,10 @@ D2
 ~
 ~
 0 -1 448
+D6
+~
+~
+0 -1 26020
 S
 #448
 Ticket Booth~
@@ -5276,6 +5325,10 @@ D0
 ~
 ~
 0 -1 447
+D3
+~
+~
+0 -1 26051
 S
 #449
 Government Road~
@@ -5336,7 +5389,7 @@ S
 #452
 Floating in a void~
 ~
-0 1073741828 1
+0 4 1
 S
 #460
 Dometown~
@@ -5432,7 +5485,7 @@ the low hum of whispered thoughts.
 D0
 ~
 ~
-8388615 -1 464
+8388611 -1 464
 D1
 ~
 ~
@@ -5440,7 +5493,7 @@ D1
 D2
 ~
 ~
-8388615 -1 464
+8388611 -1 464
 D3
 ~
 ~
@@ -6590,6 +6643,7 @@ G 1 303 1
 G 1 304 1
 G 1 305 1
 O 1 301 1 420
+O 1 22502 1 448
 S
 
 

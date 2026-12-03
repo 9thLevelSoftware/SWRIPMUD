@@ -9,67 +9,71 @@
 $
 
 #FLAGS
-2
+0
 
 #ECONOMY 0 6250000
 
 #MOBILES
 #9050
-dude~
-a newly created dude~
-Some god abandoned a newly created dude here.
+imperial detention guard~
+an Imperial detention guard~
+An Imperial detention guard patrols the Byss cellblock.
 ~
+Clad in dark charcoal Imperial security armor, this detention guard keeps
+watch over the high-security cells of Byss Prison.
 ~
-1 0 0 Z
-1 0 0 0d0+0 0d0+0
-0 0
-8 8 0
-10 10 10 10 10 10 10
+3 0 -500 Z
+35 0 10 7d10+350 4d4+2
+100 0
+8 8 1
+13 13 13 13 13 13 13
 0 0 0 0 0
 0 0 0 0 1 1 0
-0 0 0 0 0 0 0 0
+7 7 0 0 0 0 0 0
 0 0 0 0 0 0 0 0
 #9099
-dude~
-a newly created dude~
-Some god abandoned a newly created dude here.
+byss prison warden~
+the Byss Prison Warden~
+The Byss Prison Warden monitors security holoscreens here.
 ~
+Wearing the crisp black uniform of an Imperial Corrections officer, the
+warden oversees all prisoner transfers into the Deep Core fortress.
 ~
-1 0 0 Z
-1 0 0 0d0+0 0d0+0
-0 0
-8 8 0
-10 10 10 10 10 10 10
+3 0 -750 Z
+55 0 -30 11d10+550 6d4+2
+300 0
+8 8 1
+14 14 14 14 14 14 14
 0 0 0 0 0
 0 0 0 0 1 1 0
-0 0 0 0 0 0 0 0
+11 11 0 0 0 0 0 0
 0 0 0 0 0 0 0 0
 #0
 
 
 #OBJECTS
 #9050
-dud~
-a dud~
-A dud is here.~
+detention bunk cot~
+a durasteel detention bunk~
+A bolted durasteel detention bunk is anchored to the cell wall.~
 ~
-13 0 0
+12 0 0
 0 0 0 0
-1 0 0
+50 0 0
 #9051
-dud~
-a dud~
-A dud is here.~
+security terminal console~
+an Imperial security terminal~
+An Imperial prison security terminal hums softly along the bulkhead.~
 ~
 13 0 0
 0 0 0 0
-1 0 0
+100 0 0
 #9099
-dud~
-a dud~
-A dud is here.~
+byss prison keycard~
+a Byss prison keycard~
+A coded Imperial Byss prison keycard lies here.~
 ~
-13 0 0
+18 0 16385
 0 0 0 0
 1 0 0
 #0
@@ -77,20 +81,41 @@ A dud is here.~
 
 #ROOMS
 #9050
-Floating in a void~
+Byss Detention Cellblock~
+Reinforced durasteel bulkheads enclose a stark Imperial holding block deep
+beneath the Byss citadel. Harsh overhead glowpanels cast cold white light
+across a row of sealed ray-shielded cells, while a security corridor leads
+north toward the warden's station.
 ~
-0 4 1
+0 12 1
+D0
+~
+door~
+3 9099 9099
 S
 #9099
-Floating in a void~
+Byss Detention Warden's Office~
+Banks of holoscreens and Imperial prisoner manifests line the armored walls
+of the warden's command station. A reinforced blast door to the south opens
+onto the main Byss detention cellblock.
 ~
-0 4 1
+0 12 1
+D2
+~
+door~
+3 9099 9050
 S
 #0
 
 
 #RESETS
 M 1 9050 1 9050
+O 1 9050 1 9050
+M 1 9099 1 9099
+G 1 9099 1
+O 1 9051 1 9099
+D 0 9050 0 1
+D 0 9099 2 1
 S
 
 

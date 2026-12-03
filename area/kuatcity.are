@@ -35,7 +35,7 @@ a business man~
 A business man walks about, looking for the Kuati who was supposed to meet him here.
 ~
 ~
-1073741825 0 0 Z
+1 0 0 Z
 25 0 37 5d10+250 2d4+2
 500 0
 8 8 0
@@ -266,7 +266,7 @@ the jeweler~
 The jeweler stands behind the counter.
 ~
 ~
-1107296259 32 0 Z
+33554435 32 0 Z
 60 0 -50 12d10+600 6d4+2
 0 0
 8 8 0
@@ -285,13 +285,13 @@ say The Queen Mother of Hapes! Ha!
 say I'd pay anyone who got them enormously though.
 ~
 > act_prog royal~
-if rand(0)
+if ovnuminv(24611) == 1
 smile $n
 say My customer was wondering if you would get
 these.
 say Good job!
-mpwithdraw 250000
-give 250000 credits $n
+mpwithdraw 25000
+give 25000 credits $n
 else
 emote scowls fiercly.
 say Are you trying to cheat me or something?!
@@ -585,7 +585,7 @@ The Renegade Wulgren~
 The Renegade Pirate, Wulgren Sal Therol is here.
 ~
 ~
-1207959553 0 0 Z
+134217729 0 0 Z
 105 0 -162 21d10+1050 10d4+2
 5000 0
 8 8 1
@@ -598,9 +598,26 @@ The Renegade Pirate, Wulgren Sal Therol is here.
 mpmload 329
 mpforce mobslave mpoload 23150
 mpforce mobslave drop all
-mppurge mobslav
+mppurge mobslave
 ~
 |
+#23152
+hapan royal courier guard~
+a Hapan royal courier~
+A Hapan royal courier stands guard here, clutching a locked case.
+~
+Dressed in ornate Hapan livery, this armed courier watches the plaza
+closely while guarding a sealed royal velvet case.
+~
+3 0 0 Z
+90 0 -125 18d10+900 9d4+2
+2000 0
+8 8 1
+16 14 14 14 14 14 12
+0 0 0 0 0
+0 0 0 0 1 1 0
+18 18 0 0 0 0 0 0
+0 0 0 0 0 0 0 0
 #23175
 a doober~
 a newly created a doober~
@@ -1067,7 +1084,7 @@ Ice Throne~
 &CA Throne of Ice&R&W~
 &CA Throne of Ice is here, a light fog creeping from it's base&R&W~
 ~
-12 1073741827 0
+12 3 0
 1 0 2 0
 5000 0 0
 #23175
@@ -1126,6 +1143,14 @@ Darrik's the punisher~
 1 0 0
 A
 30 296
+#24611
+royal jewels queen hapes~
+the Queen Mother's royal jewels~
+The Queen Mother's royal jewels gleam softly here.~
+~
+8 0 1
+0 0 0 0
+1 25000 2500
 #0
 
 
@@ -1522,6 +1547,7 @@ D2
 S
 #23018
 A Small Landing Pad~
+A small duracrete landing pad reserved for local Kuati merchant shuttles.
 ~
 0 4 1
 S
@@ -2226,7 +2252,7 @@ D1
 D3
 ~
 gate~
-7 -1 23060
+3 -1 23060
 S
 #23056
 Identical Pathways~
@@ -2247,7 +2273,7 @@ D6
 D9
 ~
 gate~
-7 -1 23060
+3 -1 23060
 S
 #23057
 Identical Pathways~
@@ -2268,7 +2294,7 @@ D0
 D2
 ~
 gate~
-7 -1 23060
+3 -1 23060
 S
 #23058
 Identical Pathways~
@@ -2289,7 +2315,7 @@ D7
 D8
 ~
 gate~
-7 -1 23060
+3 -1 23060
 S
 #23059
 Identical Pathways~
@@ -2306,7 +2332,7 @@ farther than  here, as an electronic gate runs across the path.&R&W
 D1
 ~
 gate~
-7 -1 23060
+3 -1 23060
 D3
 ~
 ~
@@ -2412,7 +2438,7 @@ open hallway. &R&W
 D0
 ~
 ~
-7 -1 23071
+3 -1 23071
 D1
 ~
 ~
@@ -2435,7 +2461,7 @@ open hallway. &R&W
 D0
 ~
 ~
-7 -1 23072
+3 -1 23072
 D1
 ~
 ~
@@ -2522,7 +2548,7 @@ base of KDY. &R&W
 D2
 ~
 ~
-7 -1 23065
+3 -1 23065
 S
 #23072
 A Small Apartment~
@@ -2536,7 +2562,7 @@ as the KDY ground terminal. &R&W
 D2
 ~
 ~
-7 -1 23066
+3 -1 23066
 S
 #23073
 A Narrow Hallway~
@@ -3036,6 +3062,7 @@ Floating in a void~
 S
 #23101
 Empty Shop~
+An unoccupied retail stall along the Kuat marketplace, its counters cleared and dusty.
 ~
 0 8 1
 D0
@@ -3232,11 +3259,11 @@ D0
 D1
 ~
 ~
-7 -1 23115
+3 -1 23115
 D2
 ~
 ~
-7 -1 23114
+3 -1 23114
 D3
 ~
 ~
@@ -3484,7 +3511,7 @@ D0
 D2
 ~
 ~
-7 -1 23128
+3 -1 23128
 S
 #23129
 A Hilltop Plaza~
@@ -3552,7 +3579,7 @@ around the house.&R&W
 D1
 ~
 ~
-7 -1 23132
+3 -1 23132
 D3
 ~
 ~
@@ -3670,7 +3697,7 @@ around the house.&R&W
 D0
 ~
 ~
-7 -1 23139
+3 -1 23139
 D2
 ~
 ~
@@ -3946,6 +3973,7 @@ D2
 S
 #23156
 Storage room~
+A concealed storage alcove tucked behind the sitting room, lined with locked crates and heirloom cases.
 ~
 0 2097160 1
 D2
@@ -4119,21 +4147,21 @@ M 1 23022 12 23048
 M 1 23020 24 23050
 M 1 23020 24 23052
 M 1 23020 24 23054
-D 0 23055 3 2
-D 0 23056 9 2
-D 0 23057 2 2
-D 0 23058 8 2
-D 0 23059 1 2
+D 0 23055 3 1
+D 0 23056 9 1
+D 0 23057 2 1
+D 0 23058 8 1
+D 0 23059 1 1
 M 1 23022 12 23061
 M 1 23027 21 23061
 M 1 23020 24 23061
 M 1 23021 13 23062
 M 1 23024 13 23062
 M 1 23023 6 23062
-D 0 23065 0 2
-D 0 23066 0 2
-D 0 23071 2 2
-D 0 23072 2 2
+D 0 23065 0 1
+D 0 23066 0 1
+D 0 23071 2 1
+D 0 23072 2 1
 O 1 23082 1 23082
 M 1 23027 21 23083
 M 1 23020 24 23083
@@ -4193,8 +4221,8 @@ E 1 50 1 16
 M 1 23110 3 23110
 E 1 50 1 16
 D 0 23112 0 0
-D 0 23112 1 2
-D 0 23112 2 2
+D 0 23112 1 1
+D 0 23112 2 1
 D 0 23114 0 0
 D 0 23115 3 0
 M 1 32012 2 23119
@@ -4210,12 +4238,12 @@ M 1 23082 5 23125
 M 1 23015 5 23125
 M 1 23020 24 23126
 M 1 23021 13 23127
-D 0 23128 2 2
+D 0 23128 2 1
 M 1 23021 13 23129
 M 1 23020 24 23129
 M 1 23020 24 23131
 M 1 23021 13 23131
-D 0 23132 1 2
+D 0 23132 1 1
 M 1 23082 5 23133
 M 1 23021 13 23133
 M 1 23020 24 23134
@@ -4229,6 +4257,8 @@ M 1 23020 24 23141
 M 1 23021 13 23141
 M 1 23082 5 23142
 M 1 23021 13 23142
+M 1 23152 1 23142
+G 1 24611 1
 D 0 23143 3 2
 D 0 23144 1 2
 M 1 23175 1 23175
@@ -4241,7 +4271,7 @@ G 1 324 1
 G 1 32210 1
 M 1 23020 24 23139
 M 1 23151 1 23139
-D 0 23139 0 2
+D 0 23139 0 1
 M 1 23113 1 23113
 G 1 23066 1
 D 0 23113 2 1

@@ -20,7 +20,7 @@ a richly dressed man~
 A richly dressed man moves on his way.
 ~
 ~
-1073741825 0 0 Z
+1 0 0 Z
 50 0 -25 10d10+500 5d4+2
 400 0
 8 8 1
@@ -50,7 +50,7 @@ a newly created tourist~
 Some god abandoned a newly created tourist here.
 ~
 ~
-1073741825 0 0 Z
+1 0 0 Z
 1 0 0 0d0+0 0d0+0
 0 0
 8 8 0
@@ -76,7 +76,7 @@ button~
 a button~
 A button stands out from a security console.~
 ~
-39 1073741824 0
+39 0 0
 0 0 0 0
 1 0 0
 > push_prog 100~
@@ -137,7 +137,7 @@ space travel simulator~
 space travel simulator~
 ~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 1 0 0
 > speech_prog goober~
@@ -165,13 +165,13 @@ large passenger transport ship~
 large passenger transport ship~
 &CA large passenger transport ship.&R&W~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 1 0 0
 > rand_prog 100~
 if ovnumhere(1811) >= 1
   if rand(50) 
-    mppurge placeholder
+    mppurge simtoken
     mpmload 329 
     mpforce mobslave mpecho The hatch closes and the ship engines ignite.
     mpforce mobslave mpoload 1812 
@@ -182,7 +182,7 @@ if ovnumhere(1812) >= 1
   mpmload 329 
   mpforce mobslave mpecho The ship rises off the pad and disappears 
   mpforce mobslave mpecho into the sky. 
-mppurge placeholder 
+mppurge simtoken 
 mpforce mobslave mppurge passenger transport 
 else 
   mpmload 329
@@ -195,7 +195,7 @@ endif
 > speech_prog goober~
 if ovnumhere(1811) >= 1
   if rand(50) 
-    mppurge placeholder
+    mppurge simtoken
     mpmload 329 
     mpforce mobslave mpecho The hatch closes and the ship engines ignite. 
     mpforce mobslave mpoload 1812 
@@ -223,13 +223,13 @@ yt-1300 light freighter~
 a light freighter~
 &CA YT-1300 light freighter has landed here.&R&W~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 1 0 0
 > rand_prog 100~
 if ovnumhere(1813) >= 1
   if rand(50) 
-    mppurge placeholder
+    mppurge simtoken
     mpmload 329 
     mpforce mobslave mpecho The ramp raises and the ship engines start.
     mpforce mobslave mpoload 1814 
@@ -241,7 +241,7 @@ if ovnumhere(1814) >= 1
   mpforce mobslave mpecho The small ship rises off the pad and disappears.
   mpforce mobslave mpecho into the sky. 
   mpforce mobslave mppurge freighter
-  mpforce mobslave mppurge placeholder
+  mpforce mobslave mppurge simtoken
 else 
   mpmload 329
 mpforce mobslave mpecho The loading ramp slowly lowers to the ground. 
@@ -256,13 +256,13 @@ pair of lambda shuttles~
 lambda class shuttles (2)~
 &CA pair of lambda class shuttles&R&W~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 1 0 0
 > rand_prog 100~
 if ovnumhere(1815) >= 1
   if rand(50) 
-    mppurge placeholder
+    mppurge simtoken
     mpmload 329 
     mpforce mobslave mpecho Both ramps raise and the engines start. 
     mpforce mobslave mpoload 1816 
@@ -274,7 +274,7 @@ if ovnumhere(1816) >= 1
   mpforce mobslave mpecho The pair of ships rise up and disappear. 
   mpforce mobslave mpecho into the sky. 
   mpforce mobslave mppurge freighter
-  mpforce mobslave mppurge placeholder
+  mpforce mobslave mppurge simtoken
 else 
   mpmload 329
 mpforce mobslave mpecho The shuttles' loading ramps lower to the ground. 
@@ -285,48 +285,48 @@ endif
 ~
 |
 #1811
-placeholder~
-a placeholder~
+simtoken transport docked~
+a transport simulator token (docked)~
 ~
 ~
 13 0 0
 0 0 0 0
 1 0 0
 #1812
-placeholder~
-a placeholder~
+simtoken transport departed~
+a transport simulator token (departed)~
 ~
 ~
 13 0 0
 0 0 0 0
 1 0 0
 #1813
-placeholder~
-a placeholder~
+simtoken freighter docked~
+a freighter simulator token (docked)~
 ~
 ~
 12 0 0
 0 0 0 0
 1 0 0
 #1814
-placeholder~
-a placeholder~
+simtoken freighter departed~
+a freighter simulator token (departed)~
 ~
 ~
 12 0 0
 0 0 0 0
 1 0 0
 #1815
-placeholder~
-a placeholder~
+simtoken shuttle docked~
+a shuttle simulator token (docked)~
 ~
 ~
 12 0 0
 0 0 0 0
 1 0 0
 #1816
-placeholder~
-a placeholder~
+simtoken shuttle departed~
+a shuttle simulator token (departed)~
 ~
 ~
 12 0 0
@@ -337,7 +337,7 @@ A sales terminal was placed here.~
 the sales terminal~
 A sales terminal was placed here. ~
 ~
-12 1073741824 0
+12 0 0
 0 0 0 0
 1 0 0
 E
@@ -366,7 +366,7 @@ dud~
 a dud~
 A dud is here.~
 ~
-13 1073741824 0
+13 0 0
 0 0 0 0
 1 0 0
 #0
@@ -1092,7 +1092,7 @@ A secret cranny~
 D1
 ~
 ~
-7 -1 1836
+3 -1 1836
 S
 #1838
 A large apartment~
@@ -1313,76 +1313,6 @@ D7
 ~
 ~
 0 -1 1811
-S
-#1857
-Floating in a void~
-~
-0 4 1
-S
-#1858
-Floating in a void~
-~
-0 4 1
-S
-#1859
-Floating in a void~
-~
-0 4 1
-S
-#1860
-Floating in a void~
-~
-0 4 1
-S
-#1861
-Floating in a void~
-~
-0 4 1
-S
-#1862
-Floating in a void~
-~
-0 4 1
-S
-#1863
-Floating in a void~
-~
-0 4 1
-S
-#1864
-Floating in a void~
-~
-0 4 1
-S
-#1865
-Floating in a void~
-~
-0 4 1
-S
-#1866
-Floating in a void~
-~
-0 4 1
-S
-#1867
-Floating in a void~
-~
-0 4 1
-S
-#1868
-Floating in a void~
-~
-0 4 1
-S
-#1869
-Floating in a void~
-~
-0 4 1
-S
-#1870
-Floating in a void~
-~
-0 4 1
 S
 #1900
 Rebel Alliance Shipyard~
