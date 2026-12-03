@@ -5526,10 +5526,6 @@ static std::string get_prompt_ship_status( CHAR_DATA *ch, SHIP_DATA *ship )
             flags.push_back( 'X' );
             break;
 
-        case SHIP_FLYING:
-            flags.push_back( 'F' );
-            break;
-
         case SHIP_READY:
             flags.push_back( 'R' );
             break;
@@ -5538,10 +5534,6 @@ static std::string get_prompt_ship_status( CHAR_DATA *ch, SHIP_DATA *ship )
         case SHIP_BUSY_2:
         case SHIP_BUSY_3:
             flags.push_back( 'B' );
-            break;
-
-        case SHIP_REFUEL:
-            flags.push_back( 'U' );
             break;
 
         case SHIP_LAUNCH:
@@ -5575,9 +5567,6 @@ static std::string get_prompt_ship_status( CHAR_DATA *ch, SHIP_DATA *ship )
 
     if ( ship->autotrack )
         flags.push_back( 'Y' );
-
-    if ( ship->autospeed )
-        flags.push_back( 'S' );
 
     if ( ship->tracking )
         flags.push_back( 't' );

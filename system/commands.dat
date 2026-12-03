@@ -956,7 +956,7 @@ End
 Name        cargo~
 Code        do_cargo
 Position    0
-Level       110
+Level       1
 Log         0
 CommandGroupEx -1
 End
@@ -3563,6 +3563,15 @@ CommandGroupEx -1
 End
 
 #COMMAND
+Name        repair_module~
+Code        do_repair_module
+Position    5
+Level       1
+Log         0
+CommandGroupEx -1
+End
+
+#COMMAND
 Name        redit2~
 Code        do_redit2
 Position    0
@@ -3603,6 +3612,15 @@ Name        sw~
 Code        do_southwest
 Position    8
 Level       0
+Log         0
+CommandGroupEx -1
+End
+
+#COMMAND
+Name        sabotage~
+Code        do_sabotage
+Position    8
+Level       1
 Log         0
 CommandGroupEx -1
 End

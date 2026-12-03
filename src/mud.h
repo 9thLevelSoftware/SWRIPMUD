@@ -186,7 +186,6 @@ typedef struct	wizent			WIZENT;
 typedef struct	member_data		MEMBER_DATA; /* Individual member data */
 typedef struct	member_list		MEMBER_LIST; /* List of members in clan */
 typedef struct  membersort_data         MS_DATA;     /* List for sorted roster list */
-typedef struct  tracker_data    TRACKER_DATA;
 typedef struct  OlcSession      OLC_SESSION;
 
 
@@ -1566,16 +1565,17 @@ CLAN_PLAIN, CLAN_CRIME, CLAN_GUILD, CLAN_SUBCLAN
 } clan_types;
 
 typedef enum {SHIP_CIVILIAN, SHIP_REBEL, SHIP_IMPERIAL, MOB_SHIP} ship_types;
-typedef enum {SHIP_LANDED, SHIP_READY, SHIP_BUSY, SHIP_BUSY_2, SHIP_BUSY_3, SHIP_REFUEL,
-              SHIP_LAUNCH, SHIP_LAUNCH_2, SHIP_LAND, SHIP_LAND_2, SHIP_HYPERSPACE, SHIP_DISABLED, SHIP_FLYING, SHIP_TRACTORED, SHIP_DOCKED, SHIP_DOCK, SHIP_DOCK_2} ship_states;
+typedef enum {SHIP_LANDED=0, SHIP_READY=1, SHIP_BUSY=2, SHIP_BUSY_2=3, SHIP_BUSY_3=4,
+              SHIP_LAUNCH=6, SHIP_LAUNCH_2=7, SHIP_LAND=8, SHIP_LAND_2=9, SHIP_HYPERSPACE=10,
+              SHIP_DISABLED=11, SHIP_TRACTORED=13, SHIP_DOCKED=14, SHIP_DOCK=15, SHIP_DOCK_2=16} ship_states;
 typedef enum {MISSILE_READY, MISSILE_FIRED, MISSILE_RELOAD, MISSILE_RELOAD_2, MISSILE_DAMAGED} missile_states;
 typedef enum {FIGHTER_SHIP, MIDSIZE_SHIP, CAPITAL_SHIP, SHIP_PLATFORM, CLOUD_CAR, OCEAN_SHIP, LAND_SPEEDER, WHEELED, LAND_CRAWLER, WALKER, SHIP_TRAINER, SHIP_DEBRIS } ship_classes;
-typedef enum {CONCUSSION_MISSILE, PROTON_TORPEDO, HEAVY_ROCKET, HEAVY_BOMB} missile_types;
+typedef enum {CONCUSSION_MISSILE, PROTON_TORPEDO, HEAVY_ROCKET} missile_types;
 typedef enum {SPACE_SUN, SPACE_PLANET, SPACE_MOVEOBJ, SPACE_OBJ} spaceobjtypes;
 typedef enum {MOD_NONE, MOD_HYPERSPEED, MOD_REALSPEED, MOD_LASER, MOD_ION, MOD_MAXSHIELD, MOD_ENERGY, 
 	      MOD_LAUNCHER, MOD_TRACTORBEAM, MOD_COMM, MOD_SENSOR, MOD_ASTRO_ARRAY, 
 	      MOD_DEFENSELAUNCHER, MOD_MANUEVER, MOD_HULL, MOD_MISSILE, MOD_TORPEDO, MOD_ROCKET, 
-	      MOD_CHAFF, MOD_GRAVITY_PROJ, MOD_TURRET, MOD_CARGO, MOD_FLAG, MOD_MAX } moduletypes;
+	      MOD_CHAFF, MOD_GRAVITY_PROJ, MOD_TURRET, MOD_CARGO, MOD_FLAG, MOD_ALARM, MOD_MAX } moduletypes;
 typedef enum {STRTYPE_PILOTSEAT, STRTYPE_ENTRANCE, STRTYPE_COSEAT, STRTYPE_ENGINEROOM, STRTYPE_NAVSEAT,
 	      STRTYPE_GUNSEAT, STRTYPE_HANGAR, STRTYPE_COCKPIT, STRTYPE_DEFAULT } strtypes;
 typedef enum {CARGOTYPE_ORE, CARGOTYPE_FOOD, CARGOTYPE_ELECTRONICS, CARGOTYPE_WEAPONS, 
@@ -1671,7 +1671,6 @@ struct space_data
     int          gravity;
     int          low;
     int          high;
-    int          crash;
     bool	 trainer;
     CARGO_DATA_LIST  *first_cargo;
     CARGO_DATA_LIST  *last_cargo;
@@ -1840,20 +1839,14 @@ void link_ship_rooms( GameContext *game, SHIP_DATA *ship );
 struct ship_data
 {
     GameContext *game = NULL;   /* Pointer to our game context */
-	// Johnson 6-24 Begin
-	TRACKER_DATA *trackers;
-	// Johnson 6-24 End
 
     SHIP_DATA * next;
     SHIP_DATA * prev;
-    SHIP_DATA * next_in_spaceobject;
-    SHIP_DATA * prev_in_spaceobject;
     SHIP_DATA * next_in_room;
     SHIP_DATA * prev_in_room;
     ROOM_INDEX_DATA *in_room;
     ROOM_INDEX_DATA *cockpitroom; // COckpit nnum for one-room virtual ships.
     SPACE_DATA * spaceobject;
-    SPACE_DATA * destin;
     char *      filename;
     char *      name;
     char *      personalname;
@@ -1893,13 +1886,11 @@ struct ship_data
     sh_int 	ions;
     sh_int      tractorbeam;
     sh_int      manuever;
-    sh_int      upgradeblock;
     sh_int      dockingports;
     bool        bayopen;
     bool        hatchopen;
     bool 	autorecharge;
     bool        autotrack;
-    bool 	autospeed;
     bool	tracking;
     int		tcount;
     bool	guard;
@@ -1975,9 +1966,7 @@ public:
     SHIP_DATA  *docked;
     sh_int      alarm;
     int maxcargo;
-    sh_int caughtsmugcargo;
     CHAR_DATA *ch;
-    SPACE_DATA *inorbitof;
     int count;
     MODULE_DATA *first_module;
     MODULE_DATA *last_module;
@@ -2811,7 +2800,7 @@ typedef enum
 
 #define ROOM_CORUSCANT_SHUTTLE     199
 #define ROOM_SENATE_SHUTTLE      10197
-#define ROOM_CORUSCANT_TURBOCAR    226  
+#define ROOM_CORUSCANT_TURBOCAR    399901
 
 /*
  * Room flags.           Holy cow!  Talked about stripped away..
@@ -2914,7 +2903,7 @@ typedef enum
  */
 typedef enum
 {
-  SECT_INSIDE=0, SECT_CITY, SECT_SPACE, SECT_WORLDCITY, SECT_FIELD, SECT_INDUSTRIAL, 
+  SECT_INSIDE=0, SECT_CITY, _RESERVED_SECT_SPACE=2, SECT_WORLDCITY=3, SECT_FIELD, SECT_INDUSTRIAL, 
   SECT_FOREST, SECT_HILLS, SECT_MOUNTAIN, SECT_WATER_SWIM, SECT_WATER_NOSWIM, 
   SECT_OCEAN, SECT_UNDERWATER, SECT_AIR, SECT_DESERT, SECT_WASTELAND, SECT_DUNNO, 
   SECT_OCEANFLOOR, SECT_UNDERGROUND, SECT_FROZEN, SECT_SWAMP, SECT_JUNGLE, SECT_LAVA, 
@@ -4886,21 +4875,6 @@ struct	social_type
     char *		char_auto;
     char *		others_auto;
 };
-
-// Johnson 6-20-2004: Begin
-struct tracker_data
-{
-	TRACKER_DATA * next;
-	TRACKER_DATA * prev;
-
-	SHIP_DATA * parent;				// The ship that this device has been installed to
-	bool		isInternal;			// Flag for if this device is installed on the inside or outside of the ship
-	int			complexity;			// Complexity of the device, how well it is made,hidden, etcetera
-	char *		owner;				// Who owns the device
-	char *		slot1;				// A slot to add another player to have access to the device
-	char *		slot2;				// A slot to add another player to have access to the device
-	int			duration_installed;	// How long the device has been on the ship
-}; // Johnson: 6-20-2004: End
 
 
 /*

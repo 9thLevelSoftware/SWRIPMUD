@@ -796,9 +796,6 @@ void do_mine( CHAR_DATA *ch, char *argument )
       case SECT_AIR:
          send_to_char( "What?  Bury a mine in the air?!\n", ch );
          return;
-      case SECT_SPACE:
-         send_to_char( "What?  Bury a mine in space?!\n", ch );
-         return;
       case SECT_WASTELAND:
       case SECT_FROZEN:
       case SECT_SWAMP:

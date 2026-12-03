@@ -8,7 +8,7 @@ Locationc      ~
 Doca          1000
 Docb          0
 Docc          0
-Gravity     50
+Gravity     20
 Xpos          4001627
 Ypos          -3508956
 Zpos          -2500
@@ -17,6 +17,9 @@ HY            0
 HZ            0
 SP            0
 Trainer       1
+Cargo 1 600
+Cargo 4 8500
+Cargo 8 180
 End
 
 #END

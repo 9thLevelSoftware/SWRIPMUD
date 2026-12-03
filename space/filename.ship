@@ -3,7 +3,7 @@ Name         Serin Edena~
 PersonalName         Serin Edena~
 Filename     filename.ship~
 Description  ~
-Owner        ~
+Owner        public~
 Pilot        ~
 Copilot      ~
 Class        1
@@ -35,7 +35,7 @@ Rockets     0
 Maxrockets  0
 Torpedos     0
 Maxtorpedos  0
-Lastdoc      29001
+Lastdoc      10252
 Firstroom    32440
 Lastroom     32444
 Shield       0
@@ -63,7 +63,6 @@ Missilestate 0
 Energy       20000
 Manuever     0
 Alarm        0
-UpgradeBlock 0
 Ions         0
 Maxcargo     0
 Cargo0         0
@@ -76,8 +75,9 @@ Cargo6         0
 Cargo7         0
 Cargo8         0
 Cargo9         0
-CaughtSmug     0
 Dockingports   0
 Guard   0
 Home         ~
 End
+
+#END

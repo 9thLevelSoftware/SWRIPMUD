@@ -3,6 +3,9 @@ Name         Ryloth~
 Filename     ryloth.planet~
 Spaceobject  Ryloth~
 Area         Ryloth.are~
+BaseValue    25000
+Flags        0
+PopSupport   0.0
 End
 
 #END

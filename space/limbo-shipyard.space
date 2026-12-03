@@ -11,6 +11,7 @@ Docc         0
 Xpos         1000
 Ypos         -1000
 Zpos         -500
+Gravity     10
 End
 
 #END

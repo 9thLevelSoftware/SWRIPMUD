@@ -137,7 +137,6 @@ static bool room_has_sky_weather( const ROOM_INDEX_DATA *room )
 
     switch ( room->sector_type )
     {
-    case SECT_SPACE:
     case SECT_UNDERWATER:
     case SECT_OCEANFLOOR:
     case SECT_UNDERGROUND:

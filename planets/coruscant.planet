@@ -10,6 +10,9 @@ Area         corus.jail~
 Area         monument.plaza~
 Area         grand_towers~
 Area         grand_towers_suites~
+BaseValue    100000
+Flags        1
+PopSupport   75.0
 End
 
 #END

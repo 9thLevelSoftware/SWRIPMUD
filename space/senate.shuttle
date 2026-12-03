@@ -63,7 +63,6 @@ Missilestate 0
 Energy       10000
 Manuever     0
 Alarm        0
-UpgradeBlock 0
 Ions         0
 Maxcargo     0
 Cargo0         0
@@ -76,7 +75,6 @@ Cargo6         0
 Cargo7         0
 Cargo8         0
 Cargo9         0
-CaughtSmug     0
 Dockingports   0
 Guard   0
 Home         Kuat~

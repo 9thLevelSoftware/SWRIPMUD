@@ -1491,9 +1491,6 @@ void do_dig( CHAR_DATA *ch, char *argument )
 		  case SECT_AIR:
 		    send_to_char( "What?  In the air?!\n", ch );
 		    return;
-		  case SECT_SPACE:
-		    send_to_char( "What?  In space?!\n", ch );
-		    return;
 		  case SECT_WASTELAND:
 		  case SECT_FROZEN:
 		  case SECT_SWAMP:
@@ -3992,7 +3989,6 @@ void do_scan( CHAR_DATA *ch, char *argument )
 	       if ( number_percent() < 80 ) dist++; 
 		   break;
       case SECT_INSIDE:
-      case SECT_SPACE:
       case SECT_FIELD:
       case SECT_UNDERGROUND:
 	       dist++; break;

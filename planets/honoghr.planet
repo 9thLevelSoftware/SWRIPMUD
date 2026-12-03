@@ -3,6 +3,9 @@ Name         Honoghr~
 Filename     honoghr.planet~
 Spaceobject  Honoghr~
 Area         honoghr~
+BaseValue    15000
+Flags        0
+PopSupport   0.0
 End
 
 #END

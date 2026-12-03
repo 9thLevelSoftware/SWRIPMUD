@@ -36,7 +36,7 @@ const	sh_int	movement_loss	[SECT_MAX]	=
 {
     1,  /* 0: SECT_INSIDE */
     2,  /* 1: SECT_CITY */
-    1,  /* 2: SECT_SPACE */
+    1,  /* 2: _RESERVED_SECT_SPACE */
     2,  /* 3: SECT_WORLDCITY */
     2,  /* 4: SECT_FIELD */
     3,  /* 5: SECT_INDUSTRIAL */
@@ -90,7 +90,7 @@ const flag_name		sect_names[] =
 {
     { SECT_INSIDE, 			"In A Room"	},
     { SECT_CITY, 			"A City Street" },
-    { SECT_SPACE, 			"In Space"	},
+    { _RESERVED_SECT_SPACE, 		"In Space"	},
     { SECT_WORLDCITY, 			"A World-City"	},
     { SECT_FIELD, 			"In A Field"	},
     { SECT_INDUSTRIAL, 			"An Industrial District" },
@@ -119,7 +119,7 @@ const flag_name		sect_types[] =
 {
     { SECT_INSIDE, 			"inside"		},
     { SECT_CITY, 			"cities"      },
-    { SECT_SPACE, 			"space"		},
+    { _RESERVED_SECT_SPACE, 		"space"		},
     { SECT_WORLDCITY, 			"worldcity"	},
     { SECT_FIELD, 			"fields"		},
     { SECT_INDUSTRIAL, 			"industrial"	},
@@ -149,7 +149,7 @@ const	int		sent_total[SECT_MAX]		=
 {
     4,  /* 0: SECT_INSIDE */
     26, /* 1: SECT_CITY */
-    2,  /* 2: SECT_SPACE */
+    2,  /* 2: _RESERVED_SECT_SPACE */
     3,  /* 3: SECT_WORLDCITY */
     4,  /* 4: SECT_FIELD */
     3,  /* 5: SECT_INDUSTRIAL */
@@ -212,7 +212,7 @@ char *	const		room_sents[SECT_MAX][26]	=
         "You hear a scream far of in the distance."
     },
 
-    /* 2: SECT_SPACE */
+    /* 2: _RESERVED_SECT_SPACE */
     {
 	"Stars gleam coldly across the vast expanse of deep space.",
 	"The silence of the void stretches endlessly in every direction."

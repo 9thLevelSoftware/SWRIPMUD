@@ -2394,11 +2394,13 @@ End
 Name         repair_module~
 Type         Skill
 Flags        0
+Minpos       5
+Rounds       12
 Guild        2
 Code         do_repair_module
 Dammsg       ~
-Teachers     32010 206~
-Minlevel     110
+Teachers     32010~
+Minlevel     35
 End
 
 #SKILL
@@ -2419,11 +2421,13 @@ End
 Name         sabotage~
 Type         Skill
 Flags        0
+Minpos       8
+Rounds       12
 Guild        2
 Code         do_sabotage
 Dammsg       ~
 Teachers     10340 32007 32008 32040~
-Minlevel     120
+Minlevel     60
 End
 
 #SKILL

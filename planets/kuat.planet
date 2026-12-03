@@ -3,6 +3,9 @@ Name         Kuat~
 Filename     kuat.planet~
 Spaceobject  Kuat~
 Area         kuatcity.are~
+BaseValue    45000
+Flags        0
+PopSupport   0.0
 End
 
 #END

@@ -37,6 +37,20 @@
 
 SHIP_DATA *get_ship_in_space( GameContext *game, const std::string& name );
 SPACE_DATA *space_jump_destination( SHIP_DATA *ship, SPACE_DATA *preferred = nullptr );
+bool randomize_spaceobject_cargo( SPACE_DATA *spaceobject );
+
+inline int space_get_cargo_count( const SHIP_DATA *ship )
+{
+    if ( !ship )
+        return 0;
+    long long total = 0;
+    for ( MODULE_DATA *module = ship->first_module; module; module = module->next )
+    {
+        if ( module->type == MOD_CARGO )
+            total += (long long)UMAX( 0, module->size );
+    }
+    return ( total > INT_MAX ) ? INT_MAX : (int)total;
+}
 
 static constexpr double space_max_coordinate = 14000000.0;
 
@@ -869,7 +883,7 @@ static inline void ship_show( CHAR_DATA *ch, SHIP_DATA *ship, bool fromafar = fa
         ship->mod ? ship->mod->maxenergy : 0);
     ch_printf( ch, "Maximum Speed: %d   Hyperspeed: %d  Value: %ld\n",
         ship->mod ? ship->mod->realspeed : 0, ship->mod ? ship->mod->hyperspeed : 0, get_ship_value( ship ));
-    ch_printf( ch, "Maximum Cargo: %d\n", ship->maxcargo );
+    ch_printf( ch, "Current Cargo: %d   Maximum Cargo: %d\n", space_get_cargo_count( ship ), ship->maxcargo );
 
 }
 
