@@ -255,6 +255,24 @@ enum class OlcEditMode
     MOBILE_INLINE,
     SHOP_INLINE,
     CRAFT_INLINE,
+    AREA_INLINE,
+    RESET_INLINE,
+    MUDPROG_INLINE,
+    PLANET_INLINE,
+    SHIP_INLINE,
+    CLAN_INLINE,
+    SKILL_INLINE,
+    COMMAND_INLINE,
+    HELP_INLINE,
+};
+
+enum class OlcOwnerKind
+{
+    NONE,
+    AREA,
+    ROOM_INDEX,
+    OBJ_INDEX,
+    MOB_INDEX
 };
 
 struct OlcPendingMobPrototypeChanges
@@ -619,6 +637,48 @@ OlcField<T> make_olc_editor_field(
     };
 }
 template <typename T>
+OlcField<T> make_olc_editor_nohash_field(
+    const char* name,
+    olc_member_ptr<T, char*> member,
+    int substate_val,
+    const char* help)
+{
+    return OlcField<T>{
+        name,
+        OlcValueType::EDITOR,
+        nullptr,
+        OlcMetaType::NONE,
+        [member, substate_val](CHAR_DATA* ch, T* obj) -> bool
+        {
+            if (ch->substate == SUB_RESTRICTED || ch->editor != nullptr)
+            {
+                send_to_char("You cannot use this command from within another command.\n", ch);
+                return false;
+            }
+            ch->substate = substate_val;
+            ch->dest_buf = obj;
+            ch->last_cmd = do_olcset;
+            start_editing(ch, obj->*member);
+            return true;
+        },
+        nullptr,
+        [member](T* obj) -> std::string
+        {
+            return (obj->*member) ? (obj->*member) : "";
+        },
+        [member](CHAR_DATA* /*ch*/, T* obj, const std::string& value) -> bool
+        {
+            return set_str_field_nohash(obj->*member, value);
+        },
+        nullptr,
+        substate_val,
+        help,
+        INT_MIN,
+        INT_MAX,
+        false
+    };
+}
+template <typename T>
 OlcField<T> make_olc_custom_editor_field(
     const char* name,
     OlcMetaType meta_type,
@@ -758,6 +818,8 @@ enum class OlcInterpretStage
     LATE     /* after those checks, before "Huh?" */
 };
 
+struct OlcSession;
+
 struct OlcOps
 {
     /* Core lifecycle */
@@ -772,7 +834,16 @@ struct OlcOps
 
     /* Optional inline interpret hook */
     bool (*inline_interpret)(CHAR_DATA* ch, const std::string& command, const std::string& argument) = nullptr;
-    OlcInterpretStage inline_interpret_stage = OlcInterpretStage::EARLY;    
+    OlcInterpretStage inline_interpret_stage = OlcInterpretStage::EARLY;
+
+    /* Optional generic session dispatch hooks (for modular OLC2 editors) */
+    void  (*show)(CHAR_DATA* ch, OlcSession* sess, const std::string& field, const std::string& value, int term_width) = nullptr;
+    void  (*show_help)(CHAR_DATA* ch, const std::string& field) = nullptr;
+    void  (*set_field)(CHAR_DATA* ch, OlcSession* sess, const std::string& field, const std::string& value) = nullptr;
+    bool  (*revert)(CHAR_DATA* ch) = nullptr;
+    bool  (*is_field_name)(const std::string& cmd) = nullptr;
+    bool  (*finish_editor)(CHAR_DATA* ch, OlcSession* sess) = nullptr;
+    void  (*custom_show_full)(CHAR_DATA* ch, void* working_copy, bool show_help, int term_width) = nullptr;
 };
 
 
@@ -793,7 +864,9 @@ struct OlcSession
 
     OlcEditMode mode = OlcEditMode::NONE;
     ROOM_INDEX_DATA* anchor_room = nullptr;   // room-inline feature only
-    void* editor_context = nullptr;    
+    void* editor_context = nullptr;
+    OlcOwnerKind owner_kind = OlcOwnerKind::NONE;
+    void* owner_ptr = nullptr;
 };
 
 
@@ -1248,6 +1321,9 @@ void olc_start(CHAR_DATA* ch, T* target, const OlcSchema<T>* schema, const OlcOp
     d->olc->pending_exit_side_effects.clear();
     d->olc->mode = OlcEditMode::NONE;
     d->olc->anchor_room = nullptr;
+    d->olc->editor_context = nullptr;
+    d->olc->owner_kind = OlcOwnerKind::NONE;
+    d->olc->owner_ptr = nullptr;
 
     olc_mobile_reset_pending_proto(d->olc);
     if (schema->name && !str_cmp(schema->name, "mobile"))
@@ -1869,6 +1945,12 @@ static void olc_show_typed(
             send_to_char("\n(Type 'olcshow help' to see field help and valid values)\n", ch);
             return;
         }
+        if (sess->ops && sess->ops->custom_show_full)
+        {
+            sess->ops->custom_show_full(ch, sess->working_copy, false, term_width);
+            send_to_char("\n(Type 'olcshow help' to see field help and valid values)\n", ch);
+            return;
+        }
     }
 
     /*
@@ -2046,4 +2128,235 @@ bool craft_save_all_recipes_for_olc( const CraftRecipe *original, const CraftRec
 bool olc_craft_in_edit_mode(CHAR_DATA* ch);
 void olc_craft_edit_help(CHAR_DATA* ch);
 bool olc_craft_edit_revert(CHAR_DATA* ch);
+
+// Additional shared olc.c helpers
+bool olc_has_active_session(CHAR_DATA* ch);
+bool olc_matches_word(const std::string& input, const char* word);
+bool olc_set_dirty(CHAR_DATA* ch);
+void olc_show_help(CHAR_DATA* ch, const std::string& field);
+bool olc_try_inline_interpret(CHAR_DATA* ch, const std::string& command, const std::string& argument, OlcInterpretStage stage);
+
+inline bool olc_block_if_crafting_menu(CHAR_DATA* ch)
+{
+    if (ch && ch->substate == SUB_CRAFT_MENU)
+    {
+        send_to_char("You cannot use OLC while crafting.\n", ch);
+        return true;
+    }
+    return false;
+}
+
+inline void olc_abort_session_line_editor(CHAR_DATA* ch, OlcSession* sess)
+{
+    if (!ch)
+    {
+        if (sess)
+            sess->editor_context = nullptr;
+        return;
+    }
+
+    DESCRIPTOR_DATA* d = ch->desc;
+    bool active = (ch->editor != nullptr)
+        || (ch->substate > SUB_NONE && ch->substate < SUB_TIMER_DO_ABORT)
+        || (d && d->connected == CON_EDITING)
+        || (sess && sess->editor_context != nullptr);
+
+    if (!active)
+        return;
+
+    if (ch->editor)
+        stop_editing(ch);
+
+    if (ch->substate < SUB_TIMER_DO_ABORT)
+        ch->substate = SUB_NONE;
+    ch->dest_buf = nullptr;
+    ch->spare_ptr = nullptr;
+
+    if (d && d->connected == CON_EDITING)
+        d->connected = CON_PLAYING;
+
+    if (sess)
+        sess->editor_context = nullptr;
+}
+
+template <typename T>
+bool olc_generic_edit_revert(CHAR_DATA* ch, OlcEditMode mode, const char* label)
+{
+    if (!ch || !ch->desc || !ch->desc->olc)
+        return false;
+
+    OlcSession* sess = ch->desc->olc;
+    if (sess->mode != mode)
+        return false;
+
+    if (!sess->original_clone || !sess->ops || !sess->ops->clone || !sess->ops->free_clone)
+    {
+        send_to_char("No revert snapshot is available.\n", ch);
+        return false;
+    }
+
+    olc_abort_session_line_editor(ch, sess);
+
+    if (sess->working_copy)
+        sess->ops->free_clone(sess->working_copy);
+
+    sess->working_copy = sess->ops->clone(sess->original_clone);
+    if (!sess->working_copy)
+    {
+        send_to_char("Failed to restore revert snapshot.\n", ch);
+        return false;
+    }
+
+    sess->last_cmd_arg.clear();
+    sess->dirty = false;
+
+    if (sess->ops->after_revert)
+        sess->ops->after_revert(ch, sess->original, sess->working_copy);
+
+    ch_printf(ch, "%s reverted to pre-edit state.\n", label ? label : "Entity");
+    return true;
+}
+
+template <typename T>
+bool olc_generic_inline_interpret(
+    CHAR_DATA* ch,
+    OlcEditMode mode,
+    const OlcSchema<T>* schema,
+    const std::string& command,
+    const std::string& argument,
+    void (*help_fn)(CHAR_DATA*) = nullptr)
+{
+    if (!ch || !ch->desc || !ch->desc->olc || ch->desc->olc->mode != mode || command.empty())
+        return false;
+
+    if (olc_is_direction_alias(command))
+        return false;
+
+    if (olc_command_matches(command, "help") || !str_cmp(command, "?"))
+    {
+        if (argument.empty() && help_fn)
+            help_fn(ch);
+        else
+            olc_show(ch, argument, "help");
+        return true;
+    }
+
+    if (olc_command_matches(command, "stop"))
+    {
+        std::string arg = argument;
+        std::string sub;
+        arg = one_argument(arg, sub);
+        if (!str_cmp(sub, "save"))
+        {
+            olc_stop(ch, true);
+            return true;
+        }
+        if (!str_cmp(sub, "abort"))
+        {
+            olc_stop(ch, false);
+            return true;
+        }
+        send_to_char("Syntax: stop save|abort\n", ch);
+        return true;
+    }
+
+    if (olc_command_matches(command, "abort") || olc_command_matches(command, "cancel"))
+    {
+        olc_stop(ch, false);
+        return true;
+    }
+
+    if (olc_command_matches(command, "save") || olc_command_matches(command, "done"))
+    {
+        olc_stop(ch, true);
+        return true;
+    }
+
+    if (olc_command_matches(command, "revert"))
+    {
+        OlcSession* sess = ch->desc->olc;
+        if (sess->ops && sess->ops->revert)
+            sess->ops->revert(ch);
+        else
+            send_to_char("Revert is not supported for this editor.\n", ch);
+        return true;
+    }
+
+    if (olc_command_matches(command, "commit"))
+    {
+        if (olc_commit_current(ch))
+            send_to_char("Current changes committed.\n", ch);
+        else
+            send_to_char("No pending changes to commit.\n", ch);
+        return true;
+    }
+
+    if (olc_command_matches(command, "show") || olc_command_matches(command, "olcshow"))
+    {
+        std::vector<char> buf(argument.begin(), argument.end());
+        buf.push_back('\0');
+        do_olcshow(ch, buf.data());
+        return true;
+    }
+
+    if (olc_command_matches(command, "olcset"))
+    {
+        std::vector<char> buf(argument.begin(), argument.end());
+        buf.push_back('\0');
+        do_olcset(ch, buf.data());
+        return true;
+    }
+
+    if (olc_schema_has_field_name(schema, command))
+    {
+        std::string line = command;
+        if (!argument.empty())
+        {
+            line += " ";
+            line += argument;
+        }
+        std::vector<char> buf(line.begin(), line.end());
+        buf.push_back('\0');
+        do_olcset(ch, buf.data());
+        return true;
+    }
+
+    return false;
+}
+
+// Wave M7.2: 9 additional OLC2 entity editors
+// World/space editors (src/olc2_world.c)
+const OlcSchema<AREA_DATA>* get_area_schema();
+const OlcSchema<RESET_DATA>* get_reset_schema();
+const OlcSchema<MPROG_DATA>* get_mudprog_schema();
+const OlcSchema<PLANET_DATA>* get_planet_schema();
+const OlcSchema<SHIP_DATA>* get_ship_schema();
+
+bool olc_dispatch_world_entry(CHAR_DATA* ch, const std::string& type, const std::string& rest);
+void olc_show_area(CHAR_DATA* ch, AREA_DATA* area, bool show_help, int term_width);
+void olc_show_reset(CHAR_DATA* ch, RESET_DATA* reset, bool show_help, int term_width);
+void olc_show_mudprog(CHAR_DATA* ch, MPROG_DATA* mprog, bool show_help, int term_width);
+void olc_show_planet(CHAR_DATA* ch, PLANET_DATA* planet, bool show_help, int term_width);
+void olc_show_ship(CHAR_DATA* ch, SHIP_DATA* ship, bool show_help, int term_width);
+bool olc_area_edit_revert(CHAR_DATA* ch);
+bool olc_reset_edit_revert(CHAR_DATA* ch);
+bool olc_mudprog_edit_revert(CHAR_DATA* ch);
+bool olc_planet_edit_revert(CHAR_DATA* ch);
+bool olc_ship_edit_revert(CHAR_DATA* ch);
+
+// System/admin editors (src/olc2_sys.c)
+const OlcSchema<CLAN_DATA>* get_clan_schema();
+const OlcSchema<SKILLTYPE>* get_skill_schema();
+const OlcSchema<CMDTYPE>* get_command_schema();
+const OlcSchema<HELP_DATA>* get_help_schema();
+
+bool olc_dispatch_sys_entry(CHAR_DATA* ch, const std::string& type, const std::string& rest);
+void olc_show_clan(CHAR_DATA* ch, CLAN_DATA* clan, bool show_help, int term_width);
+void olc_show_skill(CHAR_DATA* ch, SKILLTYPE* skill, bool show_help, int term_width);
+void olc_show_command(CHAR_DATA* ch, CMDTYPE* cmd, bool show_help, int term_width);
+void olc_show_help_entry(CHAR_DATA* ch, HELP_DATA* help, bool show_help, int term_width);
+bool olc_clan_edit_revert(CHAR_DATA* ch);
+bool olc_skill_edit_revert(CHAR_DATA* ch);
+bool olc_command_edit_revert(CHAR_DATA* ch);
+bool olc_help_edit_revert(CHAR_DATA* ch);
 

@@ -1124,7 +1124,7 @@ typedef enum
   SUB_OBJ_EXTRA, SUB_MOB_LONG, SUB_MOB_DESC, SUB_ROOM_DESC, SUB_ROOM_EXTRA,
   SUB_ROOM_EXIT_DESC, SUB_WRITING_NOTE, SUB_MPROG_EDIT, SUB_HELP_EDIT,
   SUB_WRITING_MAP, SUB_PERSONAL_BIO, SUB_REPEATCMD, SUB_RESTRICTED,
-  SUB_DEITYDESC, SUB_CRAFT_MENU,
+  SUB_DEITYDESC, SUB_CRAFT_MENU, SUB_CLAN_DESC, SUB_SHIP_DESC,
   /* timer types ONLY below this point */
   SUB_TIMER_DO_ABORT = 128, SUB_TIMER_CANT_ABORT
 } char_substates;
@@ -5117,6 +5117,15 @@ DECLARE_DO_FUN( do_oedit );
 DECLARE_DO_FUN( do_olc );
 DECLARE_DO_FUN( do_olcset );
 DECLARE_DO_FUN( do_olcshow );
+DECLARE_DO_FUN( do_aedit );
+DECLARE_DO_FUN( do_rsedit );
+DECLARE_DO_FUN( do_progedit );
+DECLARE_DO_FUN( do_pedit );
+DECLARE_DO_FUN( do_shedit );
+DECLARE_DO_FUN( do_cledit );
+DECLARE_DO_FUN( do_skedit );
+DECLARE_DO_FUN( do_cmdedit );
+DECLARE_DO_FUN( do_hlpedit );
 DECLARE_DO_FUN( do_mccpstat );
 DECLARE_DO_FUN( do_repair_module );
 DECLARE_DO_FUN( do_maketemplateship);
@@ -6162,6 +6171,8 @@ OID *	make_object	args( ( GameContext *game, int vnum, int cvnum, const std::str
 MID *	make_mobile	args( ( GameContext *game, int vnum, int cvnum, const std::string& name ) );
 ED  *	make_exit	args( ( ROOM_INDEX_DATA *pRoomIndex, ROOM_INDEX_DATA *to_room, sh_int door ) );
 void	add_help	args( ( HELP_DATA *pHelp ) );
+HELP_DATA * get_help	args( ( CHAR_DATA *ch, const std::string& argument_in ) );
+char *	help_fix	args( ( char *text ) );
 void	fix_area_exits	args( ( AREA_DATA *tarea ) );
 void	load_area_file	args( ( GameContext *game, AREA_DATA *tarea, const std::string& filename ) );
 void	randomize_exits	args( ( ROOM_INDEX_DATA *room, sh_int maxdir ) );
@@ -6265,6 +6276,7 @@ void sith_penalty args( ( CHAR_DATA *ch ) );
 
 /* mud_comm.c */
 char *	mprog_type_to_name	args( ( uint32_t type ) );
+int	mprog_name_to_type	args( ( char *name ) );
 
 /* mud_prog.c */
 

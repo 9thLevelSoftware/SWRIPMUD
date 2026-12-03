@@ -113,6 +113,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_accelerate" ))         return do_accelerate;
         if ( !str_cmp( name, "do_accept" ))             return do_accept;
 	if ( !str_cmp( name, "do_advance" ))		return do_advance;
+	if ( !str_cmp( name, "do_aedit" ))		return do_aedit;
 	if ( !str_cmp( name, "do_affected" ))		return do_affected;
 	if ( !str_cmp( name, "do_afk" ))		return do_afk;
         if ( !str_cmp( name, "do_ahall" ))              return do_ahall;
@@ -204,12 +205,14 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_clantalk" ))		return do_clantalk;
 	if ( !str_cmp( name, "do_clanbuyship" ))        return do_clanbuyship; 
 	if ( !str_cmp( name, "do_clansellship" ))        return do_clansellship; 
+	if ( !str_cmp( name, "do_cledit" ))		return do_cledit;
 	if ( !str_cmp( name, "do_climb" ))		return do_climb;
 	if ( !str_cmp( name, "do_cloak" ))		return do_cloak;
 	if ( !str_cmp( name, "do_close" ))		return do_close;
 	if ( !str_cmp( name, "do_clone" ))		return do_clone;
 	if ( !str_cmp( name, "do_closebay" ))  		return do_closebay;
 	if ( !str_cmp( name, "do_closehatch"  ))        return do_closehatch; 
+	if ( !str_cmp( name, "do_cmdedit" ))		return do_cmdedit;
 	if ( !str_cmp( name, "do_cmdtable" ))		return do_cmdtable;
 	if ( !str_cmp( name, "do_collectgold" ))	return do_collectgold;
 	if ( !str_cmp( name, "do_commands" ))		return do_commands;
@@ -308,6 +311,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_hijack" ))		return do_hijack;
 	if ( !str_cmp( name, "do_hitall" ))		return do_hitall;
 	if ( !str_cmp( name, "do_hlist" ))		return do_hlist;
+	if ( !str_cmp( name, "do_hlpedit" ))		return do_hlpedit;
 	if ( !str_cmp( name, "do_holylight" ))		return do_holylight;
 	if ( !str_cmp( name, "do_homepage" ))		return do_homepage;
 	if ( !str_cmp( name, "do_hset" ))		return do_hset;
@@ -470,6 +474,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_pager" ))		return do_pager;
 	if ( !str_cmp( name, "do_password" ))		return do_password;
 	if ( !str_cmp( name, "do_peace" ))		return do_peace;
+	if ( !str_cmp( name, "do_pedit" ))		return do_pedit;
 	if ( !str_cmp( name, "do_pick" ))		return do_pick;
 	if ( !str_cmp( name, "do_pickshiplock" ))	return do_pickshiplock;
 	if ( !str_cmp( name, "do_placevendor" ))	return do_placevendor;
@@ -479,6 +484,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_postguard" ))		return do_postguard;
 	if ( !str_cmp( name, "do_practice" ))		return do_practice;
 	if ( !str_cmp( name, "do_pricevendor" ))	return do_pricevendor;
+	if ( !str_cmp( name, "do_progedit" ))		return do_progedit;
 	if ( !str_cmp( name, "do_prompt" ))		return do_prompt;
 	if ( !str_cmp( name, "do_propeganda" ))		return do_propeganda;
 	if ( !str_cmp( name, "do_pull" ))		return do_pull;
@@ -544,6 +550,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_rpfind" ))		return do_rpfind;
 	if ( !str_cmp( name, "do_rpstat" ))		return do_rpstat;
 	if ( !str_cmp( name, "do_rreset" ))		return do_rreset;
+	if ( !str_cmp( name, "do_rsedit" ))		return do_rsedit;
 	if ( !str_cmp( name, "do_rset" ))		return do_rset;
 	if ( !str_cmp( name, "do_rstat" ))		return do_rstat;
 	break;
@@ -569,6 +576,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_setship" ))            return do_setship;
 	if ( !str_cmp( name, "do_setspaceobject" ))      return do_setspaceobject;
 	if ( !str_cmp( name, "do_setplanet" ))	        return do_setplanet;
+	if ( !str_cmp( name, "do_shedit" ))		return do_shedit;
 	if ( !str_cmp( name, "do_ships" ))              return do_ships;
 	if ( !str_cmp( name, "do_shipdelete" ))         return do_shipdelete;
 	if ( !str_cmp( name, "do_shiptrack" ))          return do_shiptrack;
@@ -588,6 +596,7 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_shutdown" ))		return do_shutdown;
 	if ( !str_cmp( name, "do_silence" ))		return do_silence;
 	if ( !str_cmp( name, "do_sit" ))		return do_sit;
+	if ( !str_cmp( name, "do_skedit" ))		return do_skedit;
 	if ( !str_cmp( name, "do_skin" ))		return do_skin;
 	if ( !str_cmp( name, "do_sla" ))		return do_sla;
 	if ( !str_cmp( name, "do_slay" ))		return do_slay;
@@ -858,6 +867,7 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_addbounty )        return "do_addbounty";
     if ( skill == do_addsalary )	return "do_addsalary";
     if ( skill == do_advance )		return "do_advance";
+    if ( skill == do_aedit )		return "do_aedit";
     if ( skill == do_affected )		return "do_affected";
     if ( skill == do_afk )		return "do_afk";
     if ( skill == do_aid )		return "do_aid";
@@ -927,8 +937,10 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_clan_donate )	return "do_clan_donate";
     if ( skill == do_clan_withdraw )	return "do_clan_withdraw";
     if ( skill == do_clantalk )		return "do_clantalk";
+    if ( skill == do_cledit )		return "do_cledit";
     if ( skill == do_climb )		return "do_climb";
     if ( skill == do_close )		return "do_close";
+    if ( skill == do_cmdedit )		return "do_cmdedit";
     if ( skill == do_cmdtable )		return "do_cmdtable";
     if ( skill == do_collectgold )	return "do_collectgold";
     if ( skill == do_commands )		return "do_commands";
@@ -998,6 +1010,7 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_hide )		return "do_hide";
     if ( skill == do_hitall )		return "do_hitall";
     if ( skill == do_hlist )		return "do_hlist";
+    if ( skill == do_hlpedit )		return "do_hlpedit";
     if ( skill == do_holylight )	return "do_holylight";
     if ( skill == do_homepage )		return "do_homepage";
     if ( skill == do_hset )		return "do_hset";
@@ -1122,11 +1135,13 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_pager )		return "do_pager";
     if ( skill == do_password )		return "do_password";
     if ( skill == do_peace )		return "do_peace";
+    if ( skill == do_pedit )		return "do_pedit";
     if ( skill == do_pick )		return "do_pick";
     if ( skill == do_poison_weapon )	return "do_poison_weapon";
     if ( skill == do_practice )		return "do_practice";
     if ( skill == do_placevendor )	return "do_placevendor";
     if ( skill == do_pricevendor )	return "do_pricevendor";
+    if ( skill == do_progedit )		return "do_progedit";
     if ( skill == do_prompt )		return "do_prompt";
     if ( skill == do_pull )		return "do_pull";
     if ( skill == do_punch )		return "do_punch";
@@ -1176,6 +1191,7 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_rpfind )		return "do_rpfind";
     if ( skill == do_rpstat )		return "do_rpstat";
     if ( skill == do_rreset )		return "do_rreset";
+    if ( skill == do_rsedit )		return "do_rsedit";
     if ( skill == do_rset )		return "do_rset";
     if ( skill == do_rstat )		return "do_rstat";
     if ( skill == do_sacrifice )	return "do_sacrifice";
@@ -1193,6 +1209,7 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_setclan )		return "do_setclan";
     if ( skill == do_setship )          return "do_setship";
     if ( skill == do_setspaceobject )   return "do_setspaceobject";
+    if ( skill == do_shedit )		return "do_shedit";
     if ( skill == do_shipdelete )       return "do_shipdelete";
     if ( skill == do_ships )            return "do_ships";
     if ( skill == do_shiptrack )        return "do_shiptrack";
@@ -1210,6 +1227,7 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_skin )		return "do_skin";
     if ( skill == do_silence )		return "do_silence";
     if ( skill == do_sit )		return "do_sit";
+    if ( skill == do_skedit )		return "do_skedit";
     if ( skill == do_sla )		return "do_sla";
     if ( skill == do_slay )		return "do_slay";
     if ( skill == do_sleep )		return "do_sleep";

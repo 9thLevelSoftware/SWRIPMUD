@@ -1699,27 +1699,37 @@ SW:RIP Building Pg 2:
                           OLC SYSTEM BASICS
 ***************************************************************************
 
-The OLC command provides a unified schema-driven interface for editing the
-5 supported OLC2 entity types: rooms, objects, mobiles, shops, and craft
-recipes.
+The OLC command provides a unified schema-driven interface for editing all
+14 supported OLC2 entity types: rooms, objects, mobiles, shops, craft
+recipes, areas, resets, mudprogs, planets, ships, clans, skills, commands,
+and help entries.
 
 Entering an editor:
-    olc r(oom)               - edits your current room (or redit2 / rwalk)
-    olc o(bject) <object>    - edits an object in room/inv/world (or oedit)
-    olc m(obile) <mobile>    - edits a mobile in room/world (or medit)
-    olc s(hop) <mob vnum>    - edits a keeper's shop (or shopset)
-    olc c(raft) <recipe>     - edits a craft recipe (or cfedit / cfcreate)
+    olc r(oom)                      - edits current room (or redit2 / rwalk)
+    olc o(bject) <object>           - edits object in room/world (or oedit)
+    olc m(obile) <mobile>           - edits mobile in room/world (or medit)
+    olc s(hop) <mob vnum>           - edits keeper's shop (or shopset)
+    olc c(raft) <recipe>            - edits craft recipe (or cfedit / cfcreate)
+    olc a(rea) <area|here>          - edits area metadata (or aedit)
+    olc rs / reset <area|here> [#]  - edits area reset entry (or rsedit)
+    olc mp / prog <type> <tgt> [#]  - edits mob/obj/room prog (or progedit)
+    olc p(lanet) <planet|here>      - edits planet settings (or pedit)
+    olc ship <ship>                 - edits ship settings (or shedit)
+    olc cl(an) <clan>               - edits clan settings (or cledit)
+    olc sk(ill) <skill|sn>          - edits skill/spell entry (or skedit)
+    olc cmd / command <command>     - edits command entry (or cmdedit)
+    olc helpfile / h <keyword>      - edits help entry (or hlpedit)
 
 While inside an OLC session, use 'olcset <field> <value>' (or type the field
 name directly), 'olcshow [field]' ('show'), 'commit', 'revert', and
-'stop save' / 'stop abort'. Remember to run SAVEAREA to persist area edits
-to disk; CFEDIT saves recipes via 'stop save'. Legacy commands (redit, mset,
-oset, reset, mpedit, opedit, rpedit) also remain available for areas, resets,
-and mudprogs.
+'stop save' / 'stop abort'. Legacy commands (redit, mset, oset, aset,
+reset, mpedit, opedit, rpedit, setclan, setplanet, setship, sset, cedit,
+hedit) also remain available.
 
 ***************************************************************************
 
-See HELP BUILD3, OLC, OLCSET, OLCSHOW, REDIT2, OEDIT, MEDIT, SHOPSET, CFEDIT
+See HELP BUILD3, OLC, OLCSET, OLCSHOW, REDIT2, OEDIT, MEDIT, SHOPSET, CFEDIT,
+AEDIT, RSEDIT, PROGEDIT, PEDIT, SHEDIT, CLEDIT, SKEDIT, CMDEDIT, HLPEDIT
 ~
 
 1 BUILD3~
@@ -8027,22 +8037,32 @@ See also: HELP OGRUB
 ~
 
 101 OLC~
-Syntax: olc <room|object|mobile|shop|craft> [target]
+Syntax: olc <entity> [target]
 
-The OLC command provides a unified schema-driven interface for the 5 active
+The OLC command provides a unified schema-driven interface for all 14
 OLC2 editors:
-  olc r(oom)               - edits your current room (redit2 / rwalk)
-  olc o(bject) <object>    - edits an object in room/world (oedit)
-  olc m(obile) <mobile>    - edits a mobile in room/world (medit)
-  olc s(hop) <mob vnum>    - edits a keeper's shop (shopset)
-  olc c(raft) <recipe>     - edits a craft recipe (cfedit / cfcreate)
+  olc r(oom)                     - edits current room (redit2 / rwalk)
+  olc o(bject) <object>          - edits object in room/world (oedit)
+  olc m(obile) <mobile>          - edits mobile in room/world (medit)
+  olc s(hop) <mob vnum>          - edits keeper's shop (shopset)
+  olc c(raft) <recipe>           - edits craft recipe (cfedit / cfcreate)
+  olc a(rea) <area|here>         - edits area metadata (aedit)
+  olc reset <area|here> [#]      - edits area reset entry (rsedit)
+  olc mudprog <mob|obj|room> ... - edits mudprog entry (progedit)
+  olc p(lanet) <planet|here>     - edits planet settings (pedit)
+  olc ship <ship>                - edits ship settings (shedit)
+  olc cl(an) <clan>              - edits clan settings (cledit)
+  olc sk(ill) <skill|sn>         - edits skill/spell entry (skedit)
+  olc cmd <command>              - edits command entry (cmdedit)
+  olc help <keyword>             - edits help entry (hlpedit)
 
 Inside an editor use 'olcset <field> <value>' (or <field> <value>),
 'olcshow [field]' ('show'), 'commit', 'revert', and 'stop save'/'stop abort'.
-Legacy commands (redit, mset, oset, reset, mpedit, opedit, rpedit) handle
-areas, resets, and mudprogs.
+Type 'olc help' without arguments to view this summary.
 
-SEE ALSO : OLCSET, OLCSHOW, REDIT2, OEDIT, MEDIT, SHOPSET, CFEDIT, CFCREATE
+SEE ALSO : OLCSET, OLCSHOW, REDIT2, OEDIT, MEDIT, SHOPSET, CFEDIT, CFCREATE,
+           AEDIT, RSEDIT, PROGEDIT, PEDIT, SHEDIT, CLEDIT, SKEDIT, CMDEDIT,
+           HLPEDIT
 ~
 
 1 OLDCHANGES3~
@@ -11867,7 +11887,8 @@ See also: OLC, CRAFT, CRAFTEXPRESSIONS
 Syntax:  olcset <field> <value>
 Syntax:  olcshow [field]
 
-Used inside an active OLC2 session (redit2, oedit, medit, shopset, cfedit)
+Used inside an active OLC2 session (redit2, oedit, medit, shopset, cfedit,
+aedit, rsedit, progedit, pedit, shedit, cledit, skedit, cmdedit, hlpedit)
 to inspect or modify schema fields. Direct '<field> <value>' and 'show' are
 also accepted inside an OLC session.
 
@@ -12553,6 +12574,100 @@ rushes from your frail body.
 tidal wave.  Suddenly, the pain and the whispers cease.&R&W
  
 &R&W....Finally, you are one with the force.
+~
+
+103 AEDIT~
+Syntax:  aedit <area filename|here>
+
+Opens the schema-driven OLC2 editor for an area (or 'here' for your current
+area). Supports name, author, resetmsg, reset_frequency, vnum ranges, level
+ranges, flags, and planet assignment. Use 'olcset', 'olcshow', 'commit',
+'revert', and 'stop save'/'stop abort' (which folds the area to disk).
+
+See also: OLC, ASET, ASTAT, SAVEAREA
+~
+
+102 RSEDIT~
+Syntax:  rsedit <area filename|here> [reset#]
+Syntax:  rsedit <area filename|here> add <cmd> <extra> <arg1> <arg2> <arg3>
+
+Opens the schema-driven OLC2 editor for a reset entry in the target area
+(defaulting to reset #1 if present, or creating one with 'add'). Supports
+editing command, extra, arg1, arg2, and arg3 with 'stop save' folding the area.
+
+See also: OLC, RESET, RRESET
+~
+
+102 PROGEDIT~
+Syntax:  progedit <mob|obj|room> <target> [prog#]
+Syntax:  progedit <mob|obj|room> <target> add <type> <arglist>
+
+Opens the schema-driven OLC2 editor for a MUDProg attached to a mobile,
+object, or room prototype. Supports type, resetdelay, triggered, arglist,
+and interactive comlist editing, syncing progtypes and folding the area on save.
+
+See also: OLC, MPEDIT, OPEDIT, RPEDIT
+~
+
+103 PEDIT~
+Syntax:  pedit <planet name|here>
+
+Opens the schema-driven OLC2 editor for a planet (or 'here' for your current
+area's planet). Supports name, filename, base_value, population, pop_support,
+flags, governed_by clan, and spaceobject link. Saves the planet file on exit.
+
+See also: OLC, SETPLANET, SHOWPLANET, MAKEPLANET
+~
+
+103 SHEDIT~
+Syntax:  shedit <ship name>
+
+Opens the schema-driven OLC2 editor for a ship. Supports name, personalname,
+filename, home, owner, pilot, copilot, dest, type, shipclass, stats, weapons,
+shields/energy/hull, room links, and description. Saves the ship file on exit.
+
+See also: OLC, SETSHIP, SHOWSHIP, MAKESHIP
+~
+
+103 CLEDIT~
+Syntax:  cledit <clan name>
+
+Opens the schema-driven OLC2 editor for a clan or organization. Supports name,
+filename, description, leader, number1, number2, clan_type, members, funds,
+board, storeroom, jail, enlist rooms, and guard/patrol/trooper vnums.
+
+See also: OLC, SETCLAN, SHOWCLAN, MAKECLAN
+~
+
+103 SKEDIT~
+Syntax:  skedit <skill name|sn>
+
+Opens the schema-driven OLC2 editor for a skill, spell, weapon, or tongue in
+the skill table. Supports name, type, target, minimum_position, min_mana,
+beats, slot, guild, min_level, flags, dice, value, alignment, and combat
+messages. Saves skills.dat on exit.
+
+See also: OLC, SSET, SLIST, SLOOKUP
+~
+
+103 CMDEDIT~
+Syntax:  cmdedit <command name>
+
+Opens the schema-driven OLC2 editor for a registered command in commands.dat.
+Supports name, position, level, log level, commandgroup flags, and do_fun
+handler binding. Saves commands.dat on exit.
+
+See also: OLC, CEDIT, CMDTABLE
+~
+
+103 HLPEDIT~
+Syntax:  hlpedit <keyword>
+
+Opens the schema-driven OLC2 editor for a help entry in area/help.are (or
+creates/edits the matching entry). Supports keyword, level, and interactive
+help text editing, saving help.are on exit.
+
+See also: OLC, HEDIT, HSET, HELP
 ~
 
 0 $~

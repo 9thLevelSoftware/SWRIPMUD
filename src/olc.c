@@ -1685,6 +1685,8 @@ static bool olc_finish_editor_substate(CHAR_DATA* ch)
                 olc_session_working_as<CraftRecipe>(sess));
 
         default:
+            if (sess->ops && sess->ops->finish_editor)
+                return sess->ops->finish_editor(ch, sess);
             return false;
     }
 }
@@ -1794,6 +1796,12 @@ bool olc_dispatch_entry_command(CHAR_DATA* ch, const std::string& type, const st
         return true;
     }
 
+    if (olc_dispatch_world_entry(ch, type, rest))
+        return true;
+
+    if (olc_dispatch_sys_entry(ch, type, rest))
+        return true;
+
     return false;
 }
 
@@ -1820,6 +1828,8 @@ bool olc_session_command_is_field_name(OlcSession* sess, const std::string& cmd)
             return olc_schema_has_field_name(get_craft_schema(), cmd);
 
         default:
+            if (sess->ops && sess->ops->is_field_name)
+                return sess->ops->is_field_name(cmd);
             return false;
     }
 }
@@ -1917,6 +1927,12 @@ bool olc_dispatch_session_command(CHAR_DATA* ch, const std::string& cmd, const s
             return true;
         }
 
+        if (sess->ops && sess->ops->revert)
+        {
+            sess->ops->revert(ch);
+            return true;
+        }
+
         send_to_char("Revert is not supported for this editor.\n", ch);
         return true;
     }
@@ -1977,11 +1993,20 @@ void olc_show_extradesc_help(CHAR_DATA* ch)
 void olc_show_main_help(CHAR_DATA* ch)
 {
     send_to_char("OLC commands:\n", ch);
-    send_to_char("  olc room              - edit current room\n", ch);
-    send_to_char("  olc object <target>   - edit object by keyword/vnum\n", ch);
-    send_to_char("  olc mobile <target>   - edit mobile by keyword/vnum\n", ch);
-    send_to_char("  olc shop <target>   - edit mobile's shop by vnum\n", ch);
-    send_to_char("  olc craft <recipe>    - edit craft recipe by name\n", ch);    
+    send_to_char("  olc room                 - edit current room\n", ch);
+    send_to_char("  olc object <target>      - edit object by keyword/vnum\n", ch);
+    send_to_char("  olc mobile <target>      - edit mobile by keyword/vnum\n", ch);
+    send_to_char("  olc shop <target>        - edit mobile's shop by vnum\n", ch);
+    send_to_char("  olc craft <recipe>       - edit craft recipe by name\n", ch);
+    send_to_char("  olc area <area|here>     - edit area settings\n", ch);
+    send_to_char("  olc reset <area|here>    - edit area reset entry\n", ch);
+    send_to_char("  olc mudprog <kind> <tgt> - edit mob/obj/room program\n", ch);
+    send_to_char("  olc planet <planet|here> - edit planet settings\n", ch);
+    send_to_char("  olc ship <ship>          - edit ship settings\n", ch);
+    send_to_char("  olc clan <clan>          - edit clan settings\n", ch);
+    send_to_char("  olc skill <skill>        - edit skill/spell entry\n", ch);
+    send_to_char("  olc command <command>    - edit command table entry\n", ch);
+    send_to_char("  olc help <topic>         - edit help entry\n", ch);
     send_to_char("\n", ch);
     send_to_char("While editing:\n", ch);
     send_to_char("  olc show [field] [value]\n", ch);
@@ -2027,6 +2052,11 @@ void olc_show_help(CHAR_DATA* ch, const std::string& field)
             return;
 
         default:
+            if (sess->ops && sess->ops->show_help)
+            {
+                sess->ops->show_help(ch, field);
+                return;
+            }
             send_to_char("You are not editing anything.\n", ch);
             return;
     }
@@ -2099,6 +2129,11 @@ void olc_show(CHAR_DATA* ch, const std::string& field, const std::string& value)
             return;
 
         default:
+            if (sess->ops && sess->ops->show)
+            {
+                sess->ops->show(ch, sess, field, value, term_width);
+                return;
+            }
             send_to_char("You are not editing anything.\n", ch);
             return;
     }
@@ -2219,6 +2254,11 @@ void olc_set(CHAR_DATA* ch, const std::string& field, const std::string& value)
 
 
         default:
+            if (sess->ops && sess->ops->set_field)
+            {
+                sess->ops->set_field(ch, sess, field, value);
+                return;
+            }
             send_to_char("You are not editing anything.\n", ch);
             return;
     }
@@ -2321,6 +2361,12 @@ void do_olc(CHAR_DATA* ch, char* argument)
             olc_show(ch, rest, "help");
         else if (olc_has_active_session(ch))
             olc_show(ch, "help", "");
+        else if (!rest.empty() && olc_matches_word(cmd, "help"))
+        {
+            if (!olc_dispatch_sys_entry(ch, "help", rest) &&
+                !olc_dispatch_sys_entry(ch, "helpfile", rest))
+                olc_show_main_help(ch);
+        }
         else
             olc_show_main_help(ch);
         return;
@@ -2353,7 +2399,8 @@ CHAR_DATA* olc_find_concurrent_editor(OlcEditMode mode, const void* target, CHAR
     if (!target)
         return nullptr;
 
-    for (DESCRIPTOR_DATA* d = GameContext::current()->first_descriptor; d; d = d->next)
+    GameContext* ctx = resolve_game_context(self ? self->game : nullptr);
+    for (DESCRIPTOR_DATA* d = ctx->first_descriptor; d; d = d->next)
     {
         if (!d->character || d->closing || !d->olc)
             continue;

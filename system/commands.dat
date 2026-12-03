@@ -4821,5 +4821,86 @@ Log         0
 CommandGroupEx -1
 End
 
+#COMMAND
+Name        aedit~
+Code        do_aedit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 2 3 -1
+End
+
+#COMMAND
+Name        rsedit~
+Code        do_rsedit
+Position    0
+Level       102
+Log         1
+CommandGroupEx 0 2 3 8 -1
+End
+
+#COMMAND
+Name        progedit~
+Code        do_progedit
+Position    0
+Level       102
+Log         1
+CommandGroupEx 0 2 3 -1
+End
+
+#COMMAND
+Name        pedit~
+Code        do_pedit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 2 7 -1
+End
+
+#COMMAND
+Name        shedit~
+Code        do_shedit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 4 7 -1
+End
+
+#COMMAND
+Name        cledit~
+Code        do_cledit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 5 6 7 -1
+End
+
+#COMMAND
+Name        skedit~
+Code        do_skedit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 1 7 -1
+End
+
+#COMMAND
+Name        cmdedit~
+Code        do_cmdedit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 1 -1
+End
+
+#COMMAND
+Name        hlpedit~
+Code        do_hlpedit
+Position    0
+Level       103
+Log         1
+CommandGroupEx 0 1 2 3 8 -1
+End
+
 
 #END
