@@ -78,24 +78,6 @@ int ch_slookup( CHAR_DATA *ch, const char *name )
 }
 
 /*
- * Lookup an herb by name.
- */
-int herb_lookup( const std::string& name )
-{
-    int sn;
-
-    for ( sn = 0; sn < top_herb; sn++ )
-    {
-	if ( !herb_table[sn] || !herb_table[sn]->name )
-	    return -1;
-	if ( LOWER(name[0]) == LOWER(herb_table[sn]->name[0])
-	&&  !str_prefix( name, herb_table[sn]->name ) )
-	    return sn;
-    }
-    return -1;
-}
-
-/*
  * Lookup a skill by name.
  */
 int skill_lookup( const std::string&name )
@@ -129,8 +111,6 @@ SKILLTYPE *get_skilltype( int sn )
 {
     if ( sn >= TYPE_PERSONAL )
 	    return NULL;
-    if ( sn >= TYPE_HERB )
-	    return IS_VALID_HERB(sn-TYPE_HERB) ? herb_table[sn-TYPE_HERB] : NULL;
     if ( sn >= TYPE_HIT )
 	    return NULL;
     return IS_VALID_SN(sn) ? skill_table[sn] : NULL;

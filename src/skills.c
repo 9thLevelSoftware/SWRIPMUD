@@ -406,27 +406,10 @@ void do_slookup( CHAR_DATA *ch, char *argument )
 		spell_damage[SPELL_DAMAGE( skill_table[sn] )] );
     }
     else
-    if ( !str_cmp( arg, "herbs" ) )
-    {
-	for ( sn = 0; sn < top_herb && herb_table[sn] && herb_table[sn]->name; sn++ )
-	   pager_printf( ch, "%d) %s\n", sn, herb_table[sn]->name );
-    }
-    else
     {
 	SMAUG_AFF *aff;
 	int cnt = 0;
 
-	if ( arg[0] == 'h' && is_number(arg.substr(1)) )
-	{
-	    sn = strtoi(arg.substr(1));
-	    if ( !IS_VALID_HERB(sn) )
-	    {
-		send_to_char( "Invalid herb.\n", ch );
-		return;
-	    }
-	    skill = herb_table[sn];
-	}
-	else
 	if ( is_number(arg) )
 	{
 	    sn = strtoi(arg);
@@ -440,9 +423,6 @@ void do_slookup( CHAR_DATA *ch, char *argument )
 	else
 	if ( ( sn = skill_lookup( arg ) ) >= 0 )
 	    skill = skill_table[sn];
-	else
-	if ( ( sn = herb_lookup( arg ) ) >= 0 )
-	    skill = herb_table[sn];
 	else
 	{
 	    send_to_char( "No such skill, spell, proficiency or tongue.\n", ch );
@@ -605,9 +585,7 @@ void do_sset( CHAR_DATA *ch, char *argument )
 	if ( get_trust(ch) > LEVEL_SUB_IMPLEM )
 	{
 	  send_to_char( "or:     sset save skill table\n",		ch );
-	  send_to_char( "or:     sset save herb table\n",		ch );
 	  send_to_char( "or:     sset create skill 'new skill'\n",	ch );
-	  send_to_char( "or:     sset create herb 'new herb'\n",	ch );
 	}
 	if ( get_trust(ch) > LEVEL_GREATER )
 	{
@@ -634,33 +612,13 @@ void do_sset( CHAR_DATA *ch, char *argument )
 	    save_skill_table(ch->game);
 	    return;
 	}
-	if ( !str_cmp( arg2, "herb" ) )
-	{
-	    send_to_char( "Saving herb table...\n", ch );
-	    save_herb_table(ch->game);
-	    return;
-	}
     }
     if ( get_trust(ch) > LEVEL_SUB_IMPLEM
     &&  !str_cmp( arg1, "create" )
-    && (!str_cmp( arg2, "skill" ) || !str_cmp( arg2, "herb" )) )
+    &&  !str_cmp( arg2, "skill" ) )
     {
 	struct skill_type *skill;
-	sh_int type = SKILL_UNKNOWN;
 
-	if ( !str_cmp( arg2, "herb" ) )
-	{
-	    type = SKILL_HERB;
-	    if ( top_herb >= MAX_HERB )
-	    {
-		ch_printf( ch, "The current top herb is %d, which is the maximum.  "
-			   "To add more herbs,\nMAX_HERB will have to be "
-			   "raised in mud.h, and the mud recompiled.\n",
-			   top_herb );
-		return;
-	    }
-	}
-	else
 	if ( top_sn >= MAX_SKILL )
 	{
 	    ch_printf( ch, "The current top sn is %d, which is the maximum.  "
@@ -670,55 +628,28 @@ void do_sset( CHAR_DATA *ch, char *argument )
 	    return;
 	}
 	CREATE( skill, struct skill_type, 1 );
-	if ( type == SKILL_HERB )
-	{
-	    int max, x;
-
-	    herb_table[top_herb++] = skill;
-	    for ( max = x = 0; x < top_herb-1; x++ )
-		if ( herb_table[x] && herb_table[x]->slot > max )
-		    max = herb_table[x]->slot;
-	    skill->slot = max+1;
-	}
-	else
-	    skill_table[top_sn++] = skill;
+	skill_table[top_sn++] = skill;
 	skill->name = str_dup( argstr );
 	skill->noun_damage = str_dup( "" );
 	skill->msg_off = str_dup( "" );
 	skill->spell_fun = spell_smaug;
-	skill->type = type;
+	skill->type = SKILL_UNKNOWN;
 	send_to_char( "Done.\n", ch );
 	return;
     }
 
-    if ( arg1[0] == 'h' )
-	sn = strtoi( arg1.substr(1) );
-    else
-	sn = strtoi( arg1 );
+    sn = strtoi( arg1 );
     if ( get_trust(ch) > LEVEL_GREATER
-    && ((arg1[0] == 'h' && is_number(arg1.substr(1)) && (sn=strtoi(arg1.substr(1)))>=0)
-    ||  (is_number(arg1) && (sn=strtoi(arg1)) >= 0)) )
+    &&   is_number(arg1) && (sn=strtoi(arg1)) >= 0 )
     {
 	struct skill_type *skill;
 
-	if ( arg1[0] == 'h' )
+	if ( (skill=get_skilltype(sn)) == NULL )
 	{
-	    if ( sn >= top_herb )
-	    {
-		send_to_char( "Herb number out of range.\n", ch );
-		return;
-	    }
-	    skill = herb_table[sn];
+	    send_to_char( "Skill number out of range.\n", ch );
+	    return;
 	}
-	else
-	{
-	    if ( (skill=get_skilltype(sn)) == NULL )
-	    {
-		send_to_char( "Skill number out of range.\n", ch );
-		return;
-	    }
-	    sn %= 1000;
-	}
+	sn %= 1000;
 
 	if ( !str_cmp( arg2, "difficulty" ) )
 	{

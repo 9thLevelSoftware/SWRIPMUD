@@ -943,7 +943,7 @@ void affect_modify( CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd )
 
 /* skill apply types	-Thoric */
 
-    case APPLY_PALM:     /* Reserved in saved affects; no active modifier. */ break;
+    case _RESERVED_APPLY_38: /* Reserved in saved affects; no active modifier. */ break;
     case APPLY_TRACK:    apply_skill_modifier( ch, gsn_track, mod, fAdd );     break;
     case APPLY_HIDE:     apply_skill_modifier( ch, gsn_hide, mod, fAdd );      break;
     case APPLY_STEAL:    apply_skill_modifier( ch, gsn_steal, mod, fAdd );     break;
@@ -2853,7 +2853,7 @@ const std::string affect_loc_name( int location )
     case APPLY_STEAL:		return "steal";
     case APPLY_SNEAK:		return "sneak";
     case APPLY_HIDE:		return "hide";
-    case APPLY_PALM:		return "palm";
+    case _RESERVED_APPLY_38:	return "reserved_palm";
     case APPLY_DETRAP:		return "detrap";
     case APPLY_DODGE:		return "dodge";
     case APPLY_PEEK:		return "peek";

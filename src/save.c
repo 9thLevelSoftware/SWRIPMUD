@@ -1230,8 +1230,6 @@ bool load_char_obj_v2( DESCRIPTOR_DATA *d, const std::string& name, bool preload
     ch->perm_con			= 10;
     ch->perm_cha			= 10;
     ch->perm_lck			= 10;
-    ch->pcdata->condition[COND_THIRST]	= 48;
-    ch->pcdata->condition[COND_FULL]	= 48;
     ch->pcdata->condition[COND_BLOODTHIRST] = 10;
     ch->pcdata->wizinvis		= 0;
     ch->mental_state			= -10;
@@ -1583,6 +1581,7 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
              
 	    if ( !str_cmp( word, "Affect" ) || !str_cmp( word, "AffectData" ) )
 	    {
+			constexpr int LEGACY_TYPE_HERB = 2000;
 			AFFECT_DATA *paf;
 
 			if ( preload )
@@ -1601,12 +1600,7 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 				char *sname = fread_word(fp);
 
 				if ( (sn=skill_lookup(sname)) < 0 )
-				{
-				if ( (sn=herb_lookup(sname)) < 0 )
-					bug( "Fread_char: unknown skill." );
-				else
-					sn += TYPE_HERB;
-				}
+					bug( "Fread_char: unknown skill '%s' (skipping legacy affect).", sname );
 				paf->type = sn;
 			}
 
@@ -1614,12 +1608,19 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 			paf->modifier	= fread_number( fp );
 			paf->location	= fread_number( fp );
 			paf->bitvector	= first_set_bit(fread_number( fp ));
+			if ( paf->type < 0 || (paf->type >= LEGACY_TYPE_HERB && paf->type < TYPE_PERSONAL) )
+			{
+				DISPOSE( paf );
+				fMatch = TRUE;
+				break;
+			}
 			LINK(paf, ch->first_affect, ch->last_affect, next, prev );
 			fMatch = TRUE;
 			break;
 	    }
 	    if ( !str_cmp( word, "AffectEx" ) || !str_cmp( word, "AffectDataEx" ) )
 	    {
+			constexpr int LEGACY_TYPE_HERB = 2000;
 			AFFECT_DATA *paf;
 
 			if ( preload )
@@ -1638,12 +1639,7 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 				char *sname = fread_word(fp);
 
 				if ( (sn=skill_lookup(sname)) < 0 )
-				{
-				if ( (sn=herb_lookup(sname)) < 0 )
-					bug( "Fread_char: unknown skill." );
-				else
-					sn += TYPE_HERB;
-				}
+					bug( "Fread_char: unknown skill '%s' (skipping legacy affect).", sname );
 				paf->type = sn;
 			}
 
@@ -1651,6 +1647,12 @@ static void fread_char( CHAR_DATA *ch, FILE *fp, bool preload, int &file_version
 			paf->modifier	= fread_number( fp );
 			paf->location	= fread_number( fp );
 			paf->bitvector	= fread_number( fp );
+			if ( paf->type < 0 || (paf->type >= LEGACY_TYPE_HERB && paf->type < TYPE_PERSONAL) )
+			{
+				DISPOSE( paf );
+				fMatch = TRUE;
+				break;
+			}
 			LINK(paf, ch->first_affect, ch->last_affect, next, prev );
 			fMatch = TRUE;
 			break;
@@ -2584,13 +2586,6 @@ static void fread_obj_versioned(GameContext *game, CHAR_DATA *ch, FILE *fp, sh_i
 				     obj->pIndexData->vnum, wtype );
 				set_weapon_flag( obj->objflags, WEAPON_FIRST );
 			    }
-			}
-			else if ( obj->item_type == ITEM_PIPE && obj->value[3] != 0 )
-			{
-			    uint32_t uflags = static_cast<uint32_t>(obj->value[3]);
-			    for ( size_t bit = 1; bit < PIPE_MAX - PIPE_FIRST; ++bit )
-				if ( uflags & (1U << bit) )
-				    obj->objflags.set( PIPE_FIRST + bit );
 			}
 		    }
 		    LINK(obj, first_object, last_object, next, prev );

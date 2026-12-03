@@ -860,9 +860,6 @@ int mprog_do_ifcheck( const std::string &ifcheck, CHAR_DATA *mob, CHAR_DATA *act
         if ( !str_cmp( chck, "wasinroom" ) )
             return chkchar->was_in_room ? mprog_veval( chkchar->was_in_room->vnum, opr, strtoi( rval ), mob ) : FALSE;
 
-        if ( !str_cmp( chck, "norecall" ) )
-            return FALSE;
-
         if ( !str_cmp( chck, "sex" ) )
             return mprog_veval( chkchar->sex, opr, strtoi( rval ), mob );
 

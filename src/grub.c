@@ -229,7 +229,7 @@ const char *go_otype_to_disp (int arg)
   if ( arg==ITEM_POTION    ) return "po";
   if ( arg==ITEM_CONTAINER ) return "cn";
   if ( arg==ITEM_DRINK_CON ) return "dc";
-  if ( arg==ITEM_NOTE      ) return "no";
+  if ( arg==16             ) return "no"; /* retired ITEM_NOTE */
   if ( arg==ITEM_KEY       ) return "ky";
   if ( arg==ITEM_FOOD      ) return "fo";
   if ( arg==ITEM_CORPSE_PC ) return "pc";

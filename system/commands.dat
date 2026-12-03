@@ -3896,15 +3896,6 @@ CommandGroupEx 8 -1
 End
 
 #COMMAND
-Name        smoke~
-Code        do_smoke
-Position    5
-Level       0
-Log         0
-CommandGroupEx -1
-End
-
-#COMMAND
 Name        snoop~
 Code        do_snoop
 Position    0
@@ -4188,15 +4179,6 @@ Name        takedrug~
 Code        do_takedrug
 Position    5
 Level       0
-Log         0
-CommandGroupEx -1
-End
-
-#COMMAND
-Name        tamp~
-Code        do_tamp
-Position    5
-Level       105
 Log         0
 CommandGroupEx -1
 End

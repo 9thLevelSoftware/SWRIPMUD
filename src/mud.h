@@ -770,8 +770,6 @@ static inline const flag_name* find_flag(const flag_name* table, const std::stri
 #define MAX_GOV                   255
 #define MAX_RAN_POP                16
 
-#define	MAX_HERB		   20
-
 #define LEVEL_HERO                 (MAX_LEVEL - 10)
 #define LEVEL_IMMORTAL             (MAX_LEVEL - 9)
 #define LEVEL_SUPREME              MAX_LEVEL
@@ -2630,17 +2628,27 @@ typedef enum {
 typedef enum
 {
   ITEM_NONE, ITEM_LIGHT, ITEM_SCROLL, ITEM_WAND, ITEM_STAFF, ITEM_WEAPON,
-  ITEM_FIREWEAPON, ITEM_MISSILE, ITEM_TREASURE, ITEM_ARMOR, ITEM_POTION,
-  ITEM_ROPE, ITEM_FURNITURE, ITEM_TRASH, ITEM_OLDTRAP, ITEM_CONTAINER,
-  ITEM_NOTE, ITEM_DRINK_CON, ITEM_KEY, ITEM_FOOD, ITEM_MONEY, ITEM_PEN,
+  /* 6-7: retired ITEM_FIREWEAPON, ITEM_MISSILE */
+  ITEM_TREASURE = 8, ITEM_ARMOR, ITEM_POTION,
+  ITEM_ROPE, ITEM_FURNITURE, ITEM_TRASH,
+  /* 14: retired ITEM_OLDTRAP */
+  ITEM_CONTAINER = 15,
+  /* 16: retired ITEM_NOTE */
+  ITEM_DRINK_CON = 17, ITEM_KEY, ITEM_FOOD, ITEM_MONEY, ITEM_PEN,
   ITEM_BOAT, ITEM_CORPSE_NPC, ITEM_CORPSE_PC, ITEM_FOUNTAIN, ITEM_PILL,
-  ITEM_BLOOD, ITEM_BLOODSTAIN, ITEM_SCRAPS, ITEM_PIPE, ITEM_HERB_CON,
-  ITEM_HERB, ITEM_INCENSE, ITEM_FIRE, ITEM_BOOK, ITEM_SWITCH, ITEM_LEVER,
-  ITEM_PULLCHAIN, ITEM_BUTTON, ITEM_DIAL, ITEM_RUNE, ITEM_RUNEPOUCH,
-  ITEM_MATCH, ITEM_TRAP, ITEM_MAP, ITEM_PORTAL, ITEM_PAPER,
-  ITEM_TINDER, ITEM_LOCKPICK, ITEM_SPIKE, ITEM_DISEASE, ITEM_OIL, ITEM_FUEL,
-  ITEM_SHORT_BOW, ITEM_LONG_BOW, ITEM_CROSSBOW, ITEM_AMMO, ITEM_QUIVER,
-  ITEM_SHOVEL, ITEM_SALVE, ITEM_RAWSPICE, ITEM_LENS, ITEM_CRYSTAL, ITEM_DURAPLAST,
+  ITEM_BLOOD, ITEM_BLOODSTAIN, ITEM_SCRAPS,
+  /* 30-33: retired ITEM_PIPE, ITEM_HERB_CON, ITEM_HERB, ITEM_INCENSE */
+  ITEM_FIRE = 34, ITEM_BOOK, ITEM_SWITCH, ITEM_LEVER,
+  ITEM_PULLCHAIN, ITEM_BUTTON,
+  /* 40-43: retired ITEM_DIAL, ITEM_RUNE, ITEM_RUNEPOUCH, ITEM_MATCH */
+  ITEM_TRAP = 44, ITEM_MAP, ITEM_PORTAL, ITEM_PAPER,
+  ITEM_TINDER, ITEM_LOCKPICK,
+  /* 50-51: retired ITEM_SPIKE, ITEM_DISEASE */
+  ITEM_OIL = 52, ITEM_FUEL,
+  /* 54-56: retired ITEM_SHORT_BOW, ITEM_LONG_BOW, ITEM_CROSSBOW */
+  ITEM_AMMO = 57,
+  /* 58: retired ITEM_QUIVER */
+  ITEM_SHOVEL = 59, ITEM_SALVE, ITEM_RAWSPICE, ITEM_LENS, ITEM_CRYSTAL, ITEM_DURAPLAST,
   ITEM_BATTERY, ITEM_TOOLKIT, ITEM_DURASTEEL, ITEM_OVEN, ITEM_MIRROR,
   ITEM_CIRCUIT, ITEM_SUPERCONDUCTOR, ITEM_COMLINK, ITEM_MEDPAC, ITEM_FABRIC,
   ITEM_RARE_METAL, ITEM_MAGNET, ITEM_THREAD, ITEM_SPICE, ITEM_SMUT, ITEM_DEVICE, ITEM_SPACECRAFT,
@@ -2970,7 +2978,7 @@ typedef enum
   APPLY_SAVING_PARA, APPLY_SAVING_BREATH, APPLY_SAVING_SPELL, APPLY_CHA,
   APPLY_AFFECT, APPLY_RESISTANT, APPLY_IMMUNE, APPLY_SUSCEPTIBLE,
   APPLY_WEAPONSPELL, APPLY_LCK, APPLY_BACKSTAB, APPLY_PICK, APPLY_TRACK,
-  APPLY_STEAL, APPLY_SNEAK, APPLY_HIDE, APPLY_PALM, APPLY_DETRAP, APPLY_DODGE,
+  APPLY_STEAL, APPLY_SNEAK, APPLY_HIDE, _RESERVED_APPLY_38 = 38, APPLY_DETRAP = 39, APPLY_DODGE,
   APPLY_PEEK, APPLY_SCAN, APPLY_GOUGE, APPLY_SEARCH, APPLY_MOUNT, APPLY_DISARM,   APPLY_KICK, APPLY_PARRY, APPLY_BASH, APPLY_STUN, APPLY_PUNCH, APPLY_CLIMB,
   APPLY_GRIP, APPLY_SCRIBE, APPLY_BREW = 55, APPLY_WEARSPELL = 56, APPLY_REMOVESPELL,
   APPLY_EMOTION, APPLY_MENTALSTATE, APPLY_STRIPSN, APPLY_REMOVE, APPLY_DIG,
@@ -3106,18 +3114,17 @@ typedef enum
 #define EX_FLY			  BV06
 #define EX_CLIMB		  BV07
 #define EX_DIG			  BV08
-#define EX_RES1                   BV09	/* are these res[1-4] important? */
+/* BV09: retired EX_RES1 */
 #define EX_NOPASSDOOR		  BV10
 #define EX_HIDDEN		  BV11
 #define EX_PASSAGE		  BV12
 #define EX_PORTAL 		  BV13
-#define EX_RES2			  BV14
-#define EX_RES3			  BV15
+/* BV14-BV15: retired EX_RES2, EX_RES3 */
 #define EX_xCLIMB		  BV16
 #define EX_xENTER		  BV17
 #define EX_xLEAVE		  BV18
 #define EX_xAUTO		  BV19
-#define EX_RES4	  		  BV20
+/* BV20: retired EX_RES4 */
 #define EX_xSEARCHABLE		  BV21
 #define EX_BASHED                 BV22
 #define EX_BASHPROOF              BV23
@@ -4047,7 +4054,6 @@ struct	teleport_data
  */
 #define TYPE_UNDEFINED               -1
 #define TYPE_HIT                     1000  /* allows for 1000 skills/spells */
-#define TYPE_HERB		     2000  /* allows for 1000 attack types  */
 #define TYPE_PERSONAL		     3000  /* allows for 1000 herb types    */
 
 /*
@@ -5023,10 +5029,6 @@ do								                                \
 				&& skill_table[(sn)]			     \
 				&& skill_table[(sn)]->name )
 
-#define IS_VALID_HERB(sn)	( (sn) >=0 && (sn) < MAX_HERB		     \
-				&& herb_table[(sn)]			     \
-				&& herb_table[(sn)]->name )
-
 #define SPELL_FLAG(skill, flag)	( IS_SET((skill)->flags, (flag)) )
 #define SPELL_DAMAGE(skill)	( ((skill)->flags     ) & 7 )
 #define SPELL_ACTION(skill)	( ((skill)->flags >> 3) & 7 )
@@ -5205,7 +5207,6 @@ extern	int	num_descriptors;
 extern	int	top_sn;
 extern	int	top_shop;
 extern	int	top_vroom;
-extern	int	top_herb;
 extern  long long high_galaxy_cash;
 extern  long long low_galaxy_cash;
 extern		CHAR_DATA	  *	cur_char;
@@ -5238,7 +5239,6 @@ static_assert(command_hash_bucket('A') == command_hash_bucket('a'));
 extern		SOCIALTYPE	  *	social_index	[27];
 
 extern		SKILLTYPE	  *	skill_table	[MAX_SKILL];
-extern		SKILLTYPE	  *	herb_table	[MAX_HERB];
 
 // Linked lists
 extern		HELP_DATA	  *	first_help;
@@ -5748,7 +5748,6 @@ DECLARE_DO_FUN(	do_slay		);
 DECLARE_DO_FUN(	do_sleep	);
 DECLARE_DO_FUN( do_slist        );
 DECLARE_DO_FUN(	do_slookup	);
-DECLARE_DO_FUN(	do_smoke	);
 DECLARE_DO_FUN(	do_sneak	);
 DECLARE_DO_FUN(	do_snoop	);
 DECLARE_DO_FUN(	do_sober	);
@@ -5763,7 +5762,6 @@ DECLARE_DO_FUN(	do_stand	);
 DECLARE_DO_FUN(	do_steal	);
 DECLARE_DO_FUN(	do_stun		);
 DECLARE_DO_FUN(	do_switch	);
-DECLARE_DO_FUN(	do_tamp		);
 DECLARE_DO_FUN(	do_tell		);
 DECLARE_DO_FUN(	do_time		);
 DECLARE_DO_FUN(	do_timecmd	);
@@ -6007,7 +6005,6 @@ char *	crypt		args( ( const char *key, const char *salt ) );
 #define WHO_FILE	SYSTEM_DIR "WHO"	  /* Who output file	 */
 #define WEBWHO_FILE	SYSTEM_DIR "WEBWHO"	  /* WWW Who output file */
 #define SKILL_FILE	SYSTEM_DIR "skills.dat"   /* Skill table	 */
-#define HERB_FILE	SYSTEM_DIR "herbs.dat"	  /* Herb table		 */
 #define SOCIAL_FILE	SYSTEM_DIR "socials.dat"  /* Socials		 */
 #define COMMAND_FILE	SYSTEM_DIR "commands.dat" /* Commands		 */
 #define USAGE_FILE	SYSTEM_DIR "usage.txt"    /* How many people are on 
@@ -6658,7 +6655,6 @@ int	find_skill	args( ( CHAR_DATA *ch, const std::string& name, bool know ) );
 int	find_weapon	args( ( CHAR_DATA *ch, const std::string& name, bool know ) );
 int	find_tongue	args( ( CHAR_DATA *ch, const std::string& name, bool know ) );
 int	skill_lookup	args( ( const std::string& name ) );
-int	herb_lookup	args( ( const std::string& name ) );
 int	slot_lookup	args( ( int slot ) );
 int	bsearch_skill	args( ( const std::string& name, int first, int top ) );
 int	bsearch_skill_exact args( ( const std::string& name, int first, int top ) );
@@ -6715,8 +6711,6 @@ void	load_commands	args( ( GameContext *game ) );
 void	save_commands	args( ( GameContext *game ) );
 SPELL_FUN *spell_function args( ( const std::string& name ) );
 DO_FUN *skill_function  args( ( const std::string& name ) );
-void	load_herb_table	args( ( GameContext *game ) );
-void	save_herb_table	args( ( GameContext *game ) );
 
 /* track.c */
 void	found_prey	args( ( CHAR_DATA *ch, CHAR_DATA *victim ) );
@@ -7020,8 +7014,7 @@ void oprog_push_trigger( CHAR_DATA *ch, OBJ_DATA *obj );
 #define DROP_PROG	   BV20
 #define DAMAGE_PROG	   BV21  
 #define REPAIR_PROG	   BV22
-#define RANDIW_PROG	   BV23  
-#define SPEECHIW_PROG	   BV24  
+/* BV23-BV24: retired RANDIW_PROG, SPEECHIW_PROG */
 #define PULL_PROG	   BV25  
 #define PUSH_PROG	   BV26  
 #define SLEEP_PROG         BV27  

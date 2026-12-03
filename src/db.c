@@ -490,9 +490,6 @@ void boot_db( GameContext *game )
 
     init_language_sn(game); // Loading static lang->sn table
 
-    log_string("Loading herb table");
-    load_herb_table(game);
-
     log_string("Making wizlist");
     make_wizlist(game);
 
@@ -1593,13 +1590,6 @@ void load_objects( AREA_DATA *tarea, FILE *fp )
                 pObjIndex->objflags.set(WEAPON_FIRST);
             }
         }
-    }
-    else if (legacy_objflags && pObjIndex->item_type == ITEM_PIPE)
-    {
-        const uint32_t pipe_flags = static_cast<uint32_t>(pObjIndex->value[3]);
-        for (size_t bit = 1; bit < PIPE_MAX - PIPE_FIRST; ++bit)
-            if (pipe_flags & (1U << bit))
-                pObjIndex->objflags.set(PIPE_FIRST + bit);
     }
     if ((pObjIndex->item_type == ITEM_BUTTON || pObjIndex->item_type == ITEM_SWITCH ||
         pObjIndex->item_type == ITEM_LEVER || pObjIndex->item_type == ITEM_PULLCHAIN)
@@ -3040,21 +3030,8 @@ OBJ_DATA *create_object( OBJ_INDEX_DATA *pObjIndex, int level )
     case ITEM_SCROLL:
     case ITEM_WAND:
     case ITEM_STAFF:
-    case ITEM_OLDTRAP:
-    case ITEM_NOTE:
-    case ITEM_PIPE:
-    case ITEM_HERB_CON:
-    case ITEM_INCENSE:
     case ITEM_PULLCHAIN:
-    case ITEM_RUNE:
-    case ITEM_RUNEPOUCH:
     case ITEM_PORTAL:
-    case ITEM_SPIKE:
-    case ITEM_DISEASE:
-    case ITEM_SHORT_BOW:
-    case ITEM_LONG_BOW:
-    case ITEM_CROSSBOW:
-    case ITEM_QUIVER:
     case ITEM_SCOPE:
     case ITEM_DISGUISE:
     case ITEM_DIS_FABRIC:
@@ -3089,14 +3066,12 @@ OBJ_DATA *create_object( OBJ_INDEX_DATA *pObjIndex, int level )
     case ITEM_SWITCH:
     case ITEM_LEVER:
     case ITEM_BUTTON:
-    case ITEM_DIAL:
     case ITEM_TRAP:
     case ITEM_MAP:
     case ITEM_PAPER:
     case ITEM_PEN:
     case ITEM_LOCKPICK:
     case ITEM_FUEL:
-    case ITEM_MISSILE:
     case ITEM_SHOVEL:
 	break;
 
@@ -5709,8 +5684,6 @@ int mprog_name_to_type ( char *name )
    if ( !str_cmp( name, "damage_prog"   ) )	return DAMAGE_PROG;
    if ( !str_cmp( name, "repair_prog"   ) )	return REPAIR_PROG;
    if ( !str_cmp( name, "greet_prog"    ) )	return GREET_PROG;
-   if ( !str_cmp( name, "randiw_prog"   ) )	return RANDIW_PROG;
-   if ( !str_cmp( name, "speechiw_prog" ) )	return SPEECHIW_PROG;
    if ( !str_cmp( name, "pull_prog"	) )     return PULL_PROG;
    if ( !str_cmp( name, "push_prog"	) )     return PUSH_PROG;
    if ( !str_cmp( name, "sleep_prog"    ) )	return SLEEP_PROG;
@@ -5977,16 +5950,45 @@ static void prog_read_programs_impl( const char *loader_name, const char *kind,
       return;
     }
 
+    const bool retired_prog = !str_cmp( word, "randiw_prog" ) || !str_cmp( word, "speechiw_prog" );
     node->type = mprog_name_to_type( word );
     switch ( node->type )
     {
       case ERROR_PROG:
-        bug( "%s: vnum %d MUDPROG type (%s).", loader_name, pIndex->vnum, word );
+        if ( !retired_prog )
+        {
+          bug( "%s: vnum %d MUDPROG type (%s).", loader_name, pIndex->vnum, word );
+          free_mprog_chain( node );
+          pIndex->progtypes = recompute_progtypes( pIndex->mudprogs );
+          if ( fBootDb )
+            exit( 1 );
+          return;
+        }
+        bug( "%s: vnum %d ignoring retired MUDPROG type (%s).", loader_name, pIndex->vnum, word );
+        node->arglist = fread_string( fp );
+        if ( feof( fp ) || ferror( fp ) )
+        {
+          bug( "%s: vnum %d truncated MUDPROG arglist.", loader_name, pIndex->vnum );
+          free_mprog_chain( node );
+          pIndex->progtypes = recompute_progtypes( pIndex->mudprogs );
+          if ( fBootDb )
+            exit( 1 );
+          return;
+        }
+        skip_eol_or_eof( fp );
+        node->comlist = fread_string( fp );
+        if ( feof( fp ) || ferror( fp ) )
+        {
+          bug( "%s: vnum %d truncated MUDPROG comlist.", loader_name, pIndex->vnum );
+          free_mprog_chain( node );
+          pIndex->progtypes = recompute_progtypes( pIndex->mudprogs );
+          if ( fBootDb )
+            exit( 1 );
+          return;
+        }
+        skip_eol_or_eof( fp );
         free_mprog_chain( node );
-        pIndex->progtypes = recompute_progtypes( pIndex->mudprogs );
-        if ( fBootDb )
-          exit( 1 );
-        return;
+        break;
 
       case IN_FILE_PROG:
       {

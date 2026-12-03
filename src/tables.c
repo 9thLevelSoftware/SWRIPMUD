@@ -40,10 +40,8 @@
 
 /* global variables */
 int top_sn;
-int top_herb;
 
 SKILLTYPE *		skill_table	[MAX_SKILL];
-SKILLTYPE *		herb_table	[MAX_HERB];
 
 //char * const skill_tname[] = { "unknown", "Spell", "Skill", "Weapon", "Tongue", "Herb" };
 const flag_name  skill_tname [] =
@@ -602,7 +600,6 @@ DO_FUN *skill_function( const std::string& name )
 	if ( !str_cmp( name, "do_slookup" ))		return do_slookup;
 	if ( !str_cmp( name, "do_smalltalk" ))		return do_smalltalk;
 	if ( !str_cmp( name, "do_sneak" ))		return do_sneak;
-	if ( !str_cmp( name, "do_smoke" ))		return do_smoke;
 	if ( !str_cmp( name, "do_snipe" ))		return do_snipe;
 	if ( !str_cmp( name, "do_snoop" ))		return do_snoop;
 	if ( !str_cmp( name, "do_sober" ))		return do_sober;
@@ -630,7 +627,6 @@ DO_FUN *skill_function( const std::string& name )
 	break;
     case 't':
 	if ( !str_cmp( name, "do_takedrug" ))		return do_takedrug;
-	if ( !str_cmp( name, "do_tamp" ))		return do_tamp;
 	if ( !str_cmp( name, "do_target" ))             return do_target; 
 	if ( !str_cmp( name, "do_teach" ))		return do_teach;
 	if ( !str_cmp( name, "do_teaches" ))		return do_teaches;	
@@ -1224,7 +1220,6 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_slist )		return "do_slist";
     if ( skill == do_slookup )		return "do_slookup";
     if ( skill == do_sneak )		return "do_sneak";
-    if ( skill == do_smoke )		return "do_smoke";
     if ( skill == do_snoop )		return "do_snoop";
     if ( skill == do_sober )		return "do_sober";
     if ( skill == do_socials )		return "do_socials";
@@ -1241,7 +1236,6 @@ char *skill_name( DO_FUN *skill )
     if ( skill == do_study )		return "do_study";
     if ( skill == do_stun )		return "do_stun";
     if ( skill == do_switch )		return "do_switch";
-    if ( skill == do_tamp )		return "do_tamp";
     if ( skill == do_tell )		return "do_tell";
     if ( skill == do_time )		return "do_time";
     if ( skill == do_timecmd )		return "do_timecmd";
@@ -1436,32 +1430,6 @@ void save_skill_table(GameContext *game)
 	   break;
 	fprintf( fpout, "#SKILL\n" );
 	fwrite_skill( fpout, skill_table[x] );
-    }
-    fprintf( fpout, "#END\n" );
-    FCLOSE( fpout );
-}
-
-/*
- * Save the herb table to disk
- */
-void save_herb_table(GameContext *game)
-{
-    int x;
-    FILE *fpout;
-
-    if ( (fpout=fopen( HERB_FILE, "w" )) == NULL )
-    {
-	bug( "Cannot open herbs.dat for writting" );
-	perror( HERB_FILE );
-	return;
-    }
-
-    for ( x = 0; x < top_herb; x++ )
-    {
-	if ( !herb_table[x]->name || herb_table[x]->name[0] == '\0' )
-	   break;
-	fprintf( fpout, "#HERB\n" );
-	fwrite_skill( fpout, herb_table[x] );
     }
     fprintf( fpout, "#END\n" );
     FCLOSE( fpout );
@@ -1779,63 +1747,6 @@ void load_skill_table( GameContext *game )
     else
     {
 	bug( "Cannot open skills.dat" );
-        exit(EXIT_FAILURE);
-    }
-}
-
-void load_herb_table( GameContext *game)
-{
-    FILE *fp;
-
-    if ( ( fp = fopen( HERB_FILE, "r" ) ) != NULL )
-    {
-	top_herb = 0;
-	for ( ;; )
-	{
-	    char letter;
-	    char *word;
-
-	    letter = fread_letter( fp );
-	    if ( letter == '*' )
-	    {
-		fread_to_eol( fp );
-		continue;
-	    }
-
-	    if ( letter != '#' )
-	    {
-		bug( "Load_herb_table: # not found." );
-		break;
-	    }
-
-	    word = fread_word( fp );
-            if ( !str_cmp( word, "HERB"      ) )
-	    {
-		if ( top_herb >= MAX_HERB )
-		{
-		    bug( "load_herb_table: more herbs than MAX_HERB %d", MAX_HERB );
-		    FCLOSE( fp );
-		    return;
-		}
-		herb_table[top_herb++] = fread_skill( fp );
-		if ( herb_table[top_herb-1]->slot == 0 )
-		    herb_table[top_herb-1]->slot = top_herb-1;
-		continue;
-	    }
-	    else
-	    if ( !str_cmp( word, "END"	) )
-	        break;
-	    else
-	    {
-                bug( "Load_herb_table: bad section." );
-		continue;
-	    }
-	}
-	FCLOSE( fp );
-    }
-    else
-    {
-	bug( "Cannot open herbs.dat" );
         exit(EXIT_FAILURE);
     }
 }

@@ -84,6 +84,7 @@ static bool olc_desc_in_list(const DESCRIPTOR_DATA *d)
 // extern functions
 extern size_t visible_length(const char *txt);
 extern char *wrap_text_ex(const char *txt, int width, int flags, int indent);
+extern int get_otype( const std::string& type );
 extern int get_exflag( const std::string& flag );
 extern int get_risflag( const std::string& flag );
 extern int get_npc_race( const std::string& type );
@@ -375,8 +376,18 @@ const OlcSchema<OBJ_DATA>* get_object_schema()
             SUB_OBJ_LONG, "What you will see when the object is on the ground"),
         make_olc_string_field<OBJ_DATA>("action", &OBJ_DATA::action_desc,
             "string used when object is used - $n/$N name (person/target) $m/$M him/her/it (person/target) $p short desc.  Won't be used for most objects"),
-        make_olc_enum_flag_field<OBJ_DATA>("type", &OBJ_DATA::item_type,
-            o_types, "Type of the object"),
+        make_olc_custom_value_field<OBJ_DATA>("type", OlcValueType::ENUM, (const void*)o_types, OlcMetaType::ENUM_FLAG,
+            [](OBJ_DATA* obj, const std::string& value) -> bool {
+                int t = get_otype(value);
+                if (t < 0 || t >= ITEMTYPE_MAX)
+                    return false;
+                obj->item_type = static_cast<sh_int>(t);
+                return true;
+            },
+            [](OBJ_DATA* obj) -> std::string {
+                return get_enum_flag_field(static_cast<int>(obj->item_type), o_types);
+            },
+            "Type of the object"),
         make_olc_flag_field<OBJ_DATA>("wearflags", &OBJ_DATA::wear_flags,
             w_flags, "Locations where this object can be worn.  If you don't have take, it can't be picked up"),
         make_olc_flag_field<OBJ_DATA>("flags", &OBJ_DATA::objflags,
@@ -684,7 +695,13 @@ const OlcSchema<CraftRecipe>* get_craft_schema()
 
         make_olc_int_field<CraftRecipe>( "resultvnum", &CraftRecipe::result_vnum, "Prototype vnum used in create_proto mode", 0, INT_MAX),
         make_olc_custom_value_field<CraftRecipe>( "resulttype", OlcValueType::ENUM, (const void*)o_types, OlcMetaType::ENUM_FLAG,
-            [](CraftRecipe* r, const std::string& value) -> bool { return set_enum_flag_field(r->result_item_type, value, o_types); },
+            [](CraftRecipe* r, const std::string& value) -> bool {
+                int t = get_otype(value);
+                if ( t < 0 || t >= ITEMTYPE_MAX )
+                    return false;
+                r->result_item_type = t;
+                return true;
+            },
             [](CraftRecipe* r) -> std::string { return get_enum_flag_field(r->result_item_type, o_types); },
             "Final object item type"
         ),
@@ -747,16 +764,11 @@ extern const OlcItemValueInfo g_olc_item_value_info[] =
 {
     //Item Type  Used Vals_Used - {Value 0 - Value 5 use description}
     {ITEM_NONE, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
-    {ITEM_FIREWEAPON, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_ROPE, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
-    {ITEM_NOTE, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_BOAT, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_BLOOD, true, true, {nullptr, "quantity", nullptr, "poison strength", nullptr, nullptr}},
-    {ITEM_HERB, true, true, {nullptr, "charges", "herb #", nullptr, nullptr, nullptr}},
     {ITEM_PULLCHAIN, true, true, {"flags - lever", "vnum/sn", "vnum", "vnum/value", nullptr, nullptr}},
-    {ITEM_MATCH, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_TINDER, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
-    {ITEM_SHORT_BOW, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_SHOVEL, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_BATTERY, true, true, {"charges", nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_CIRCUIT, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
@@ -766,16 +778,13 @@ extern const OlcItemValueInfo g_olc_item_value_info[] =
     {ITEM_DISGUISE, true, true, {"max condition", "condition", "race", "sex", nullptr, nullptr}},
     {ITEM_CARGO, true, true, {"type", "quantity", nullptr, nullptr, nullptr, nullptr}},
     {ITEM_LIGHT, true, true, {nullptr, nullptr, "timer", nullptr, nullptr, nullptr}},
-    {ITEM_MISSILE, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_FURNITURE, true, true, {"capacity", nullptr, "type (at=1,on=2,in=3", nullptr, nullptr, nullptr}},
     {ITEM_DRINK_CON, true, true, {"capacity", "quantity", "liquid #", "poison?", nullptr, nullptr}},
     {ITEM_CORPSE_NPC, true, true, {nullptr, nullptr, "timer", nullptr, nullptr, nullptr}},
     {ITEM_BLOODSTAIN, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
-    {ITEM_INCENSE, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_BUTTON, true, true, {"flags - lever", "vnum/sn", "vnum", "vnum/value", nullptr, nullptr}},
     {ITEM_TRAP, true, true, {"charges", "type", "level", "flags", nullptr, nullptr}},
     {ITEM_LOCKPICK, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
-    {ITEM_LONG_BOW, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_SALVE, true, true, {"power level", "max charge", "charges", "delay", "sn", "sn"}},
     {ITEM_TOOLKIT, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_SUPERCONDUCTOR, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
@@ -791,10 +800,7 @@ extern const OlcItemValueInfo g_olc_item_value_info[] =
     {ITEM_CORPSE_PC, true, true, {nullptr, nullptr, "timer", nullptr, nullptr, nullptr}},
     {ITEM_SCRAPS, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_FIRE, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
-    {ITEM_DIAL, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_MAP, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
-    {ITEM_SPIKE, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
-    {ITEM_CROSSBOW, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_RAWSPICE, true, true, {"type", "power", nullptr, nullptr, nullptr, nullptr}},
     {ITEM_DURASTEEL, true, true, {"current AC", "original AC", nullptr, nullptr, nullptr, nullptr}},
     {ITEM_COMLINK, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
@@ -804,14 +810,10 @@ extern const OlcItemValueInfo g_olc_item_value_info[] =
     {ITEM_HAIR, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_WAND, true, true, {"power level", "max charges", "charges", "sn", nullptr, nullptr}},
     {ITEM_ARMOR, true, true, {"current AC", "original AC", "", "timer", nullptr, nullptr}},
-    {ITEM_OLDTRAP, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_FOOD, true, true, {"food value", "condition", "", "poison strength", nullptr, nullptr}},
     {ITEM_FOUNTAIN, true, true, {"capacity", "quantity", nullptr, nullptr, nullptr, nullptr}},
-    {ITEM_PIPE, true, true, {"capacity", "quantity", nullptr, nullptr, nullptr, nullptr}},
     {ITEM_BOOK, true, true, {"power level", "sn", "sn", "sn", nullptr, nullptr}},
-    {ITEM_RUNE, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_PORTAL, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
-    {ITEM_DISEASE, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_AMMO, true, true, {"charges", nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_LENS, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_OVEN, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
@@ -825,12 +827,9 @@ extern const OlcItemValueInfo g_olc_item_value_info[] =
     {ITEM_CONTAINER, true, true, {"capacity", "flags - container", "key vnum", "condition", nullptr, nullptr}},
     {ITEM_MONEY, true, true, {"quantity", "type", "", "", nullptr, nullptr}},
     {ITEM_PILL, true, true, {"power level", "sn", "sn", "sn", "food val", nullptr}},
-    {ITEM_HERB_CON, true, true, {"capacity", "quantity", "type (herb)", nullptr, nullptr, nullptr}},
     {ITEM_SWITCH, true, true, {"flags - lever", "vnum/sn", "vnum", "vnum/value", "", nullptr}},
-    {ITEM_RUNEPOUCH, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_PAPER, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_OIL, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
-    {ITEM_QUIVER, false, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_CRYSTAL, true, true, {"type (power)", nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_MIRROR, true, false, {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
     {ITEM_FABRIC, true, true, {"current AC", "original AC", nullptr, nullptr, nullptr, nullptr}},
@@ -5109,11 +5108,14 @@ static bool olc_is_reserved_legacy_token(const char* name)
         return false;
     if (!str_prefix("_reserved_", name))
         return true;
-    if ((name[0] == 'r' || name[0] == 'R') && isdigit(static_cast<unsigned char>(name[1])))
+    if (!str_cmp("_palm_reserved", name) || !str_cmp("_randiw", name) || !str_cmp("_speechiw", name))
+        return true;
+    const char* p = (name[0] == '_') ? name + 1 : name;
+    if ((p[0] == 'r' || p[0] == 'R') && isdigit(static_cast<unsigned char>(p[1])))
     {
-        for (size_t i = 2; name[i] != '\0'; ++i)
+        for (size_t i = 2; p[i] != '\0'; ++i)
         {
-            if (!isdigit(static_cast<unsigned char>(name[i])))
+            if (!isdigit(static_cast<unsigned char>(p[i])))
                 return false;
         }
         return true;
@@ -5459,7 +5461,7 @@ bool olc_mobile_set_race(CHAR_DATA* mob, const std::string& value)
             return false;
     }
 
-    if (race < 0 || race >= MAX_NPC_RACE)
+    if (race < 0 || race >= MAX_NPC_RACE || !flag_bit_name(static_cast<size_t>(race), npc_race))
         return false;
 
     mob->race = static_cast<sh_int>(race);
@@ -7778,7 +7780,7 @@ static void olc_craft_show_affect_location_choices( CHAR_DATA *ch )
 
     for ( int i = 0; i < MAX_APPLY_TYPE; ++i )
     {
-        if ( !a_types[i].name || a_types[i].name[0] == '\0' || !str_prefix("_reserved_", a_types[i].name) )
+        if ( !a_types[i].name || a_types[i].name[0] == '\0' || olc_is_reserved_legacy_token(a_types[i].name) )
             continue;
 
         ch_printf(ch, "  %-2d %s\n", i, a_types[i].name);
@@ -8782,13 +8784,26 @@ static bool craft_item_type_from_string( const std::string &value, int &out )
     if ( value.empty() )
         return false;
 
-    if ( enum_from_string_flag(value, out, o_types) )
+    int t = get_otype(value);
+    if ( t >= 0 )
+    {
+        out = t;
         return true;
+    }
 
     try
     {
-        out = std::stoi(value);
-        return true;
+        size_t pos = 0;
+        int n = std::stoi(value, &pos);
+        if ( pos != value.size() )
+            return false;
+        const char* name = flag_bit_name(static_cast<size_t>(n), o_types);
+        if ( n >= 0 && n < ITEMTYPE_MAX && name && !olc_is_reserved_legacy_token(name) )
+        {
+            out = n;
+            return true;
+        }
+        return false;
     }
     catch (...)
     {

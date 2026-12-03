@@ -111,8 +111,8 @@ char *  const   crystal_table    [9] =
 const char *  const   ex_flags [] = 
 { 
 "isdoor", "closed", "locked", "secret", "swim", "pickproof", "fly", "climb",
-"dig", "r1", "nopassdoor", "hidden", "passage", "portal", "r2", "r3",
-"can_climb", "can_enter", "can_leave", "auto", "r4", "searchable", 
+"dig", "_r1", "nopassdoor", "hidden", "passage", "portal", "_r2", "_r3",
+"can_climb", "can_enter", "can_leave", "auto", "_r4", "searchable", 
 "bashed", "bashproof", "nomob", "window", "can_look", "wilderness", nullptr };
 
 const flag_name r_flags[] =
@@ -236,17 +236,17 @@ const flag_name o_types[] =
     { ITEM_WAND,             "_wand" },
     { ITEM_STAFF,            "staff" },
     { ITEM_WEAPON,           "weapon" },
-    { ITEM_FIREWEAPON,       "_fireweapon" },
-    { ITEM_MISSILE,          "missile" },
+    { 6,                     "_reserved_6" },
+    { 7,                     "_reserved_7" },
     { ITEM_TREASURE,         "treasure" },
     { ITEM_ARMOR,            "armor" },
     { ITEM_POTION,           "potion" },
     { ITEM_ROPE,             "rope" },
     { ITEM_FURNITURE,        "furniture" },
     { ITEM_TRASH,            "trash" },
-    { ITEM_OLDTRAP,          "_oldtrap" },
+    { 14,                    "_reserved_14" },
     { ITEM_CONTAINER,        "container" },
-    { ITEM_NOTE,             "_note" },
+    { 16,                    "_reserved_16" },
     { ITEM_DRINK_CON,        "drinkcon" },
     { ITEM_KEY,              "key" },
     { ITEM_FOOD,             "food" },
@@ -260,35 +260,35 @@ const flag_name o_types[] =
     { ITEM_BLOOD,            "_blood" },
     { ITEM_BLOODSTAIN,       "_bloodstain" },
     { ITEM_SCRAPS,           "scraps" },
-    { ITEM_PIPE,             "_pipe" },
-    { ITEM_HERB_CON,         "_herbcon" },
-    { ITEM_HERB,             "_herb" },
-    { ITEM_INCENSE,          "_incense" },
+    { 30,                    "_reserved_30" },
+    { 31,                    "_reserved_31" },
+    { 32,                    "_reserved_32" },
+    { 33,                    "_reserved_33" },
     { ITEM_FIRE,             "fire" },
     { ITEM_BOOK,             "book" },
     { ITEM_SWITCH,           "switch" },
     { ITEM_LEVER,            "lever" },
     { ITEM_PULLCHAIN,        "_pullchain" },
     { ITEM_BUTTON,           "button" },
-    { ITEM_DIAL,             "dial" },
-    { ITEM_RUNE,             "_rune" },
-    { ITEM_RUNEPOUCH,        "_runepouch" },
-    { ITEM_MATCH,            "_match" },
+    { 40,                    "_reserved_40" },
+    { 41,                    "_reserved_41" },
+    { 42,                    "_reserved_42" },
+    { 43,                    "_reserved_43" },
     { ITEM_TRAP,             "trap" },
     { ITEM_MAP,              "map" },
     { ITEM_PORTAL,           "_portal" },
     { ITEM_PAPER,            "paper" },
     { ITEM_TINDER,           "_tinder" },
     { ITEM_LOCKPICK,         "lockpick" },
-    { ITEM_SPIKE,            "_spike" },
-    { ITEM_DISEASE,          "_disease" },
+    { 50,                    "_reserved_50" },
+    { 51,                    "_reserved_51" },
     { ITEM_OIL,              "_oil" },
     { ITEM_FUEL,             "fuel" },
-    { ITEM_SHORT_BOW,        "_shortbow" },
-    { ITEM_LONG_BOW,         "_longbow" },
-    { ITEM_CROSSBOW,         "_crossbow" },
+    { 54,                    "_reserved_54" },
+    { 55,                    "_reserved_55" },
+    { 56,                    "_reserved_56" },
     { ITEM_AMMO,             "ammo" },
-    { ITEM_QUIVER,           "_quiver" },
+    { 58,                    "_reserved_58" },
     { ITEM_SHOVEL,           "shovel" },
     { ITEM_SALVE,            "salve" },
     { ITEM_RAWSPICE,         "rawspice" },
@@ -378,7 +378,7 @@ const flag_name a_types[] =
     { APPLY_STEAL,           "steal" },
     { APPLY_SNEAK,           "sneak" },
     { APPLY_HIDE,            "hide" },
-    { APPLY_PALM,            "palm" },
+    { _RESERVED_APPLY_38,    "_palm_reserved" },
     { APPLY_DETRAP,          "detrap" },
     { APPLY_DODGE,           "dodge" },
     { APPLY_PEEK,            "peek" },
@@ -657,8 +657,8 @@ char *	const	mprog_flags [] =
 {
 "act", "speech", "rand", "fight", "death", "hitprcnt", "entry", "greet",
 "allgreet", "give", "bribe", "hour", "time", "wear", "remove", "sac",
-"look", "exa", "zap", "get", "drop", "damage", "repair", "randiw",
-"speechiw", "pull", "push", "sleep", "rest", "leave", "script", "use", nullptr
+"look", "exa", "zap", "get", "drop", "damage", "repair", "_randiw",
+"_speechiw", "pull", "push", "sleep", "rest", "leave", "script", "use", nullptr
 };
 
 
@@ -970,31 +970,34 @@ bool can_medit( CHAR_DATA *ch, MOB_INDEX_DATA *mob )
 	return FALSE;
 }
 
-int get_otype( const std::string& type )
-{
-	const flag_name* x;
-	x = find_flag(o_types, type);
-	if (!x)
-		return -1;
-	return x->bit;
-}
-
 static bool is_reserved_flag_name( const char *name )
 {
 	if ( !name || name[0] == '\0' )
 		return false;
 	if ( !str_prefix( "_reserved_", name ) )
 		return true;
-	if ( (name[0] == 'r' || name[0] == 'R') && isdigit(static_cast<unsigned char>(name[1])) )
+	if ( !str_cmp( "_palm_reserved", name ) || !str_cmp( "_randiw", name ) || !str_cmp( "_speechiw", name ) )
+		return true;
+	const char *p = (name[0] == '_') ? name + 1 : name;
+	if ( (p[0] == 'r' || p[0] == 'R') && isdigit(static_cast<unsigned char>(p[1])) )
 	{
-		for ( size_t i = 2; name[i] != '\0'; ++i )
+		for ( size_t i = 2; p[i] != '\0'; ++i )
 		{
-			if ( !isdigit(static_cast<unsigned char>(name[i])) )
+			if ( !isdigit(static_cast<unsigned char>(p[i])) )
 				return false;
 		}
 		return true;
 	}
 	return false;
+}
+
+int get_otype( const std::string& type )
+{
+	const flag_name* x;
+	x = find_flag(o_types, type);
+	if (!x || is_reserved_flag_name(x->name))
+		return -1;
+	return x->bit;
 }
 
 int get_aflag( const std::string& flag )
@@ -1028,7 +1031,7 @@ int get_atype( const std::string& type )
 {
 	const flag_name* x;
 	x = find_flag(a_types, type);
-	if (!x || x->bit == APPLY_BREW || is_reserved_flag_name(x->name))
+	if (!x || x->bit == APPLY_BREW || x->bit == _RESERVED_APPLY_38 || is_reserved_flag_name(x->name))
 		return -1;
 	return x->bit;
 }
@@ -1055,7 +1058,7 @@ int get_exflag( const std::string& flag )
     int x;
     
     for ( x = 0; x <= MAX_EXFLAG && ex_flags[x] != nullptr; x++ )
-      if ( !str_cmp( flag, ex_flags[x] ) )
+      if ( !is_reserved_flag_name( ex_flags[x] ) && !str_cmp( flag, ex_flags[x] ) )
         return x;
     return -1;
 }
@@ -1074,7 +1077,7 @@ int get_mpflag( const std::string& flag )
     int x;
     
     for ( x = 0; x < 32 && mprog_flags[x] != nullptr; x++ )
-      if ( !str_cmp( flag, mprog_flags[x] ) )
+      if ( !is_reserved_flag_name( mprog_flags[x] ) && !str_cmp( flag, mprog_flags[x] ) )
         return x;
     return -1;
 }
@@ -2082,9 +2085,9 @@ void do_mset( CHAR_DATA *ch, char *argument )
 	    ch_printf( ch, "Race range is 0 to %d.\n", MAX_RACE-1 );
 	    return;
 	}
-	if ( IS_NPC(victim) && (value < 0 || value >= MAX_NPC_RACE) )
+	if ( IS_NPC(victim) && (value < 0 || value >= MAX_NPC_RACE || !flag_bit_name(static_cast<size_t>(value), npc_race)) )
 	{
-	    ch_printf( ch, "Race range is 0 to %d.\n", MAX_NPC_RACE-1 );
+	    send_to_char( "Race range is 0 to 59.\n", ch );
 	    return;
 	}
 	victim->race = value;
@@ -3837,9 +3840,9 @@ void do_oset( CHAR_DATA *ch, char *argument )
            send_to_char( "Treasure    Armor      Comlink    Fabric      Grenade\n", ch );
            send_to_char( "Furniture   Trash      Container  Drink_con   Landmine\n", ch );
            send_to_char( "Key         Food       Money      Pen         Fuel\n", ch );
-           send_to_char( "Fountain    Pill       Weapon     Medpac      Missile\n", ch );
+           send_to_char( "Fountain    Pill       Weapon     Medpac\n", ch );
            send_to_char( "Fire        Book       Superconductor         Rare_metal\n", ch );
-           send_to_char( "Switch      Lever      Button     Dial        Government\n", ch );
+           send_to_char( "Switch      Lever      Button     Government\n", ch );
            send_to_char( "Trap        Map        Portal     Paper       Magnet\n", ch );
            send_to_char( "Lockpick    Shovel     Thread     Smut        Ammo\n", ch );
            send_to_char( "Rawspice    Lens       Crystal    Duraplast   Battery\n", ch );	   

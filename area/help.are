@@ -5724,7 +5724,6 @@ Con       What's your constitution?
 Cha       What's your charisma?
 Lck       What's your luck?            Not implemented: DOING_QUEST
 Deity     What's your deity?          Favor         What's your favor?
-Norecall  Is target's room norecall?  Isdevoted     Is target devoted?
  
 *    New ifchecks :  see HELP IFCHECKS2
 ** - Value checks can use == (equals), > (greater than), < (less than) and
@@ -6108,7 +6107,6 @@ armor     |current AC |original AC |           |obj timer  |         |
 container |capacity   |flags       |key vnum   |condition  |         |
 drinkcon  |capacity   |quantity    |liquid #   |poison?    |         |
 food      |food value |(condition) |           |poison?    |         |
-herb      |           |charges     |herb #     |           |         |
 key       |(lock #)   |            |           |           |         |
 lever     |leverflags |vnum/sn     |vnum       |vnum/value |         |
 light     |           |            |hours left |           |         |
@@ -11649,7 +11647,6 @@ trigger the use_prog, here is a list:
 * Blood/fountains/drink containers - when you drink
 * Lights/armour/weapons - when you wear/wield/hold
 * Potions - when you quaff
-* Pipes - when you smoke
  
 When the use_prog is executed you will not see the standard 'use message'
 (ie You quaff a violet potion). What you will will be any mpechoes placed

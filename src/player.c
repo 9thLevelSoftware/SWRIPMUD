@@ -220,10 +220,6 @@ ch_printf(ch, "\n%s\n", buf.c_str());
 
     if (!IS_NPC(ch) && ch->pcdata->condition[COND_DRUNK] > 10)
 	send_to_char("&CYou are drunk.\n", ch);
-    if (!IS_NPC(ch) && ch->pcdata->condition[COND_THIRST] == 0)
-	send_to_char("&CYou are in danger of dehydrating.\n", ch);
-    if (!IS_NPC(ch) && ch->pcdata->condition[COND_FULL] == 0)
-	send_to_char("&CYou are starving to death.\n", ch);
     if ( ch->position != POS_SLEEPING )
 	switch( ch->mental_state / 10 )
 	{
@@ -438,7 +434,7 @@ tiny_affect_loc_name(int location)
 	case APPLY_STEAL:		return " STEAL ";
 	case APPLY_SNEAK:		return " SNEAK ";
 	case APPLY_HIDE:		return " HIDE  ";
-	case APPLY_PALM:		return " PALM  ";
+	case _RESERVED_APPLY_38:	return " RSRV  ";
 	case APPLY_DETRAP:		return " DETRAP";
 	case APPLY_DODGE:		return " DODGE ";
 	case APPLY_PEEK:		return " PEEK  ";
@@ -547,10 +543,6 @@ void do_oldscore( CHAR_DATA *ch, char *argument )
 
     if ( !IS_NPC(ch) && ch->pcdata->condition[COND_DRUNK]   > 10 )
 	send_to_char( "You are drunk.\n",   ch );
-    if ( !IS_NPC(ch) && ch->pcdata->condition[COND_THIRST] ==  0 )
-	send_to_char( "You are thirsty.\n", ch );
-    if ( !IS_NPC(ch) && ch->pcdata->condition[COND_FULL]   ==  0 )
-	send_to_char( "You are hungry.\n",  ch );
 
     switch( ch->mental_state / 10 )
     {

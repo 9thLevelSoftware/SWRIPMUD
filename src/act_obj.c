@@ -2281,8 +2281,6 @@ void wear_obj( CHAR_DATA *ch, OBJ_DATA *obj, bool fReplace, int wear_bit )
 				|| obj->item_type == ITEM_PILL
 				|| obj->item_type == ITEM_POTION
 				|| obj->item_type == ITEM_DRINK_CON 
-				|| obj->item_type == ITEM_PIPE
-				|| obj->item_type == ITEM_HERB			   
 				|| obj->item_type == ITEM_SALVE
 				|| obj->item_type == ITEM_KEY
 				|| !oprog_use_trigger( ch, obj, NULL, NULL, NULL ) )

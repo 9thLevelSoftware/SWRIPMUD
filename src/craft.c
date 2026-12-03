@@ -1986,7 +1986,7 @@ static std::vector<CraftRecipe> build_craft_recipes()
 
         craft_add_slot( bowcaster, "toolkit",   ITEM_TOOLKIT,   1, 1, CraftConsumeMode::Keep, false );
         craft_add_slot( bowcaster, "duraplast", ITEM_DURAPLAST, 1, 1, CraftConsumeMode::Consume, false );
-        craft_add_slot( bowcaster, "crossbow",  ITEM_CROSSBOW,  1, 1, CraftConsumeMode::Consume, false );
+        craft_add_slot( bowcaster, "crossbow",  ITEM_NONE,      1, 1, CraftConsumeMode::Consume, false );
         craft_add_slot( bowcaster, "oven",      ITEM_OVEN,      1, 1, CraftConsumeMode::Keep, false );
         craft_add_slot( bowcaster, "tinder",    ITEM_TINDER,    1, 4, CraftConsumeMode::Consume, false );
         craft_add_slot( bowcaster, "oil",       ITEM_OIL,       1, 1, CraftConsumeMode::Consume, false );

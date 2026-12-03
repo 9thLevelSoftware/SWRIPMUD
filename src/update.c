@@ -402,15 +402,6 @@ int hit_gain( CHAR_DATA *ch )
 	case POS_SLEEPING: gain += (int) (get_curr_con(ch) * 1.5 );	break;
 	case POS_RESTING:  gain += get_curr_con(ch); 		break;
 	}
-        
-/*  Food/drink requirements removed as of 2/4/04 - Darrik Vequir
-	if ( ch->pcdata->condition[COND_FULL]   == 0 )
-	    gain /= 2;
-
-	if ( ch->pcdata->condition[COND_THIRST] == 0 )
-	    gain /= 2;
-*/
-
     }
 
     if ( IS_AFFECTED(ch, AFF_POISON) )
@@ -448,15 +439,6 @@ int mana_gain( CHAR_DATA *ch )
 	case POS_SLEEPING: gain += (int)(get_curr_int(ch) * 3);	break;
 	case POS_RESTING:  gain += (int)(get_curr_int(ch) * 1.5);	break;
 	}
-
-/*  Food/Drink requirements removed as of 2/4/04 - Darrik Vequir
-	if ( ch->pcdata->condition[COND_FULL]   == 0 )
-	    gain /= 2;
-
-	if ( ch->pcdata->condition[COND_THIRST] == 0 )
-	    gain /= 2;
-*/
-
     }
 
     if ( IS_AFFECTED( ch, AFF_POISON ) )
@@ -488,16 +470,6 @@ int move_gain( CHAR_DATA *ch )
 	case POS_SLEEPING: gain += get_curr_dex(ch) * 2;	break;
 	case POS_RESTING:  gain += get_curr_dex(ch);		break;
 	}
-
-        
-/* Food/Drink requirements removed as of 2/4/04 - Darrik Vequir
-
-	if ( ch->pcdata->condition[COND_FULL]   == 0 )
-	    gain /= 2;
-
-	if ( ch->pcdata->condition[COND_THIRST] == 0 )
-	    gain /= 2;
-*/
     }
 
     if ( IS_AFFECTED(ch, AFF_POISON) )
@@ -598,9 +570,11 @@ void gain_addiction( CHAR_DATA *ch )
 void gain_condition( CHAR_DATA *ch, int iCond, int value )
 {
     int condition;
- 	ch_ret retcode = rNONE;
 
     if ( value == 0 || IS_NPC(ch) || get_trust(ch) >= LEVEL_IMMORTAL || is_droid(ch) || NOT_AUTHED(ch))
+	return;
+
+    if ( iCond == COND_FULL || iCond == COND_THIRST )
 	return;
 
     condition	        	    = ch->pcdata->condition[iCond];
@@ -610,70 +584,22 @@ void gain_condition( CHAR_DATA *ch, int iCond, int value )
     {
 		switch ( iCond )
 		{
-		/*	case COND_FULL:
-				if ( ch->top_level <= LEVEL_AVATAR )
-				{
-					set_char_color( AT_HUNGRY, ch );
-				send_to_char( "You are STARVING!\n",  ch );
-		//          act( AT_HUNGRY, "$n is starved half to death!", ch, NULL, NULL, TO_ROOM);
-				worsen_mental_state( ch, 1 );
-				retcode = damage(ch, ch, 5, TYPE_UNDEFINED);
-				}
-				break;
-
-			case COND_THIRST:
-				if ( ch->top_level <= LEVEL_AVATAR )
-				{
-					set_char_color( AT_THIRSTY, ch );
-				send_to_char( "You are DYING of THIRST!\n", ch );
-		//          act( AT_THIRSTY, "$n is dying of thirst!", ch, NULL, NULL, TO_ROOM);
-				worsen_mental_state( ch, 2 );
-				retcode = damage(ch, ch, 5, TYPE_UNDEFINED);
-				}
-				break;
-		*/
 			case COND_DRUNK:
 				if ( condition != 0 ) {
 						set_char_color( AT_SOBER, ch );
 				send_to_char( "You are sober.\n", ch );
 				}
-				retcode = rNONE;
 				break;
 			default:
 				bug( "Gain_condition: invalid condition type %d", iCond );
-				retcode = rNONE;
 				break;
 		}
     }
-
-    if ( retcode != rNONE )
-      return;
 
     if ( ch->pcdata->condition[iCond] == 1 )
     {
 	switch ( iCond )
 	{
-/*	case COND_FULL:
-          if ( ch->top_level <= LEVEL_AVATAR )
-          {
-            set_char_color( AT_HUNGRY, ch );
-	    send_to_char( "You are really hungry.\n",  ch );
-//          act( AT_HUNGRY, "You can hear $n's stomach growling.", ch, NULL, NULL, TO_ROOM);
-	    if ( number_bits(1) == 0 )
-		worsen_mental_state( ch, 1 );
-          } 
-	  break;
-
-	case COND_THIRST:
-          if ( ch->top_level <= LEVEL_AVATAR  )
-          {
-            set_char_color( AT_THIRSTY, ch );
-	    send_to_char( "You are really thirsty.\n", ch );
-	    worsen_mental_state( ch, 1 );
-//          act( AT_THIRSTY, "$n looks a little parched.", ch, NULL, NULL, TO_ROOM);
-          } 
-	  break;
-*/
 	case COND_DRUNK:
 	    if ( condition != 0 ) {
                 set_char_color( AT_SOBER, ch );
@@ -683,52 +609,6 @@ void gain_condition( CHAR_DATA *ch, int iCond, int value )
 	}
     }
 
-
-    if ( ch->pcdata->condition[iCond] == 2 )
-    {
-	switch ( iCond )
-	{
-	case COND_FULL:
-          if ( ch->top_level <= LEVEL_AVATAR )
-          {
-            set_char_color( AT_HUNGRY, ch );
-	    send_to_char( "You are hungry.\n",  ch );
-          } 
-	  break;
-
-	case COND_THIRST:
-          if ( ch->top_level <= LEVEL_AVATAR )
-          {
-            set_char_color( AT_THIRSTY, ch );
-	    send_to_char( "You are thirsty.\n", ch );
-          } 
-	  break;
-
-	}
-    }
-
-    if ( ch->pcdata->condition[iCond] == 3 )
-    {
-	switch ( iCond )
-	{
-	case COND_FULL:
-          if ( ch->top_level <= LEVEL_AVATAR )
-          {
-            set_char_color( AT_HUNGRY, ch );
-	    send_to_char( "You are a mite peckish.\n",  ch );
-          } 
-	  break;
-
-	case COND_THIRST:
-          if ( ch->top_level <= LEVEL_AVATAR )
-          {
-            set_char_color( AT_THIRSTY, ch );
-	    send_to_char( "You could use a sip of something refreshing.\n", ch );
-          } 
-	  break;
-
-	}
-    }
     return;
 }
 
@@ -1387,8 +1267,6 @@ void char_update( GameContext *game )
 
 	    gain_condition( ch, COND_DRUNK,  -1 );
 
-//	    if ( ch->pcdata->condition[COND_FULL] > 1 )
-//	    {
 		switch( ch->position )
 		{
 		    case POS_SLEEPING:  better_mental_state( ch, 4 );	break;
@@ -1401,9 +1279,6 @@ void char_update( GameContext *game )
 			    better_mental_state( ch, 1 );
 			break;
 		}
-//	    }
-//	    if ( ch->pcdata->condition[COND_THIRST] > 1 )
-//	    {
 		switch( ch->position )
 		{
 		    case POS_SLEEPING:  better_mental_state( ch, 5 );	break;
@@ -1417,23 +1292,6 @@ void char_update( GameContext *game )
 
 			break;
 		}
-//	    }
-
-/*
-	    gain_condition( ch, COND_FULL,   -1 );
-	    if ( ch->in_room )
-	      switch( ch->in_room->sector_type )
-	      {
-		default:
-		    gain_condition( ch, COND_THIRST, -1 );  break;
-		case SECT_DESERT:
-		    gain_condition( ch, COND_THIRST, -2 );  break;
-		case SECT_UNDERWATER:
-		case SECT_OCEANFLOOR:
-		    if ( number_bits(1) == 0 )
-			gain_condition( ch, COND_THIRST, -1 );  break;
-	      }
-*/
 	}
 
 	if ( !char_died(ch) )
@@ -1647,35 +1505,6 @@ void obj_update( GameContext *game )
               }
            }
         }                  
-
-	if ( obj->item_type == ITEM_PIPE )
-	{
-	    if ( BV_IS_SET( obj->objflags, PIPE_LIT ) )
-	    {
-		if ( --obj->value[1] <= 0 )
-		{
-		  obj->value[1] = 0;
-		  BV_REMOVE_BIT( obj->objflags, PIPE_LIT );
-		}
-		else
-		if ( BV_IS_SET( obj->objflags, PIPE_HOT ) )
-		  BV_REMOVE_BIT( obj->objflags, PIPE_HOT );
-		else
-		{
-		  if ( BV_IS_SET( obj->objflags, PIPE_GOINGOUT ) )
-		  {
-		    BV_REMOVE_BIT( obj->objflags, PIPE_LIT );
-		    BV_REMOVE_BIT( obj->objflags, PIPE_GOINGOUT );
-		  }
-		  else
-		    BV_SET_BIT( obj->objflags, PIPE_GOINGOUT );
-		}
-		if ( !BV_IS_SET( obj->objflags, PIPE_LIT ) )
-		  BV_SET_BIT( obj->objflags, PIPE_FULLOFASH );
-	    }
-	    else
-	      BV_REMOVE_BIT( obj->objflags, PIPE_HOT );
-	}
 
 
 /* Corpse decay (npc corpses decay at 8 times the rate of pc corpses) - Narn */
